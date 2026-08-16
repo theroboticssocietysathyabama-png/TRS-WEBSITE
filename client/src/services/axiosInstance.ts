@@ -1,12 +1,15 @@
 import axios from 'axios';
 
-const BASE_URL =
-  import.meta.env.VITE_API_BASE
-    ? `${import.meta.env.VITE_API_BASE}/api`
-    : '/api';
+function getBaseUrl(): string {
+  const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
+  if (!envUrl) return '/api';
+  // Remove trailing slashes and any trailing /api to avoid /api/api duplication
+  const clean = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+  return `${clean}/api`;
+}
 
 const axiosInstance = axios.create({
-  baseURL: BASE_URL,
+  baseURL: getBaseUrl(),
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
 });

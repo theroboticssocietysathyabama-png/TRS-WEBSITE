@@ -15,9 +15,9 @@ function authHeaders() {
 
 // ── Public reads ──────────────────────────────────────
 export const fetchTeam = () => axiosInstance.get('/members').then(r => r.data);
-export const fetchBlog = () => axiosInstance.get('/blog').then(r => r.data);
+export const fetchBlog = () => axiosInstance.get('/blogs').then(r => r.data);
 export const fetchEvents = () => axiosInstance.get('/events').then(r => r.data);
-export const fetchGallery = () => axiosInstance.get('/gallery/v2').then(r => r.data);
+export const fetchGallery = () => axiosInstance.get('/gallery').then(r => r.data);
 export const fetchMembers = () => axiosInstance.get('/members').then(r => r.data);
 export const fetchSiteData = (): Promise<Record<string, unknown>> =>
   axiosInstance.get('/site-data').then(r => r.data).catch(() => ({}));
@@ -36,11 +36,11 @@ export const deleteTeamMember = (id: string) =>
   axiosInstance.delete('/members/' + id, { headers: authHeaders() }).then(r => r.data);
 
 export const createBlogPost = (data: unknown) =>
-  axiosInstance.post('/blog', data, { headers: authHeaders() }).then(r => r.data);
+  axiosInstance.post('/blogs', data, { headers: authHeaders() }).then(r => r.data);
 export const updateBlogPost = (id: string, data: unknown) =>
-  axiosInstance.put('/blog/' + id, data, { headers: authHeaders() }).then(r => r.data);
+  axiosInstance.put('/blogs/' + id, data, { headers: authHeaders() }).then(r => r.data);
 export const deleteBlogPost = (id: string) =>
-  axiosInstance.delete('/blog/' + id, { headers: authHeaders() }).then(r => r.data);
+  axiosInstance.delete('/blogs/' + id, { headers: authHeaders() }).then(r => r.data);
 
 export const createEvent = (data: unknown) =>
   axiosInstance.post('/events', data, { headers: authHeaders() }).then(r => r.data);

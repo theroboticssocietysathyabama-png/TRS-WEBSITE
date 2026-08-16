@@ -13,6 +13,19 @@ router.get('/', async (_req: Request, res: Response): Promise<void> => {
   }
 });
 
+router.get('/:id', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const item = await Event.findById(req.params.id).lean();
+    if (!item) {
+      res.status(404).json({ message: 'Event not found' });
+      return;
+    }
+    res.json(item);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error fetching event' });
+  }
+});
+
 router.post('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
     const { title, type, category, date, time, venue, description, regLink, regClosed } = req.body;

@@ -1,10 +1,10 @@
-const apiBase = import.meta.env.VITE_API_BASE
-  ? `${import.meta.env.VITE_API_BASE}/api`
-  : '/api';
+function getApiOrigin(): string {
+  const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
+  if (!envUrl) return '';
+  return envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+}
 
-const apiOrigin = apiBase.endsWith('/api')
-  ? apiBase.slice(0, -4)
-  : apiBase;
+const apiOrigin = getApiOrigin();
 
 export function resolveMediaUrl(src: string): string {
   if (!src) return '';

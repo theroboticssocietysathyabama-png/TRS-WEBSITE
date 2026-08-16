@@ -21,6 +21,8 @@ import siteDataRoutes from './routes/siteDataRoutes';
 import mediaRoutes from './routes/mediaRoutes';
 import badgeRoutes from './routes/badgeRoutes';
 import tickerRoutes from './routes/tickerRoutes';
+import galleryRoutes from './routes/galleryRoutes';
+import blogRoutes from './routes/blogRoutes';
 
 const app = express();
 mongoose.set('bufferCommands', false);
@@ -47,10 +49,10 @@ const globalLimiter = rateLimit({
   legacyHeaders: false,
   skip: (req) => {
     // Allow health checks and local development tooling to bypass the limiter
-    return req.path === '/api/health' || process.env.NODE_ENV !== 'production';
+    return req.path === '/health' || req.path === '/api/health' || req.path === '/' || process.env.NODE_ENV !== 'production';
   },
 });
-app.use('/api/', globalLimiter);
+app.use(globalLimiter);
 
 // ── CORS ──────────────────────────────────────────────
 const configuredOrigins = [
@@ -60,6 +62,7 @@ const configuredOrigins = [
 
 const devOriginPattern = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/;
 const privateNetPattern = /^https?:\/\/(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
+const vercelPattern = /^https:\/\/([a-zA-Z0-9_-]+\.)*vercel\.app$/;
 
 const corsOptions: cors.CorsOptions = {
   origin(origin, cb) {
@@ -68,6 +71,7 @@ const corsOptions: cors.CorsOptions = {
       !origin || origin === 'null' ||
       configuredOrigins.length === 0 ||
       configuredOrigins.includes(origin) ||
+      vercelPattern.test(origin) ||
       (!isProd && devOriginPattern.test(origin)) ||
       (!isProd && privateNetPattern.test(origin))
     ) return cb(null, true);
@@ -82,50 +86,97 @@ app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
 // ── Body parsing ──────────────────────────────────────
-import galleryRoutes from './routes/galleryRoutes';
-
 // High limit (50mb) for photo and media base64 uploads across API routes
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-import blogRoutes from './routes/blogRoutes';
+// ── Health & Root Endpoints ───────────────────────────
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    message: 'TRS API is running',
+    status: 'ok',
+    version: '2.0',
+    timestamp: new Date().toISOString(),
+  });
+});
 
-// ── Routes ────────────────────────────────────────────
-app.use('/api/auth', authRoutes);
-app.use('/api/members', memberRoutes);
-app.use('/api/events', eventsRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/settings', settingsRoutes);
-app.use('/api/join-requests', joinRoutes);
-app.use('/api/site-data', siteDataRoutes);
-app.use('/api/media', mediaRoutes);
-app.use('/api/badges', badgeRoutes);
-app.use('/api/tickers', tickerRoutes);
-app.use('/api/gallery', galleryRoutes);
-app.use('/api/blogs', blogRoutes);
-
-
-// ── Health ────────────────────────────────────────────
-app.get('/api/health', (_req: Request, res: Response) => {
+app.get('/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
-    mongo: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    mongo: mongoStateLabel(),
     mongoReadyState: mongoose.connection.readyState,
     version: '2.0',
   });
 });
 
-// ── 404 Handler ───────────────────────────────────────
-app.use('/api', (_req: Request, res: Response) => {
-  res.status(404).json({ message: 'API Route Not Found' });
+app.get('/api', (_req: Request, res: Response) => {
+  res.json({
+    message: 'TRS API is running',
+    status: 'ok',
+    version: '2.0',
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// ── Global error handler ──────────────────────────────
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    mongo: mongoStateLabel(),
+    mongoReadyState: mongoose.connection.readyState,
+    version: '2.0',
+  });
+});
+
+// ── API Routes (with aliases for full compatibility) ──
+app.use('/api/auth', authRoutes);
+
+// Members & Team
+app.use('/api/members', memberRoutes);
+app.use('/api/team', memberRoutes);
+
+// Events
+app.use('/api/events', eventsRoutes);
+
+// Dashboard
+app.use('/api/dashboard', dashboardRoutes);
+
+// Settings
+app.use('/api/settings', settingsRoutes);
+
+// Join Requests
+app.use('/api/join-requests', joinRoutes);
+app.use('/api/join', joinRoutes);
+
+// Site Data
+app.use('/api/site-data', siteDataRoutes);
+
+// Media
+app.use('/api/media', mediaRoutes);
+
+// Badges
+app.use('/api/badges', badgeRoutes);
+
+// Tickers
+app.use('/api/tickers', tickerRoutes);
+
+// Gallery
+app.use('/api/gallery', galleryRoutes);
+app.use('/api/galleries', galleryRoutes);
+
+// Blogs
+app.use('/api/blogs', blogRoutes);
+app.use('/api/blog', blogRoutes);
+
+// ── 404 Handler ───────────────────────────────────────
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({ message: 'API route not found' });
+});
+
+// ── Global Error Handler ──────────────────────────────
 app.use((
   err: Error & { status?: number; statusCode?: number; type?: string },
-  req: Request, res: Response, _next: NextFunction
+  _req: Request, res: Response, _next: NextFunction
 ) => {
-  if (!req.path.startsWith('/api')) { _next(err); return; }
   const status = err.status ?? err.statusCode ??
     (err.type === 'entity.too.large' ? 413 : 500);
   res.status(status).json({
