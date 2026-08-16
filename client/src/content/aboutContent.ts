@@ -1,0 +1,165 @@
+import type { AboutContent, AboutHeroMediaItem, AboutHistoryItem, AboutStat, AboutValueItem } from '../types';
+
+export const ABOUT_CONTENT_KEY = 'trs_aboutContent';
+
+const DEFAULT_STATS: AboutStat[] = [
+  { value: '120+', label: 'Active Members' },
+  { value: '34', label: 'Projects Built' },
+  { value: '18', label: 'Awards Won' },
+  { value: '2', label: 'Years Active' },
+  { value: '8', label: 'Workshops/Yr' },
+  { value: '5', label: 'Partner Labs' },
+];
+
+const DEFAULT_HISTORY: AboutHistoryItem[] = [
+  { year: '2024', event: 'Club Founded', detail: 'Started with 12 members and a single Arduino kit.' },
+  { year: '2024', event: 'First Competition', detail: 'Competed in regional robotics olympiad.' },
+  { year: '2024', event: 'National Winner', detail: 'Won Smart India Hackathon robotics track.' },
+  { year: '2024', event: 'Semi-Finalists', detail: 'Robocon national semi-finals - best club result ever.' },
+];
+
+const DEFAULT_VALUES: AboutValueItem[] = [
+  { icon: '◎', title: 'Precision', desc: 'Every millimeter matters. We engineer with obsessive attention to detail.' },
+  { icon: '◈', title: 'Collaboration', desc: 'No lone wolves. Every breakthrough is forged as a team.' },
+  { icon: '▣', title: 'Learning', desc: 'From freshman to final year - a space to grow without judgment.' },
+  { icon: '▲', title: 'Ambition', desc: "We don't aim for participation trophies. We aim to win." },
+];
+
+export const DEFAULT_ABOUT_CONTENT: AboutContent = {
+  hero: {
+    eyebrow: 'Est. 2024 · Sathyabama University',
+    titlePrefix: 'We Are',
+    titleAccent: 'TRS',
+    description: "Chennai's premier student robotics club - building hardware, competing nationally, and pushing the edge of what undergraduates can engineer.",
+    primaryButtonLabel: 'Meet the Team',
+    primaryButtonTo: '/team',
+    stats: [
+      { value: '2024', label: 'Founded' },
+      { value: '2', label: 'Years Active' },
+    ],
+    media: [
+      { type: 'image', src: '/assets/backgrounds/sist-dome.jpg', title: 'Sathyabama Dome' },
+    ],
+    mediaTransition: 'fade',
+  },
+  mission: {
+    tag: '◉ Core Directive',
+    titlePrefix: 'Our',
+    titleAccent: 'Mission',
+    paragraphs: [
+      "To cultivate engineers who don't just understand robots - they build them, compete with them, and deploy them to solve real problems.",
+      'Every project is a chance to push what undergraduate engineers can achieve. We have national championships to prove it.',
+    ],
+  },
+  stats: DEFAULT_STATS,
+  values: DEFAULT_VALUES,
+  timeline: {
+    tag: '▶ Boot Log',
+    titlePrefix: 'Club',
+    titleAccent: 'History',
+    items: DEFAULT_HISTORY,
+  },
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function cleanStats(value: unknown, fallback: AboutStat[]): AboutStat[] {
+  if (!Array.isArray(value)) return fallback;
+  const stats = value
+    .map(item => isRecord(item) ? {
+      value: String(item.value ?? '').trim(),
+      label: String(item.label ?? '').trim(),
+    } : null)
+    .filter((item): item is AboutStat => Boolean(item?.value && item.label));
+  return stats.length ? stats : fallback;
+}
+
+function cleanValues(value: unknown, fallback: AboutValueItem[]): AboutValueItem[] {
+  if (!Array.isArray(value)) return fallback;
+  const values = value
+    .map(item => isRecord(item) ? {
+      icon: String(item.icon ?? '').trim() || '◈',
+      title: String(item.title ?? '').trim(),
+      desc: String(item.desc ?? '').trim(),
+    } : null)
+    .filter((item): item is AboutValueItem => Boolean(item?.title && item.desc));
+  return values.length ? values : fallback;
+}
+
+function cleanHistory(value: unknown, fallback: AboutHistoryItem[]): AboutHistoryItem[] {
+  if (!Array.isArray(value)) return fallback;
+  const items = value
+    .map<AboutHistoryItem | null>(item => {
+      if (!isRecord(item)) return null;
+      const detail = String(item.detail ?? '').trim();
+      return {
+        year: String(item.year ?? '').trim(),
+        event: String(item.event ?? '').trim(),
+        ...(detail ? { detail } : {}),
+      };
+    })
+    .filter((item): item is AboutHistoryItem => Boolean(item?.year && item.event));
+  return items.length ? items : fallback;
+}
+
+function cleanMedia(value: unknown, fallback: AboutHeroMediaItem[]): AboutHeroMediaItem[] {
+  if (!Array.isArray(value)) return fallback;
+  const media = value
+    .map<AboutHeroMediaItem | null>(item => {
+      if (!isRecord(item)) return null;
+      const type = item.type === 'video' ? 'video' : 'image';
+      const src = String(item.src ?? '').trim();
+      const title = String(item.title ?? '').trim();
+      if (!src) return null;
+      return {
+        type,
+        src,
+        ...(title ? { title } : {}),
+        focalX: typeof item.focalX === 'number' ? item.focalX : 50,
+        focalY: typeof item.focalY === 'number' ? item.focalY : 50,
+        zoom: typeof item.zoom === 'number' ? item.zoom : 1,
+      };
+    })
+    .filter((item): item is AboutHeroMediaItem => Boolean(item));
+  return media.length ? media : fallback;
+}
+
+export function normalizeAboutContent(value: unknown): AboutContent {
+  if (!isRecord(value)) return DEFAULT_ABOUT_CONTENT;
+
+  const hero = isRecord(value.hero) ? value.hero : {};
+  const mission = isRecord(value.mission) ? value.mission : {};
+  const timeline = isRecord(value.timeline) ? value.timeline : {};
+
+  return {
+    hero: {
+      eyebrow: String(hero.eyebrow ?? DEFAULT_ABOUT_CONTENT.hero.eyebrow),
+      titlePrefix: String(hero.titlePrefix ?? DEFAULT_ABOUT_CONTENT.hero.titlePrefix),
+      titleAccent: String(hero.titleAccent ?? DEFAULT_ABOUT_CONTENT.hero.titleAccent),
+      description: String(hero.description ?? DEFAULT_ABOUT_CONTENT.hero.description),
+      primaryButtonLabel: String(hero.primaryButtonLabel ?? DEFAULT_ABOUT_CONTENT.hero.primaryButtonLabel),
+      primaryButtonTo: String(hero.primaryButtonTo ?? DEFAULT_ABOUT_CONTENT.hero.primaryButtonTo),
+      stats: cleanStats(hero.stats, DEFAULT_ABOUT_CONTENT.hero.stats),
+      media: cleanMedia(hero.media, DEFAULT_ABOUT_CONTENT.hero.media),
+      mediaTransition: hero.mediaTransition === 'slide' ? 'slide' : 'fade',
+    },
+    mission: {
+      tag: String(mission.tag ?? DEFAULT_ABOUT_CONTENT.mission.tag),
+      titlePrefix: String(mission.titlePrefix ?? DEFAULT_ABOUT_CONTENT.mission.titlePrefix),
+      titleAccent: String(mission.titleAccent ?? DEFAULT_ABOUT_CONTENT.mission.titleAccent),
+      paragraphs: Array.isArray(mission.paragraphs)
+        ? mission.paragraphs.map(p => String(p).trim()).filter(Boolean)
+        : DEFAULT_ABOUT_CONTENT.mission.paragraphs,
+    },
+    stats: cleanStats(value.stats, DEFAULT_ABOUT_CONTENT.stats),
+    values: cleanValues(value.values, DEFAULT_ABOUT_CONTENT.values),
+    timeline: {
+      tag: String(timeline.tag ?? DEFAULT_ABOUT_CONTENT.timeline.tag),
+      titlePrefix: String(timeline.titlePrefix ?? DEFAULT_ABOUT_CONTENT.timeline.titlePrefix),
+      titleAccent: String(timeline.titleAccent ?? DEFAULT_ABOUT_CONTENT.timeline.titleAccent),
+      items: cleanHistory(timeline.items, DEFAULT_ABOUT_CONTENT.timeline.items),
+    },
+  };
+}

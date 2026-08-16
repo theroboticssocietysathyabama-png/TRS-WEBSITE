@@ -1,0 +1,299 @@
+/* ── Design tokens ──────────────────────────────────────────────────── */
+:root {
+  --cyan:    #00d4ff;
+  --cyan-dim: rgba(0,212,255,0.15);
+  --cyan-bright: rgba(0,212,255,0.8);
+  --bg0:  #000000;
+  --bg1:  #010208;
+  --bg2:  #030510;
+  --bg3:  #050816;
+  --white: #e8f0ff;
+  --muted: #8899cc;
+  --border: rgba(0,212,255,0.09);
+  --border2: rgba(0,212,255,0.2);
+  --glow1: 0 0 4px rgba(0,212,255,0.35);
+  --glow2: 0 0 16px rgba(0,212,255,0.15);
+  --font-display: 'Orbitron', sans-serif;
+  --font-mono:    'Share Tech Mono', monospace;
+  --font-body:    'Rajdhani', sans-serif;
+  --radius: 12px;
+  --radius-lg: 20px;
+}
+
+/* ── Reset ──────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  font-size: 16px;
+  /* Route changes unmount the entire old page and mount the entire new
+     one in its place. Without this, Chrome/Firefox's automatic CSS
+     scroll anchoring can react to that swap by quietly shifting the
+     scroll position afterwards to keep some element visually anchored —
+     which fights the top-of-page reset in App.tsx and was part of why
+     navigating to a new page could land scrolled down instead of at the
+     top. Not needed anywhere on this site (no scroll-jump-prone dynamic
+     content within a single page), so it's safe to disable globally. */
+  overflow-anchor: none;
+}
+body {
+  background: var(--bg0);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 1.06rem;
+  line-height: 1.7;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+img, video { display: block; max-width: 100%; }
+button { cursor: pointer; font-family: inherit; }
+a { color: inherit; text-decoration: none; }
+
+/* ── Scrollbar ──────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--bg1); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, var(--cyan), #0099bb);
+  box-shadow: 0 0 8px rgba(0,212,255,0.4);
+}
+::selection { background: var(--cyan); color: #000010; }
+
+/* ── Container ──────────────────────────────────────────────────────── */
+.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+@media (min-width: 680px) { .container { padding: 0 2.5rem; } }
+
+/* ── Typography helpers ─────────────────────────────────────────────── */
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0.75rem;
+  opacity: 0.85;
+}
+.section-label::before, .section-label::after {
+  content: '';
+  display: block;
+  height: 1px;
+  background: var(--cyan);
+}
+.section-label::before { width: 24px; }
+.section-label::after  { width: 8px; }
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.5vw, 4rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+.accent { color: var(--cyan); text-shadow: 0 0 20px rgba(0,212,255,0.5); }
+
+/* ── Button ─────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 12px 28px;
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: color 0.3s;
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cyan);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.32s cubic-bezier(0.4,0,0.2,1);
+  z-index: 0;
+}
+.btn:hover { color: #000; }
+.btn:hover::before { transform: scaleX(1); }
+.btn span, .btn svg { position: relative; z-index: 1; }
+
+.btn-ghost {
+  border-color: rgba(0,212,255,0.4);
+  color: var(--white);
+}
+.btn-ghost::before { background: rgba(0,212,255,0.1); }
+.btn-ghost:hover { color: var(--cyan); }
+
+/* ── Card base ──────────────────────────────────────────────────────── */
+.card {
+  background: rgba(3,8,28,0.78);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(20px);
+  transition: border-color 0.3s, transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s;
+}
+.card:hover {
+  border-color: rgba(0,212,255,0.45);
+  transform: translateY(-6px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7), 0 0 28px rgba(0,212,255,0.12);
+}
+
+/* ── Grid layout ────────────────────────────────────────────────────── */
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1.5rem; }
+
+@media (max-width: 960px) {
+  .grid-4 { grid-template-columns: repeat(2,1fr); }
+  .grid-3 { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 600px) {
+  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ── Section spacing ────────────────────────────────────────────────── */
+.section { padding: 6rem 0; position: relative; }
+.section-dark  { background: var(--bg1); }
+.section-darker{ background: var(--bg2); }
+
+/* ── Page fade-in ───────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.6s cubic-bezier(0.22,1,0.36,1) both; }
+
+/* ── Glow dot pulse ─────────────────────────────────────────────────── */
+@keyframes pulseDot {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%     { opacity:0.3; transform:scale(0.6); }
+}
+.pulse-dot {
+  display: inline-block;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: var(--glow1);
+  animation: pulseDot 1.5s infinite;
+}
+
+/* ── Cyber grid background with scanning motion ──────────────────────── */
+@keyframes cyberGridScan {
+  0% { background-position: 0 0; }
+  100% { background-position: 80px 80px; }
+}
+@keyframes cyberGridPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 0.95; }
+}
+@keyframes laserScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+@keyframes cardGlowPulse {
+  0%, 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 212, 255, 0.08); }
+  50% { box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7), 0 0 25px rgba(0, 212, 255, 0.22); }
+}
+
+.cyber-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.035) 1px, transparent 1px);
+  background-size: 80px 80px;
+  pointer-events: none;
+  animation: cyberGridScan 25s linear infinite;
+  z-index: 1;
+}
+
+.cyber-grid::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(0, 212, 255, 0.7) 50%, transparent 100%);
+  filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.9));
+  pointer-events: none;
+  animation: laserScan 8s ease-in-out infinite;
+}
+
+/* ── Status badges ──────────────────────────────────────────────────── */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 4px;
+}
+.status-upcoming { color: rgba(255,165,0,0.9); background: rgba(255,165,0,0.1); border: 1px solid rgba(255,165,0,0.3); }
+.status-live     { color: var(--cyan); background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); }
+.status-completed{ color: rgba(100,200,100,0.7); background: rgba(100,200,100,0.08); border: 1px solid rgba(100,200,100,0.2); }
+
+/* ── Filter buttons ─────────────────────────────────────────────────── */
+.filter-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
+.filter-btn {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 6px 16px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.filter-btn:hover, .filter-btn.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: rgba(0,212,255,0.05);
+}
+
+/* ── Empty state ────────────────────────────────────────────────────── */
+.empty-state {
+  padding: 4rem 2rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+}
+
+/* ── Toast / notification ───────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,212,255,0.12);
+  border: 1px solid rgba(0,212,255,0.4);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  padding: 10px 24px;
+  z-index: 99999;
+  animation: fadeUp 0.3s ease;
+}

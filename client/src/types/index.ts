@@ -1,0 +1,150 @@
+export interface TeamMember {
+  _id: string;
+  name: string;
+  role?: string;
+  division?: string;
+  dept?: string;
+  year?: string;
+  skills: string[];
+  linkedin?: string;
+  instagram?: string;
+  github?: string;
+  cardColor?: string;
+  featured?: boolean;
+  photo?: string;
+}
+
+export interface BlogPost {
+  _id: string;
+  id?: string;
+  title: string;
+  excerpt?: string;
+  author?: string;
+  date?: string;
+  tag?: string;
+  category?: string;
+  content?: string;
+  body?: string;
+  photo?: string;
+}
+
+export interface ClubEvent {
+  _id: string;
+  title: string;
+  type?: string;
+  category?: string;
+  desc?: string;
+  description?: string;
+  date?: string;
+  time?: string;
+  venue?: string;
+  location?: string;
+  seats?: string;
+  status?: 'upcoming' | 'live' | 'completed';
+  regLink?: string;
+  regClosed?: boolean;
+  photo?: string;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  src: string;
+  type?: string;
+  caption?: string;
+}
+
+export interface GalleryEvent {
+  _id: string;
+  name: string;
+  date?: string;
+  desc?: string;
+  photos: GalleryPhoto[];
+}
+
+export interface Badge {
+  name: string;
+  type: string;
+  date?: string;
+}
+
+export interface TickerItem {
+  id: string;
+  type: string;
+  title: string;
+  desc?: string;
+  link?: string;
+  priority?: number;
+  expiry?: string;
+  enabled?: boolean;
+}
+
+export interface AboutStat {
+  value: string;
+  label: string;
+}
+
+export interface AboutHistoryItem {
+  year: string;
+  event: string;
+  detail?: string;
+}
+
+export interface AboutValueItem {
+  icon: string;
+  title: string;
+  desc: string;
+}
+
+export interface AboutHeroContent {
+  eyebrow: string;
+  titlePrefix: string;
+  titleAccent: string;
+  description: string;
+  primaryButtonLabel: string;
+  primaryButtonTo: string;
+  stats: AboutStat[];
+  media: AboutHeroMediaItem[];
+  mediaTransition: 'fade' | 'slide';
+}
+
+export interface AboutMissionContent {
+  tag: string;
+  titlePrefix: string;
+  titleAccent: string;
+  paragraphs: string[];
+}
+
+export interface AboutTimelineContent {
+  tag: string;
+  titlePrefix: string;
+  titleAccent: string;
+  items: AboutHistoryItem[];
+}
+
+export interface AboutContent {
+  hero: AboutHeroContent;
+  mission: AboutMissionContent;
+  stats: AboutStat[];
+  values: AboutValueItem[];
+  timeline: AboutTimelineContent;
+}
+
+export interface AboutHeroMediaItem {
+  type: 'image' | 'video';
+  src: string;
+  title?: string;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
+}
+
+export interface AdminUser {
+  email: string;
+  name: string;
+  token: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
