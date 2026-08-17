@@ -1,4 +1,12 @@
-import type { AboutContent, AboutHeroMediaItem, AboutHistoryItem, AboutStat, AboutValueItem } from '../types';
+import type {
+  AboutContent,
+  AboutFacultyContent,
+  AboutHeroMediaItem,
+  AboutHistoryItem,
+  AboutStat,
+  AboutValueItem,
+  FacultyMember,
+} from '../types';
 
 export const ABOUT_CONTENT_KEY = 'trs_aboutContent';
 
@@ -25,6 +33,42 @@ const DEFAULT_VALUES: AboutValueItem[] = [
   { icon: '▲', title: 'Ambition', desc: "We don't aim for participation trophies. We aim to win." },
 ];
 
+export const DEFAULT_FACULTY_CONTENT: AboutFacultyContent = {
+  convenorTag: '◈ Institutional Leadership',
+  convenorTitlePrefix: 'Faculty',
+  convenorTitleAccent: 'Convenor',
+  coordinatorsTitlePrefix: 'Faculty',
+  coordinatorsTitleAccent: 'Coordinators',
+  convenors: [
+    {
+      name: 'Dr. G. Sundar',
+      role: 'Professor & Head',
+      dept: 'Department of Mechatronics & Automation',
+      photo: '',
+      email: 'convenor.trs@sathyabama.ac.in',
+      linkedin: '',
+    },
+  ],
+  coordinators: [
+    {
+      name: 'Dr. S. Ramesh',
+      role: 'Associate Professor',
+      dept: 'Department of Electronics & Communication',
+      photo: '',
+      email: 'coordinator1.trs@sathyabama.ac.in',
+      linkedin: '',
+    },
+    {
+      name: 'Dr. M. Lakshmi',
+      role: 'Assistant Professor',
+      dept: 'Department of Computer Science & AI',
+      photo: '',
+      email: 'coordinator2.trs@sathyabama.ac.in',
+      linkedin: '',
+    },
+  ],
+};
+
 export const DEFAULT_ABOUT_CONTENT: AboutContent = {
   hero: {
     eyebrow: 'Est. 2024 · Sathyabama University',
@@ -32,7 +76,7 @@ export const DEFAULT_ABOUT_CONTENT: AboutContent = {
     titleAccent: 'TRS',
     description: "Chennai's premier student robotics club - building hardware, competing nationally, and pushing the edge of what undergraduates can engineer.",
     primaryButtonLabel: 'Meet the Team',
-    primaryButtonTo: '/team',
+    primaryButtonTo: '#faculty-section',
     stats: [
       { value: '2024', label: 'Founded' },
       { value: '2', label: 'Years Active' },
@@ -59,6 +103,7 @@ export const DEFAULT_ABOUT_CONTENT: AboutContent = {
     titleAccent: 'History',
     items: DEFAULT_HISTORY,
   },
+  faculty: DEFAULT_FACULTY_CONTENT,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -126,6 +171,39 @@ function cleanMedia(value: unknown, fallback: AboutHeroMediaItem[]): AboutHeroMe
   return media.length ? media : fallback;
 }
 
+function cleanFacultyMembers(value: unknown, fallback: FacultyMember[]): FacultyMember[] {
+  if (!Array.isArray(value)) return fallback;
+  const members = value
+    .map<FacultyMember | null>(item => {
+      if (!isRecord(item)) return null;
+      const name = String(item.name ?? '').trim();
+      if (!name) return null;
+      return {
+        name,
+        role: String(item.role ?? '').trim(),
+        dept: item.dept ? String(item.dept).trim() : undefined,
+        photo: item.photo ? String(item.photo).trim() : undefined,
+        email: item.email ? String(item.email).trim() : undefined,
+        linkedin: item.linkedin ? String(item.linkedin).trim() : undefined,
+      };
+    })
+    .filter((item): item is FacultyMember => Boolean(item));
+  return members.length ? members : fallback;
+}
+
+function cleanFaculty(value: unknown, fallback: AboutFacultyContent): AboutFacultyContent {
+  if (!isRecord(value)) return fallback;
+  return {
+    convenorTag: String(value.convenorTag ?? fallback.convenorTag),
+    convenorTitlePrefix: String(value.convenorTitlePrefix ?? fallback.convenorTitlePrefix),
+    convenorTitleAccent: String(value.convenorTitleAccent ?? fallback.convenorTitleAccent),
+    coordinatorsTitlePrefix: String(value.coordinatorsTitlePrefix ?? fallback.coordinatorsTitlePrefix),
+    coordinatorsTitleAccent: String(value.coordinatorsTitleAccent ?? fallback.coordinatorsTitleAccent),
+    convenors: cleanFacultyMembers(value.convenors, fallback.convenors),
+    coordinators: cleanFacultyMembers(value.coordinators, fallback.coordinators),
+  };
+}
+
 export function normalizeAboutContent(value: unknown): AboutContent {
   if (!isRecord(value)) return DEFAULT_ABOUT_CONTENT;
 
@@ -141,7 +219,7 @@ export function normalizeAboutContent(value: unknown): AboutContent {
       description: String(hero.description ?? DEFAULT_ABOUT_CONTENT.hero.description),
       primaryButtonLabel: String(hero.primaryButtonLabel ?? DEFAULT_ABOUT_CONTENT.hero.primaryButtonLabel),
       primaryButtonTo: String(hero.primaryButtonTo ?? DEFAULT_ABOUT_CONTENT.hero.primaryButtonTo),
-      stats: cleanStats(hero.stats, DEFAULT_ABOUT_CONTENT.hero.stats),
+      stats: cleanStats(hero.stats, DEFAULT_ABOUT_CONTENT.hero.stats).slice(0, 2), // Keep exactly 2 stats for minimal hero
       media: cleanMedia(hero.media, DEFAULT_ABOUT_CONTENT.hero.media),
       mediaTransition: hero.mediaTransition === 'slide' ? 'slide' : 'fade',
     },
@@ -161,5 +239,6 @@ export function normalizeAboutContent(value: unknown): AboutContent {
       titleAccent: String(timeline.titleAccent ?? DEFAULT_ABOUT_CONTENT.timeline.titleAccent),
       items: cleanHistory(timeline.items, DEFAULT_ABOUT_CONTENT.timeline.items),
     },
+    faculty: cleanFaculty(value.faculty, DEFAULT_FACULTY_CONTENT),
   };
 }

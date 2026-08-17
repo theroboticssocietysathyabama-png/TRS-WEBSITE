@@ -7,8 +7,8 @@ import type {
 } from '../types/gallery';
 
 // Public endpoints
-export const fetchGalleries = async (): Promise<GalleriesResponse> => {
-  const { data } = await axiosInstance.get<GalleriesResponse>('/gallery');
+export const fetchGalleries = async (params?: { month?: number; year?: number }): Promise<GalleriesResponse> => {
+  const { data } = await axiosInstance.get<GalleriesResponse>('/gallery', { params });
   return data;
 };
 
@@ -20,6 +20,7 @@ export const fetchGalleryByEvent = async (eventId: string): Promise<EventGallery
 // Admin endpoints
 export const createGallery = async (payload: {
   title: string;
+  eventDate?: string;
   description?: string;
   eventId?: string;
   coverImage?: string;
@@ -48,11 +49,12 @@ export const uploadGalleryImages = async (payload: {
     url: string;
     thumbnail?: string;
     category?: 'Photos' | 'Posters' | 'Certificates' | 'Videos';
-    tags?: string[];
+    tags?: string[] | string;
     eventId?: string;
   }>;
   galleryId?: string;
   eventId?: string;
+  eventDate?: string;
 }): Promise<{ message: string; images: GalleryImageItem[]; galleryId: string }> => {
   const { data } = await axiosInstance.post('/gallery/upload', payload);
   return data;

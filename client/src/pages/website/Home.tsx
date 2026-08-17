@@ -534,7 +534,7 @@ import { useEffect, useRef, useState, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import DomeSVG from '../../components/DomeSVG';
-import HeroCanvas from '../../components/HeroCanvas';       // eager — no Suspense
+import HeroCanvas from '../../components/HeroCanvas';
 import HeroTitle from '../../components/HeroTitle';
 import HeroTopicRotator from '../../components/HeroTopicRotator';
 import { fetchBlog, fetchEvents } from '../../services/website/websiteService';
@@ -548,7 +548,9 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [events, setEvents] = useState<ClubEvent[]>([]);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [robotVisible, setRobotVisible] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
+  const robotSectionRef = useRef<HTMLElement>(null);
   useScrollAnimations(pageRef, [posts.length, events.length]);
 
   useEffect(() => {
@@ -567,7 +569,32 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
+  useEffect(() => {
+    if (!splashDone) return;
+    const el = robotSectionRef.current;
+    if (!el) return;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setRobotVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setRobotVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '350px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [splashDone]);
+
   const scrollToRobot = () => {
+    setRobotVisible(true);
     const el = document.getElementById('robot-showcase');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -584,27 +611,16 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
 
       {/* ── HERO ──────────────────────────────────────────── */}
       <section className={"hm-hero"}>
-        {/* Three.js background — deferred until the splash intro finishes.
-            It used to mount eagerly here, which meant it started its own
-            independent WebGLRenderer + render loop while the splash's own
-            Canvas (rings/particles/Bloom postprocessing) was still playing
-            full-screen on top of it. Two concurrent WebGL contexts fighting
-            for the GPU during the ~8.5s intro is what read as heavy lag at
-            the start. HeroCanvas is fully hidden behind the opaque splash
-            overlay anyway, so delaying its mount until splashDone costs
-            nothing visually and removes that contention entirely. */}
+        {/* Three.js star/particle field — mounted after splash intro finishes */}
         {splashDone && <HeroCanvas />}
 
-        {/* Dome SVG — right decorative element */}
+        {/* Dome SVG — right decorative element with step-by-step progressive reveal */}
         <div className={"hm-domeWrap"} data-parallax="0.18">
-          <DomeSVG />
+          <DomeSVG active={splashDone} />
         </div>
 
         {/* Title + sub — left aligned */}
         <div className={"hm-titleWrap"}>
-          {/* GSAP-driven identity: SplitText char flip-up for the title,
-              terminal-style scramble decode for SATHYABAMA. Runs once,
-              off of splashDone — see HeroTitle.tsx. */}
           <HeroTitle active={splashDone} />
 
           {/* Auto-rotating technical topic — not scroll-triggered, starts
@@ -770,21 +786,13 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       </section>
 
       {/* ── ROBOT 3D SHOWCASE ────────────────────────────── */}
-      <section id="robot-showcase" className={"hm-robotSection"}>
+      <section id="robot-showcase" ref={robotSectionRef} className={"hm-robotSection"}>
         <div className="cyber-grid" />
         <div className="container">
           <div className={"hm-robotGrid"}>
             <div className={"hm-robotCanvasWrap"} data-reveal="clip-x" data-reveal-duration="1.2">
-              {/* Deferred the same way as HeroCanvas: this section is far
-                  below the fold, but Robot3D mounting immediately used to
-                  start loading its GLB model and spin up a THIRD independent
-                  WebGL renderer + render loop (with shadows + OrbitControls)
-                  while the splash intro's own canvas was still playing on
-                  top of everything. Waiting for splashDone removes that
-                  contention; the section isn't visible yet at that point
-                  anyway. */}
               <Suspense fallback={<div className={"hm-robotLoading"}>⬡ LOADING UNIT-01...</div>}>
-                {splashDone && <Robot3D />}
+                {robotVisible && <Robot3D />}
               </Suspense>
               <div className={"hm-robotLabel"}>OPTIMUS PRIME // AUTOBOT UNIT SCAN</div>
               <div className={"hm-robotName"}>OPTIMUS PRIME</div>

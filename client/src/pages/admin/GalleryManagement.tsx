@@ -104,6 +104,150 @@ const css = `
   color: #ffffff;
 }
 
+/* Month Filter Tabs */
+.gm-month-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0;
+}
+
+.gm-month-btn {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 20px;
+  background: rgba(3, 8, 28, 0.7);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  color: rgba(232, 240, 255, 0.75);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.gm-month-btn:hover {
+  color: #ffffff;
+  border-color: rgba(0, 212, 255, 0.5);
+}
+.gm-month-btn.active {
+  color: #010208;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Event Gallery Cards Grid */
+.gm-galleries-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.5rem;
+}
+
+.gm-gal-card {
+  background: rgba(3, 8, 28, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.25s ease;
+}
+.gm-gal-card:hover {
+  border-color: rgba(0, 212, 255, 0.6);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.gm-gal-cover-wrap {
+  width: 100%;
+  height: 160px;
+  background: #060e22;
+  position: relative;
+  overflow: hidden;
+}
+
+.gm-gal-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gm-gal-cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: rgba(0, 212, 255, 0.3);
+  background: radial-gradient(circle at center, #091530 0%, #02050e 100%);
+}
+
+.gm-gal-body {
+  padding: 1.25rem 1.25rem 1rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.gm-gal-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.gm-gal-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+.gm-gal-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: rgba(232, 240, 255, 0.65);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.gm-gal-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.4rem 0;
+  line-height: 1.3;
+}
+
+.gm-gal-desc {
+  font-size: 0.82rem;
+  color: rgba(232, 240, 255, 0.65);
+  line-height: 1.5;
+  margin: 0 0 1rem 0;
+  flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gm-gal-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 /* Drag & Drop Upload Zone */
 .gm-upload-zone {
   border: 2px dashed rgba(0, 212, 255, 0.35);
@@ -218,7 +362,9 @@ const css = `
   border-radius: 16px;
   padding: 1.75rem;
   width: 100%;
-  max-width: 520px;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
 }
 
@@ -268,13 +414,14 @@ const css = `
 }
 `;
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import Loader from '../../components/Loader';
 import { fetchEvents } from '../../services/website/websiteService';
 import {
   fetchGalleries,
   fetchGalleryByEvent,
   createGallery,
+  updateGallery,
   deleteGallery,
   uploadGalleryImages,
   updateGalleryImage,
@@ -284,6 +431,11 @@ import {
 } from '../../services/galleryService';
 import type { ClubEvent } from '../../types';
 import type { GalleryItem, GalleryImageItem, GalleryStats } from '../../types/gallery';
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
 
 export default function GalleryManagement() {
   const [stats, setStats] = useState<GalleryStats>({
@@ -298,35 +450,59 @@ export default function GalleryManagement() {
   const [events, setEvents] = useState<ClubEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Filters & Search
-  const [selectedGalleryId, setSelectedGalleryId] = useState<string>('ALL');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  // Active view: 'LIST' or 'EVENT_PHOTOS'
+  const [viewingGallery, setViewingGallery] = useState<GalleryItem | null>(null);
+
+  // Month Filtering in Admin
+  const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Selection for Bulk Actions
   const [selectedImageIds, setSelectedImageIds] = useState<string[]>([]);
 
-  // Modals & Upload State
-  const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
+  // Modals
   const [showCreateGalleryModal, setShowCreateGalleryModal] = useState<boolean>(false);
+  const [editGalleryModal, setEditGalleryModal] = useState<GalleryItem | null>(null);
+  const [showUploadModal, setShowUploadModal] = useState<boolean>(false);
   const [editImageModal, setEditImageModal] = useState<GalleryImageItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  // Create Gallery Form
+  const [newGalleryTitle, setNewGalleryTitle] = useState<string>('');
+  const [newGalleryDate, setNewGalleryDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [newGalleryDesc, setNewGalleryDesc] = useState<string>('');
+  const [newGalleryEventId, setNewGalleryEventId] = useState<string>('');
+
+  // Edit Gallery Form
+  const [editTitle, setEditTitle] = useState<string>('');
+  const [editDate, setEditDate] = useState<string>('');
+  const [editDesc, setEditDesc] = useState<string>('');
+
   // Upload Form Inputs
   const [uploadFiles, setUploadFiles] = useState<{ title: string; caption: string; url: string; category: any; tags: string }[]>([]);
   const [uploadTargetGallery, setUploadTargetGallery] = useState<string>('');
-  const [uploadTargetEvent, setUploadTargetEvent] = useState<string>('');
   const [uploadProgress, setUploadProgress] = useState<number>(0);
-
-  // Create Gallery Form
-  const [newGalleryTitle, setNewGalleryTitle] = useState<string>('');
-  const [newGalleryDesc, setNewGalleryDesc] = useState<string>('');
-  const [newGalleryEventId, setNewGalleryEventId] = useState<string>('');
 
   // Drag & Drop
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Helper to format date string to "Month Year" (e.g. "July 2026")
+  const getMonthYearKey = (dateStr?: string): string => {
+    if (!dateStr) return 'General Archive';
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    for (let i = 0; i < MONTH_NAMES.length; i++) {
+      if (dateStr.toLowerCase().includes(MONTH_NAMES[i].toLowerCase())) {
+        const yearMatch = dateStr.match(/\d{4}/);
+        return `${MONTH_NAMES[i]} ${yearMatch ? yearMatch[0] : new Date().getFullYear()}`;
+      }
+    }
+    return 'General Archive';
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -336,20 +512,26 @@ export default function GalleryManagement() {
         fetchEvents().catch(() => []),
       ]);
 
-      setGalleries(galRes.galleries || []);
+      const fetchedGalleries = galRes.galleries || [];
+      setGalleries(fetchedGalleries);
       setStats(galRes.stats);
       setEvents(evRes as ClubEvent[]);
 
-      // Fetch all images across galleries
-      const allImgsRes = await Promise.all((galRes.galleries || []).map(g => fetchGalleryByEvent(g.galleryId)));
-      const combined = allImgsRes.flatMap(r => r.images || []);
-      setImages(combined);
+      if (viewingGallery) {
+        const currentId = viewingGallery.galleryId;
+        const res = await fetchGalleryByEvent(currentId);
+        setImages(res.images || []);
+      } else {
+        const allImgsRes = await Promise.all(fetchedGalleries.map(g => fetchGalleryByEvent(g.galleryId)));
+        const combined = allImgsRes.flatMap(r => r.images || []);
+        setImages(combined);
+      }
     } catch {
       /* ignore fetch error */
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [viewingGallery]);
 
   useEffect(() => {
     loadData();
@@ -360,7 +542,7 @@ export default function GalleryManagement() {
     setTimeout(() => setToastMsg(null), 3500);
   };
 
-  // Client-side Canvas Image Compression (max 1600px, 0.78 quality)
+  // Image compression helper
   const readFileAsCompressedBase64 = (file: File): Promise<string> => {
     return new Promise(resolve => {
       if (file.type.startsWith('video')) {
@@ -409,7 +591,6 @@ export default function GalleryManagement() {
     });
   };
 
-  // Process File Upload Compression
   const handleFilesAdded = async (files: FileList | File[]) => {
     const newItems: Array<{
       title: string;
@@ -438,125 +619,161 @@ export default function GalleryManagement() {
 
   const submitUpload = async () => {
     if (uploadFiles.length === 0) return;
-    setUploadProgress(10);
+    const targetGalId = uploadTargetGallery || viewingGallery?.galleryId || galleries[0]?.galleryId;
+    if (!targetGalId) {
+      triggerToast('⚠️ Please select or create an event gallery first.');
+      return;
+    }
 
     try {
-      const CHUNK_SIZE = 3; // Upload 3 images per request chunk
-      for (let i = 0; i < uploadFiles.length; i += CHUNK_SIZE) {
-        const chunk = uploadFiles.slice(i, i + CHUNK_SIZE);
-        await uploadGalleryImages({
-          images: chunk.map(f => ({
-            title: f.title,
-            caption: f.caption,
-            url: f.url,
-            category: f.category,
-            tags: f.tags.split(',').map(t => t.trim()),
-            eventId: uploadTargetEvent,
-          })),
-          galleryId: uploadTargetGallery || galleries[0]?.galleryId,
-          eventId: uploadTargetEvent,
-        });
+      setUploadProgress(20);
+      const payload = {
+        images: uploadFiles.map(f => ({
+          ...f,
+          tags: f.tags ? f.tags.split(',').map(t => t.trim()) : ['TRS', 'Event'],
+        })),
+        galleryId: targetGalId,
+      };
 
-        const pct = Math.round(((i + chunk.length) / uploadFiles.length) * 100);
-        setUploadProgress(pct);
-      }
+      setUploadProgress(60);
+      await uploadGalleryImages(payload);
+      setUploadProgress(100);
 
-      triggerToast('🎉 Images uploaded successfully!');
-      setShowUploadModal(false);
+      triggerToast(`✨ Successfully uploaded ${uploadFiles.length} photos!`);
       setUploadFiles([]);
+      setShowUploadModal(false);
       setUploadProgress(0);
       loadData();
     } catch {
-      triggerToast('❌ Failed to upload images');
+      triggerToast('❌ Failed to upload photos. Please try again.');
       setUploadProgress(0);
     }
   };
 
   const handleCreateGallery = async () => {
-    if (!newGalleryTitle.trim()) return;
+    if (!newGalleryTitle.trim()) {
+      triggerToast('⚠️ Please enter an event name');
+      return;
+    }
+
     try {
       await createGallery({
         title: newGalleryTitle.trim(),
+        eventDate: newGalleryDate || new Date().toISOString().slice(0, 10),
         description: newGalleryDesc,
         eventId: newGalleryEventId,
       });
-      triggerToast('✨ New Gallery created!');
+
+      triggerToast('✨ New Event Gallery created!');
       setShowCreateGalleryModal(false);
       setNewGalleryTitle('');
+      setNewGalleryDate(new Date().toISOString().slice(0, 10));
       setNewGalleryDesc('');
       setNewGalleryEventId('');
       loadData();
     } catch {
-      triggerToast('❌ Failed to create gallery');
+      triggerToast('❌ Failed to create event gallery.');
+    }
+  };
+
+  const handleUpdateGallery = async () => {
+    if (!editGalleryModal) return;
+    try {
+      await updateGallery(editGalleryModal.galleryId, {
+        title: editTitle.trim() || editGalleryModal.title,
+        eventDate: editDate || editGalleryModal.eventDate,
+        description: editDesc,
+      });
+      triggerToast('✨ Event gallery details updated!');
+      setEditGalleryModal(null);
+      loadData();
+    } catch {
+      triggerToast('❌ Failed to update gallery.');
+    }
+  };
+
+  const handleDeleteGallery = async (galleryId: string) => {
+    if (!confirm('Are you sure you want to delete this Event Gallery and all its photos?')) return;
+    try {
+      await deleteGallery(galleryId);
+      triggerToast('🗑️ Event gallery deleted successfully');
+      if (viewingGallery?.galleryId === galleryId) {
+        setViewingGallery(null);
+      }
+      loadData();
+    } catch {
+      triggerToast('❌ Failed to delete gallery.');
     }
   };
 
   const handleDeleteImage = async (imageId: string) => {
     try {
       await deleteGalleryImage(imageId);
-      triggerToast('🗑️ Image deleted');
+      triggerToast('🗑️ Photo deleted');
       setConfirmDeleteId(null);
       loadData();
     } catch {
-      triggerToast('Failed to delete image');
+      triggerToast('❌ Failed to delete photo.');
     }
   };
 
   const handleBulkDelete = async () => {
     if (selectedImageIds.length === 0) return;
+    if (!confirm(`Delete ${selectedImageIds.length} selected photos?`)) return;
     try {
       await bulkDeleteGalleryImages(selectedImageIds);
-      triggerToast(`${selectedImageIds.length} images deleted`);
+      triggerToast(`🗑️ ${selectedImageIds.length} photos deleted`);
       setSelectedImageIds([]);
       loadData();
     } catch {
-      triggerToast('Bulk delete failed');
+      triggerToast('❌ Bulk delete failed.');
     }
   };
 
-  const handleBulkMove = async (targetGalId: string) => {
-    if (selectedImageIds.length === 0 || !targetGalId) return;
+  const handleBulkMove = async (targetGalleryId: string) => {
+    if (selectedImageIds.length === 0 || !targetGalleryId) return;
     try {
-      await bulkMoveGalleryImages(selectedImageIds, targetGalId);
-      triggerToast(`Moved ${selectedImageIds.length} images`);
+      await bulkMoveGalleryImages(selectedImageIds, targetGalleryId);
+      triggerToast(`📦 Moved ${selectedImageIds.length} photos!`);
       setSelectedImageIds([]);
       loadData();
     } catch {
-      triggerToast('Bulk move failed');
+      triggerToast('❌ Failed to move photos.');
     }
   };
 
-  const handleSaveEditImage = async () => {
-    if (!editImageModal) return;
-    try {
-      await updateGalleryImage(editImageModal.imageId, {
-        title: editImageModal.title,
-        caption: editImageModal.caption,
-        category: editImageModal.category,
-        tags: editImageModal.tags,
-      });
-      triggerToast('Image details updated!');
-      setEditImageModal(null);
-      loadData();
-    } catch {
-      triggerToast('Update failed');
-    }
-  };
+  const availableMonths = useMemo(() => {
+    const monthsSet = new Set<string>();
+    galleries.forEach(g => {
+      const my = getMonthYearKey(g.eventDate);
+      if (my) monthsSet.add(my);
+    });
 
-  // Filtered List
-  const filtered = images.filter(img => {
-    if (selectedGalleryId !== 'ALL' && img.galleryId !== selectedGalleryId) return false;
-    if (selectedCategory !== 'All' && img.category !== selectedCategory) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        img.title?.toLowerCase().includes(q) ||
-        img.caption?.toLowerCase().includes(q) ||
-        img.tags?.some(t => t.toLowerCase().includes(q))
-      );
-    }
-    return true;
-  });
+    const arr = Array.from(monthsSet);
+    arr.sort((a, b) => {
+      const dateA = new Date(`1 ${a}`);
+      const dateB = new Date(`1 ${b}`);
+      return dateB.getTime() - dateA.getTime();
+    });
+    return arr;
+  }, [galleries]);
+
+  const filteredGalleries = useMemo(() => {
+    return galleries.filter(g => {
+      if (selectedMonth !== 'ALL' && getMonthYearKey(g.eventDate) !== selectedMonth) {
+        return false;
+      }
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.toLowerCase();
+        return g.title.toLowerCase().includes(q) || (g.description && g.description.toLowerCase().includes(q));
+      }
+      return true;
+    }).sort((a, b) => {
+      const timeA = new Date(a.eventDate || a.createdAt).getTime();
+      const timeB = new Date(b.eventDate || b.createdAt).getTime();
+      return timeB - timeA;
+    });
+  }, [galleries, selectedMonth, searchQuery]);
 
   return (
     <div className="gm-container">
@@ -566,175 +783,442 @@ export default function GalleryManagement() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 className="gm-header-title">Gallery Management</h1>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: 2 }}>
-            ORGANIZATION & MEDIA ARCHIVE CONTROL PANEL
-          </div>
+          <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: '4px' }}>
+            Event-wise and Month-wise Gallery Asset Management
+          </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button className="gm-btn gm-btn-ghost" onClick={() => setShowCreateGalleryModal(true)}>
-            + Create Gallery
+        <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="gm-btn gm-btn-cyan"
+            onClick={() => setShowCreateGalleryModal(true)}
+          >
+            + Create Event Gallery
           </button>
-          <button className="gm-btn gm-btn-cyan" onClick={() => setShowUploadModal(true)}>
-            Upload Images
+          <button
+            type="button"
+            className="gm-btn gm-btn-ghost"
+            onClick={() => {
+              setUploadTargetGallery(viewingGallery?.galleryId || galleries[0]?.galleryId || '');
+              setShowUploadModal(true);
+            }}
+          >
+            📤 Upload Photos
           </button>
         </div>
       </div>
 
-      {/* Part 3 Dashboard Cards */}
+      {/* Statistics Row */}
       <div className="gm-stats-grid">
         <div className="gm-stat-card">
-          <div className="gm-stat-label">Total Galleries</div>
-          <div className="gm-stat-num">{stats.totalGalleries}</div>
+          <div className="gm-stat-label">Total Event Galleries</div>
+          <div className="gm-stat-num">{stats.totalGalleries || galleries.length}</div>
         </div>
         <div className="gm-stat-card">
-          <div className="gm-stat-label">Total Images</div>
-          <div className="gm-stat-num">{stats.totalImages}</div>
+          <div className="gm-stat-label">Total Photos & Media</div>
+          <div className="gm-stat-num">{stats.totalImages || images.length}</div>
         </div>
         <div className="gm-stat-card">
           <div className="gm-stat-label">Storage Used</div>
-          <div className="gm-stat-num">{stats.storageUsedMB} MB</div>
+          <div className="gm-stat-num">{stats.storageUsedMB || '0.00'} MB</div>
         </div>
         <div className="gm-stat-card">
-          <div className="gm-stat-label">Uploaded Recently</div>
-          <div className="gm-stat-num">{stats.recentlyUploadedCount}</div>
+          <div className="gm-stat-label">Recent Uploads (7 Days)</div>
+          <div className="gm-stat-num">{stats.recentlyUploadedCount || 0}</div>
         </div>
       </div>
 
-      {/* Action & Filter Bar */}
-      <div className="gm-action-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <select
-            value={selectedGalleryId}
-            onChange={e => setSelectedGalleryId(e.target.value)}
-            className="gm-input"
-            style={{ width: '180px' }}
-          >
-            <option value="ALL">All Galleries</option>
-            {galleries.map(g => (
-              <option key={g.galleryId} value={g.galleryId}>{g.title}</option>
-            ))}
-          </select>
-
-          <select
-            value={selectedCategory}
-            onChange={e => setSelectedCategory(e.target.value)}
-            className="gm-input"
-            style={{ width: '140px' }}
-          >
-            <option value="All">All Types</option>
-            <option value="Photos">Photos</option>
-            <option value="Posters">Posters</option>
-            <option value="Certificates">Certificates</option>
-            <option value="Videos">Videos</option>
-          </select>
-
-          <input
-            type="text"
-            placeholder="🔍 Search title/tags..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="gm-input"
-            style={{ width: '200px' }}
-          />
-        </div>
-
-        {/* Bulk Action Controls */}
-        {selectedImageIds.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--accent)' }}>
-              {selectedImageIds.length} SELECTED
-            </span>
-            <button className="gm-btn gm-btn-danger" onClick={handleBulkDelete}>
-              Delete Selected
+      {loading ? (
+        <Loader fullScreen={false} />
+      ) : viewingGallery ? (
+        /* ═════════════════════════════════════════════════════════════ */
+        /* VIEW: PHOTOS OF SELECTED EVENT GALLERY                      */
+        /* ═════════════════════════════════════════════════════════════ */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="gm-action-bar">
+            <button
+              type="button"
+              className="gm-btn gm-btn-ghost"
+              onClick={() => setViewingGallery(null)}
+            >
+              ← Back to All Event Galleries
             </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--accent)' }}>
+                {viewingGallery.title} · {viewingGallery.eventDate || 'No Date'} ({images.length} photos)
+              </span>
+
+              <button
+                type="button"
+                className="gm-btn gm-btn-cyan"
+                onClick={() => {
+                  setUploadTargetGallery(viewingGallery.galleryId);
+                  setShowUploadModal(true);
+                }}
+              >
+                + Add Photos to this Event
+              </button>
+            </div>
           </div>
-        )}
-      </div>
 
-      {loading && <Loader fullScreen={false} />}
+          {/* Bulk Action Controls */}
+          {selectedImageIds.length > 0 && (
+            <div className="gm-action-bar" style={{ background: 'rgba(0, 212, 255, 0.08)', borderColor: 'var(--accent)' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: '#ffffff' }}>
+                {selectedImageIds.length} photos selected
+              </span>
 
-      {/* Image Roster Grid */}
-      {!loading && (
-        <div className="gm-img-grid">
-          {filtered.map(img => {
-            const isSelected = selectedImageIds.includes(img.imageId);
-            return (
-              <div key={img.imageId} className={`gm-img-card ${isSelected ? 'selected' : ''}`}>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={e => {
-                      if (e.target.checked) setSelectedImageIds(prev => [...prev, img.imageId]);
-                      else setSelectedImageIds(prev => prev.filter(id => id !== img.imageId));
-                    }}
-                    style={{ position: 'absolute', top: 8, left: 8, zIndex: 10, cursor: 'pointer', width: 18, height: 18 }}
-                  />
-
-                  {img.category === 'Videos' ? (
-                    <video src={img.url} className="gm-img-thumb" muted />
-                  ) : (
-                    <img src={img.url} alt={img.title} className="gm-img-thumb" />
-                  )}
-                </div>
-
-                <div className="gm-img-body">
-                  <div className="gm-img-title">{img.title}</div>
-                  {(() => {
-                    const evtTitle = (img.eventId && events.find(ev => ev._id === img.eventId)?.title) ||
-                      (img.galleryId && galleries.find(g => g.galleryId === img.galleryId)?.title);
-                    return evtTitle ? (
-                      <div className="gm-img-meta" style={{ color: 'var(--accent)', fontWeight: 700, marginTop: 2 }}>
-                        📍 {evtTitle}
-                      </div>
-                    ) : null;
-                  })()}
-                  <div className="gm-img-meta">{img.category} · {img.uploadedBy}</div>
-
-                  <div className="gm-img-btn-row">
-                    <button
-                      className="gm-btn gm-btn-ghost"
-                      style={{ padding: '4px 8px', fontSize: '0.68rem' }}
-                      onClick={() => setEditImageModal(img)}
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      className="gm-btn gm-btn-ghost"
-                      style={{ padding: '4px 8px', fontSize: '0.68rem' }}
-                      onClick={() => {
-                        navigator.clipboard.writeText(img.url);
-                        triggerToast('Link copied!');
-                      }}
-                    >
-                      Link
-                    </button>
-
-                    <button
-                      className="gm-btn gm-btn-danger"
-                      style={{ padding: '4px 8px', fontSize: '0.68rem' }}
-                      onClick={() => setConfirmDeleteId(img.imageId)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
+              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                <button type="button" className="gm-btn gm-btn-danger" onClick={handleBulkDelete}>
+                  🗑️ Delete Selected
+                </button>
+                <select
+                  className="gm-input"
+                  style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                  onChange={e => {
+                    if (e.target.value) handleBulkMove(e.target.value);
+                  }}
+                  defaultValue=""
+                >
+                  <option value="" disabled>Move to another event...</option>
+                  {galleries.filter(g => g.galleryId !== viewingGallery.galleryId).map(g => (
+                    <option key={g.galleryId} value={g.galleryId}>{g.title}</option>
+                  ))}
+                </select>
               </div>
-            );
-          })}
+            </div>
+          )}
+
+          {images.length === 0 ? (
+            <div style={{ padding: '3rem', textAlign: 'center', background: 'rgba(2, 5, 20, 0.5)', borderRadius: '14px', border: '1px dashed rgba(0, 212, 255, 0.2)' }}>
+              <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-dim)' }}>
+                No photos in this event gallery yet. Click "Upload Photos" above to add some!
+              </p>
+            </div>
+          ) : (
+            <div className="gm-img-grid">
+              {images.map(img => {
+                const isSelected = selectedImageIds.includes(img.imageId);
+                return (
+                  <div
+                    key={img.imageId}
+                    className={`gm-img-card ${isSelected ? 'selected' : ''}`}
+                    onClick={() => {
+                      setSelectedImageIds(prev =>
+                        prev.includes(img.imageId) ? prev.filter(id => id !== img.imageId) : [...prev, img.imageId]
+                      );
+                    }}
+                  >
+                    <img src={img.thumbnail || img.url} alt={img.title} className="gm-img-thumb" loading="lazy" />
+                    <div className="gm-img-body">
+                      <div className="gm-img-title">{img.title}</div>
+                      <div className="gm-img-meta">{img.category} · {new Date(img.uploadedAt).toLocaleDateString()}</div>
+                      <div className="gm-img-btn-row" onClick={e => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="gm-btn gm-btn-ghost"
+                          style={{ padding: '3px 8px', fontSize: '0.68rem' }}
+                          onClick={() => setEditImageModal(img)}
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="gm-btn gm-btn-danger"
+                          style={{ padding: '3px 8px', fontSize: '0.68rem' }}
+                          onClick={() => handleDeleteImage(img.imageId)}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* ═════════════════════════════════════════════════════════════ */
+        /* VIEW: EVENT GALLERIES LIST (ORGANIZED BY MONTH)             */
+        /* ═════════════════════════════════════════════════════════════ */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {/* Month Filter Tabs */}
+          <div className="gm-month-tabs">
+            <button
+              type="button"
+              className={`gm-month-btn ${selectedMonth === 'ALL' ? 'active' : ''}`}
+              onClick={() => setSelectedMonth('ALL')}
+            >
+              All Months ({galleries.length})
+            </button>
+            {availableMonths.map(m => {
+              const count = galleries.filter(g => getMonthYearKey(g.eventDate) === m).length;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  className={`gm-month-btn ${selectedMonth === m ? 'active' : ''}`}
+                  onClick={() => setSelectedMonth(m)}
+                >
+                  {m} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search bar */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              placeholder="Search event galleries..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="gm-input"
+              style={{ width: '280px' }}
+            />
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-dim)' }}>
+              Showing {filteredGalleries.length} event galleries
+            </span>
+          </div>
+
+          {/* Event Galleries Cards Grid */}
+          {filteredGalleries.length === 0 ? (
+            <div style={{ padding: '4rem', textAlign: 'center', background: 'rgba(2, 5, 20, 0.5)', borderRadius: '14px', border: '1px dashed rgba(0, 212, 255, 0.2)' }}>
+              <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', fontSize: '0.9rem' }}>
+                No event galleries found. Click "+ Create Event Gallery" to add one.
+              </p>
+            </div>
+          ) : (
+            <div className="gm-galleries-grid">
+              {filteredGalleries.map(gallery => {
+                const initials = gallery.title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                return (
+                  <div key={gallery.galleryId} className="gm-gal-card">
+                    <div className="gm-gal-cover-wrap">
+                      {gallery.coverImage ? (
+                        <img src={gallery.coverImage} alt={gallery.title} className="gm-gal-cover" loading="lazy" />
+                      ) : (
+                        <div className="gm-gal-cover-fallback">{initials || 'TRS'}</div>
+                      )}
+                    </div>
+
+                    <div className="gm-gal-body">
+                      <div className="gm-gal-meta-row">
+                        <span className="gm-gal-date">📅 {gallery.eventDate || 'No Date'}</span>
+                        <span className="gm-gal-count">{gallery.imageCount || 0} Photos</span>
+                      </div>
+
+                      <h3 className="gm-gal-title">{gallery.title}</h3>
+                      <p className="gm-gal-desc">{gallery.description || 'Event photo gallery'}</p>
+
+                      <div className="gm-gal-btn-grid">
+                        <button
+                          type="button"
+                          className="gm-btn gm-btn-cyan"
+                          style={{ padding: '6px 10px', fontSize: '0.72rem', justifyContent: 'center' }}
+                          onClick={() => setViewingGallery(gallery)}
+                        >
+                          👁️ View / Manage
+                        </button>
+                        <button
+                          type="button"
+                          className="gm-btn gm-btn-ghost"
+                          style={{ padding: '6px 10px', fontSize: '0.72rem', justifyContent: 'center' }}
+                          onClick={() => {
+                            setUploadTargetGallery(gallery.galleryId);
+                            setShowUploadModal(true);
+                          }}
+                        >
+                          📤 Add Photos
+                        </button>
+                        <button
+                          type="button"
+                          className="gm-btn gm-btn-ghost"
+                          style={{ padding: '6px 10px', fontSize: '0.72rem', justifyContent: 'center' }}
+                          onClick={() => {
+                            setEditGalleryModal(gallery);
+                            setEditTitle(gallery.title);
+                            setEditDate(gallery.eventDate || '');
+                            setEditDesc(gallery.description || '');
+                          }}
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="gm-btn gm-btn-danger"
+                          style={{ padding: '6px 10px', fontSize: '0.72rem', justifyContent: 'center' }}
+                          onClick={() => handleDeleteGallery(gallery.galleryId)}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Drag & Drop Upload Modal */}
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {/* MODAL: CREATE EVENT GALLERY                                  */}
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {showCreateGalleryModal && (
+        <div className="gm-modal-overlay" onClick={() => setShowCreateGalleryModal(false)}>
+          <div className="gm-modal-box" onClick={e => e.stopPropagation()}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: '#ffffff', marginBottom: '1.2rem' }}>
+              Create Event Gallery
+            </h2>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Event Name / Gallery Title *</label>
+              <input
+                type="text"
+                placeholder="e.g. AI Unlocked, Robotics Core Workshop"
+                value={newGalleryTitle}
+                onChange={e => setNewGalleryTitle(e.target.value)}
+                className="gm-input"
+              />
+            </div>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Event Date * (Used for Month-wise organization)</label>
+              <input
+                type="date"
+                value={newGalleryDate}
+                onChange={e => setNewGalleryDate(e.target.value)}
+                className="gm-input"
+              />
+            </div>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Link with Existing Club Event (Optional)</label>
+              <select
+                value={newGalleryEventId}
+                onChange={e => {
+                  setNewGalleryEventId(e.target.value);
+                  const ev = events.find(item => item._id === e.target.value);
+                  if (ev) {
+                    if (!newGalleryTitle) setNewGalleryTitle(ev.title);
+                    if (ev.date) setNewGalleryDate(ev.date);
+                    if (ev.description && !newGalleryDesc) setNewGalleryDesc(ev.description);
+                  }
+                }}
+                className="gm-input"
+              >
+                <option value="">-- None / Standalone Event --</option>
+                {events.map(ev => (
+                  <option key={ev._id} value={ev._id}>{ev.title} ({ev.date || 'No Date'})</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Description (Optional)</label>
+              <textarea
+                placeholder="Brief summary of this event's photos..."
+                value={newGalleryDesc}
+                onChange={e => setNewGalleryDesc(e.target.value)}
+                className="gm-input"
+                rows={3}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '1.5rem' }}>
+              <button type="button" className="gm-btn gm-btn-ghost" onClick={() => setShowCreateGalleryModal(false)}>
+                Cancel
+              </button>
+              <button type="button" className="gm-btn gm-btn-cyan" onClick={handleCreateGallery}>
+                Save & Create Gallery
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {/* MODAL: EDIT EVENT GALLERY                                    */}
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {editGalleryModal && (
+        <div className="gm-modal-overlay" onClick={() => setEditGalleryModal(null)}>
+          <div className="gm-modal-box" onClick={e => e.stopPropagation()}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: '#ffffff', marginBottom: '1.2rem' }}>
+              Edit Event Gallery
+            </h2>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Event Name / Gallery Title</label>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={e => setEditTitle(e.target.value)}
+                className="gm-input"
+              />
+            </div>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Event Date</label>
+              <input
+                type="date"
+                value={editDate}
+                onChange={e => setEditDate(e.target.value)}
+                className="gm-input"
+              />
+            </div>
+
+            <div className="gm-input-group">
+              <label className="gm-input-label">Description</label>
+              <textarea
+                value={editDesc}
+                onChange={e => setEditDesc(e.target.value)}
+                className="gm-input"
+                rows={3}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '1.5rem' }}>
+              <button type="button" className="gm-btn gm-btn-ghost" onClick={() => setEditGalleryModal(null)}>
+                Cancel
+              </button>
+              <button type="button" className="gm-btn gm-btn-cyan" onClick={handleUpdateGallery}>
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {/* MODAL: UPLOAD PHOTOS                                         */}
+      {/* ═════════════════════════════════════════════════════════════ */}
       {showUploadModal && (
         <div className="gm-modal-overlay" onClick={() => setShowUploadModal(false)}>
-          <div className="gm-modal-box" onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '1rem' }}>
-              Upload Images to Gallery
-            </h3>
+          <div className="gm-modal-box" style={{ maxWidth: '640px' }} onClick={e => e.stopPropagation()}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: '#ffffff', marginBottom: '1.2rem' }}>
+              Upload Event Photos
+            </h2>
 
+            <div className="gm-input-group">
+              <label className="gm-input-label">Target Event Gallery *</label>
+              <select
+                value={uploadTargetGallery}
+                onChange={e => setUploadTargetGallery(e.target.value)}
+                className="gm-input"
+              >
+                {galleries.map(g => (
+                  <option key={g.galleryId} value={g.galleryId}>
+                    {g.title} ({g.eventDate || 'No Date'})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Drag & Drop Upload Zone */}
             <div
               className={`gm-upload-zone ${isDragging ? 'dragging' : ''}`}
               onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
@@ -746,24 +1230,47 @@ export default function GalleryManagement() {
               }}
               onClick={() => fileInputRef.current?.click()}
             >
-              <div className="gm-upload-icon">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ color: 'var(--accent)' }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              </div>
-              <div style={{ fontFamily: 'var(--font-display)', color: '#fff', fontSize: '1rem', fontWeight: 700 }}>
-                Drag & Drop Images or Click to Browse
-              </div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: 4 }}>
-                Supports JPG, PNG, WEBP, MP4 (Auto-compressed)
-              </div>
+              <div className="gm-upload-icon">📁</div>
+              <p style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: '#ffffff', margin: '0 0 4px 0' }}>
+                Drag & Drop photos or click to browse
+              </p>
+              <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                Supports multiple JPG, PNG, WEBP, and MP4 videos (Auto-compressed on client)
+              </p>
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept="image/jpeg,image/png,image/webp,video/mp4"
+                accept="image/*,video/mp4"
                 style={{ display: 'none' }}
-                onChange={e => e.target.files && handleFilesAdded(e.target.files)}
+                onChange={e => {
+                  if (e.target.files) handleFilesAdded(e.target.files);
+                }}
               />
             </div>
+
+            {/* Selected Files List Preview */}
+            {uploadFiles.length > 0 && (
+              <div style={{ marginTop: '1.2rem', maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--accent)' }}>
+                  {uploadFiles.length} photos ready for upload:
+                </span>
+                {uploadFiles.map((f, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(1, 4, 15, 0.7)', padding: '6px 12px', borderRadius: '6px' }}>
+                    <span style={{ fontSize: '0.8rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '350px' }}>
+                      {f.title}
+                    </span>
+                    <button
+                      type="button"
+                      style={{ background: 'transparent', border: 'none', color: '#ff6060', cursor: 'pointer', fontSize: '0.8rem' }}
+                      onClick={() => setUploadFiles(prev => prev.filter((_, idx) => idx !== i))}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {uploadProgress > 0 && (
               <div className="gm-progress-outer">
@@ -771,101 +1278,32 @@ export default function GalleryManagement() {
               </div>
             )}
 
-            {uploadFiles.length > 0 && (
-              <div style={{ marginTop: '1rem', maxHeight: '180px', overflowY: 'auto' }}>
-                {uploadFiles.map((f, i) => (
-                  <div key={i} style={{ display: 'flex', gap: '8px', marginBottom: '8px', alignItems: 'center' }}>
-                    <img src={f.url} alt="" style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover' }} />
-                    <input
-                      type="text"
-                      value={f.title}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setUploadFiles(prev => prev.map((item, idx) => idx === i ? { ...item, title: val } : item));
-                      }}
-                      className="gm-input"
-                      style={{ flex: 1, padding: '4px 8px', fontSize: '0.8rem' }}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.25rem' }}>
-              <button className="gm-btn gm-btn-ghost" onClick={() => setShowUploadModal(false)}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '1.5rem' }}>
+              <button type="button" className="gm-btn gm-btn-ghost" onClick={() => setShowUploadModal(false)}>
                 Cancel
               </button>
-              <button className="gm-btn gm-btn-cyan" onClick={submitUpload}>
-                Start Upload ({uploadFiles.length})
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Gallery Modal */}
-      {showCreateGalleryModal && (
-        <div className="gm-modal-overlay" onClick={() => setShowCreateGalleryModal(false)}>
-          <div className="gm-modal-box" onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '1.2rem' }}>
-              ✨ Create New Gallery
-            </h3>
-
-            <div className="gm-input-group">
-              <label className="gm-input-label">Gallery Title</label>
-              <input
-                type="text"
-                value={newGalleryTitle}
-                onChange={e => setNewGalleryTitle(e.target.value)}
-                placeholder="e.g. Robocon 2026 Highlights"
-                className="gm-input"
-              />
-            </div>
-
-            <div className="gm-input-group">
-              <label className="gm-input-label">Description</label>
-              <textarea
-                value={newGalleryDesc}
-                onChange={e => setNewGalleryDesc(e.target.value)}
-                placeholder="Brief gallery description..."
-                className="gm-input"
-                rows={3}
-              />
-            </div>
-
-            <div className="gm-input-group">
-              <label className="gm-input-label">Associate Event (Optional)</label>
-              <select
-                value={newGalleryEventId}
-                onChange={e => setNewGalleryEventId(e.target.value)}
-                className="gm-input"
+              <button
+                type="button"
+                className="gm-btn gm-btn-cyan"
+                disabled={uploadFiles.length === 0}
+                onClick={submitUpload}
               >
-                <option value="">-- Select Event --</option>
-                {events.map(ev => (
-                  <option key={ev._id} value={ev._id}>{ev.title}</option>
-                ))}
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
-              <button className="gm-btn gm-btn-ghost" onClick={() => setShowCreateGalleryModal(false)}>
-                Cancel
-              </button>
-              <button className="gm-btn gm-btn-cyan" onClick={handleCreateGallery}>
-                Create Gallery
+                Upload {uploadFiles.length} {uploadFiles.length === 1 ? 'Photo' : 'Photos'}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Edit Image Modal */}
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {/* MODAL: EDIT IMAGE DETAILS                                    */}
+      {/* ═════════════════════════════════════════════════════════════ */}
       {editImageModal && (
         <div className="gm-modal-overlay" onClick={() => setEditImageModal(null)}>
           <div className="gm-modal-box" onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '1rem' }}>
-              ✏️ Edit Image Metadata
-            </h3>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: '#ffffff', marginBottom: '1.2rem' }}>
+              Edit Photo Details
+            </h2>
 
             <div className="gm-input-group">
               <label className="gm-input-label">Title</label>
@@ -878,12 +1316,12 @@ export default function GalleryManagement() {
             </div>
 
             <div className="gm-input-group">
-              <label className="gm-input-label">Caption</label>
+              <label className="gm-input-label">Caption / Description</label>
               <textarea
                 value={editImageModal.caption || ''}
                 onChange={e => setEditImageModal({ ...editImageModal, caption: e.target.value })}
                 className="gm-input"
-                rows={2}
+                rows={3}
               />
             </div>
 
@@ -901,41 +1339,32 @@ export default function GalleryManagement() {
               </select>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
-              <button className="gm-btn gm-btn-ghost" onClick={() => setEditImageModal(null)}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '1.5rem' }}>
+              <button type="button" className="gm-btn gm-btn-ghost" onClick={() => setEditImageModal(null)}>
                 Cancel
               </button>
-              <button className="gm-btn gm-btn-cyan" onClick={handleSaveEditImage}>
-                Save Changes
+              <button
+                type="button"
+                className="gm-btn gm-btn-cyan"
+                onClick={async () => {
+                  try {
+                    await updateGalleryImage(editImageModal.imageId, editImageModal);
+                    triggerToast('✨ Photo details updated!');
+                    setEditImageModal(null);
+                    loadData();
+                  } catch {
+                    triggerToast('❌ Failed to update photo.');
+                  }
+                }}
+              >
+                Save
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Confirmation Dialog before Delete */}
-      {confirmDeleteId && (
-        <div className="gm-modal-overlay" onClick={() => setConfirmDeleteId(null)}>
-          <div className="gm-modal-box" style={{ maxWidth: 400 }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ff6060', marginBottom: '0.5rem' }}>
-              ⚠️ Confirm Delete
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-dim)', marginBottom: '1.5rem' }}>
-              Are you sure you want to permanently delete this image? This action cannot be undone.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <button className="gm-btn gm-btn-ghost" onClick={() => setConfirmDeleteId(null)}>
-                Cancel
-              </button>
-              <button className="gm-btn gm-btn-danger" onClick={() => handleDeleteImage(confirmDeleteId)}>
-                Delete Image
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Toast Notification */}
+      {/* Toast */}
       {toastMsg && <div className="gm-toast">{toastMsg}</div>}
     </div>
   );

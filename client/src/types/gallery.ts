@@ -3,6 +3,7 @@ export interface GalleryItem {
   galleryId: string;
   eventId?: string;
   title: string;
+  eventDate?: string;
   description?: string;
   coverImage?: string;
   createdAt: string;

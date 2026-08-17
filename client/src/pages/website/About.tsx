@@ -1,22 +1,100 @@
-
 const css = `
 .ab-page { padding-top: 70px; }
-.ab-hero { padding: 6rem 0 4rem; background: var(--bg1); border-bottom: 1px solid var(--border); position: relative; overflow: hidden; min-height: 60vh; display: flex; align-items: center; }
-.ab-logoRow { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-.ab-heroLogo { height: 72px; width: auto; object-fit: contain; border-radius: 6px; filter: drop-shadow(0 0 8px rgba(0,212,255,0.25)); }
-.ab-eyebrow { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.32em; text-transform: uppercase; color: rgba(0,212,255,0.55); margin-bottom: 1rem; }
-.ab-heroTitle { font-family: var(--font-display); font-size: clamp(3rem,6vw,5.5rem); font-weight: 900; text-transform: uppercase; line-height: 0.96; color: #fff; margin-bottom: 1.5rem; }
-.ab-heroDesc { font-size: 1.05rem; color: rgba(232,240,255,0.78); max-width: 560px; line-height: 1.9; margin-bottom: 2.5rem; border-left: 1px solid rgba(0,212,255,0.25); padding-left: 1.2rem; }
-.ab-heroCta { display: flex; align-items: center; gap: 2rem; flex-wrap: wrap; }
-.ab-heroStats { display: flex; gap: 2rem; }
-.ab-heroStat { display: flex; flex-direction: column; }
-.ab-heroStat strong { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--cyan); }
-.ab-heroStat span { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
-.ab-heroMedia { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.ab-heroMediaItem { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms ease; will-change: opacity; }
-.ab-heroMediaItem.active { opacity: 0.85; }
-.ab-heroMediaItem img, .ab-heroMediaItem video { width: 100%; height: 100%; object-fit: cover; display: block; transform: translateZ(0); }
-.ab-heroMediaShade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(1,2,8,0.85) 0%, rgba(1,2,8,0.4) 50%, rgba(1,2,8,0.8) 100%); pointer-events: none; }
+
+/* ── Hero Section (Full Viewport Height & Image Focus) ── */
+.ab-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: calc(100vh - 70px);
+  min-height: calc(100dvh - 70px);
+  padding: 4.5rem 0 3.5rem;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.ab-heroMedia {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ab-heroMediaItem {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.ab-heroMediaItem.active {
+  opacity: 1;
+}
+.ab-heroMediaItem img, .ab-heroMediaItem video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  display: block;
+  filter: contrast(1.08) brightness(0.98) saturate(1.1);
+  transform: translateZ(0);
+}
+.ab-heroMediaShade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(1, 2, 8, 0.78) 0%, rgba(1, 2, 8, 0.42) 42%, rgba(1, 2, 8, 0.1) 75%, rgba(1, 2, 8, 0.4) 100%),
+    linear-gradient(180deg, rgba(1, 2, 8, 0.25) 0%, transparent 40%, rgba(1, 2, 8, 0.85) 100%);
+  pointer-events: none;
+}
+
+.ab-heroContent {
+  max-width: 600px;
+}
+
+.ab-heroTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2.3rem, 4.4vw, 3.8rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: #fff;
+  margin-bottom: 1.8rem;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 0 0 30px rgba(0, 212, 255, 0.2);
+}
+.ab-heroCta {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.ab-heroStats {
+  display: flex;
+  gap: 2rem;
+}
+.ab-heroStat {
+  display: flex;
+  flex-direction: column;
+}
+.ab-heroStat strong {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--cyan);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(0, 212, 255, 0.3);
+}
+.ab-heroStat span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(232, 240, 255, 0.85);
+  margin-top: 2px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
 
 .ab-sectionTag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(0,212,255,0.55); border: 1px solid rgba(0,212,255,0.18); padding: 4px 10px; margin-bottom: 0.75rem; }
 
@@ -37,30 +115,293 @@ const css = `
 .ab-valueTitle { font-family: var(--font-display); font-size: 0.88rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--white); margin-bottom: 0.7rem; }
 .ab-valueDesc { font-size: 0.95rem; color: rgba(232,240,255,0.72); line-height: 1.75; }
 
-.ab-timeline { position: relative; max-width: 820px; margin: 0 auto; }
-.ab-tlLine { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, transparent, rgba(0,212,255,0.35), transparent); transform: translateX(-50%); }
-.ab-tlItem { display: grid; grid-template-columns: 1fr 18px 1fr; gap: 1.75rem; align-items: center; margin-bottom: 3rem; }
-.ab-tlRight .ab-tlYear { order: 3; text-align: left; }
-.ab-tlRight .ab-tlBox  { order: 1; text-align: right; }
-.ab-tlRight .ab-tlDot  { order: 2; }
-.ab-tlYear { font-family: var(--font-display); font-size: 1.4rem; font-weight: 900; color: rgba(0,212,255,0.6); text-align: right; }
-.ab-tlDot { width: 14px; height: 14px; border-radius: 50%; background: var(--cyan); border: 3px solid var(--bg2); box-shadow: 0 0 14px rgba(0,212,255,0.7); justify-self: center; position: relative; z-index: 1; }
-.ab-tlBox { padding: 1.25rem 1.4rem; border: 1px solid var(--border); background: rgba(0,212,255,0.02); border-radius: 10px; transition: border-color 0.22s, background 0.22s; }
-.ab-tlBox:hover { border-color: rgba(0,212,255,0.28); background: rgba(0,212,255,0.04); }
-.ab-tlEvent { font-family: var(--font-display); font-size: 0.92rem; font-weight: 700; color: var(--white); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.45rem; }
-.ab-tlDetail { font-size: 0.9rem; color: rgba(232,240,255,0.65); line-height: 1.7; }
+/* ── EXACT TEAM MEMBER CARD STYLING (MATCHING TEAM PAGE) ── */
+.tm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.8rem;
+}
+
+.tm-card {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #030712;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  user-select: none;
+}
+
+.tm-card:hover, .tm-card.is-tapped {
+  transform: translateY(-6px) scale(1.01);
+  border-color: rgba(0, 212, 255, 0.6);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 212, 255, 0.25);
+}
+
+.tm-card-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tm-card:hover .tm-card-photo, .tm-card.is-tapped .tm-card-photo {
+  transform: scale(1.06);
+}
+
+.tm-card-initials {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 900;
+  color: rgba(0, 212, 255, 0.3);
+  background: radial-gradient(circle at center, #091530 0%, #02050e 100%);
+}
+
+.tm-default-strip {
+  position: absolute;
+  inset-x: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 2.5rem 1.4rem 1.2rem;
+  background: linear-gradient(to top, rgba(1, 4, 14, 0.95) 0%, rgba(1, 4, 14, 0.65) 60%, transparent 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.tm-card:hover .tm-default-strip,
+.tm-card.is-tapped .tm-default-strip {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.tm-hover-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 1.6rem 1.4rem;
+  background: rgba(2, 6, 22, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.tm-card:hover .tm-hover-overlay,
+.tm-card.is-tapped .tm-hover-overlay {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tm-member-name {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.2;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.tm-member-role {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #00d4ff;
+  margin: 0 0 3px 0;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.tm-member-role.purple { color: #c084fc; }
+.tm-member-role.gold { color: #facc15; }
+.tm-member-role.orange { color: #fb923c; }
+.tm-member-role.green { color: #4ade80; }
+
+.tm-member-team {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(240, 246, 255, 0.9);
+  margin: 0 0 2px 0;
+  letter-spacing: 0.01em;
+}
+
+.tm-member-dept {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(0, 212, 255, 0.8);
+  margin: 0 0 0.4rem 0;
+  letter-spacing: 0.04em;
+}
+
+.tm-social-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tm-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.tm-glass-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.tm-glass-btn:hover {
+  transform: scale(1.15) translateY(-2px);
+}
+
+.tm-glass-btn.linkedin:hover {
+  background: #0a66c2;
+  border-color: #0a66c2;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(10, 102, 194, 0.6);
+}
+
+.tm-glass-btn.email:hover {
+  background: #ea4335;
+  border-color: #ea4335;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(234, 67, 53, 0.6);
+}
+
+.ab-team-cta-wrap {
+  margin-top: 3.8rem;
+  text-align: center;
+}
+
+/* ── Responsive Viewport Optimizations ── */
+@media (min-width: 1400px) {
+  .ab-heroTitle {
+    font-size: 3.8rem;
+  }
+  .ab-heroMediaItem img, .ab-heroMediaItem video {
+    object-position: center 30%;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ab-heroMediaItem img, .ab-heroMediaItem video {
+    object-position: center 32%;
+  }
+  .ab-heroMediaShade {
+    background:
+      linear-gradient(90deg, rgba(1, 2, 8, 0.82) 0%, rgba(1, 2, 8, 0.48) 48%, rgba(1, 2, 8, 0.18) 80%, rgba(1, 2, 8, 0.5) 100%),
+      linear-gradient(180deg, rgba(1, 2, 8, 0.25) 0%, transparent 40%, rgba(1, 2, 8, 0.85) 100%);
+  }
+}
 
 @media (max-width: 900px) {
   .ab-missionGrid { grid-template-columns: 1fr; gap: 3rem; }
   .ab-statsGrid { grid-template-columns: repeat(2,1fr); }
   .ab-valuesGrid { grid-template-columns: repeat(2,1fr); }
-  .ab-tlItem { grid-template-columns: 1fr; }
-  .ab-tlLine, .ab-tlDot { display: none; }
-  .ab-tlRight .ab-tlYear, .ab-tlRight .ab-tlBox, .ab-tlRight .ab-tlDot { order: unset; text-align: left; }
-  .ab-tlYear { font-size: 1.1rem; color: rgba(0,212,255,0.75); }
 }
-@media (max-width: 540px) { .ab-valuesGrid { grid-template-columns: 1fr; } }
+
+@media (max-width: 768px) {
+  .ab-hero {
+    min-height: calc(100vh - 70px);
+    min-height: calc(100dvh - 70px);
+    padding: 3.5rem 0 3rem;
+  }
+  .ab-heroTitle {
+    font-size: clamp(2.1rem, 6.5vw, 2.9rem);
+    margin-bottom: 1.4rem;
+  }
+  .ab-heroMediaItem img, .ab-heroMediaItem video {
+    object-position: center 36%;
+  }
+  .ab-heroMediaShade {
+    background:
+      linear-gradient(180deg, rgba(1, 2, 8, 0.65) 0%, rgba(1, 2, 8, 0.35) 42%, rgba(1, 2, 8, 0.88) 100%);
+  }
+  .ab-heroCta {
+    gap: 1.4rem;
+  }
+  .ab-heroStats {
+    gap: 1.4rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .tm-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .ab-hero {
+    min-height: calc(100vh - 70px);
+    min-height: calc(100dvh - 70px);
+    padding: 3rem 0 2.5rem;
+  }
+  .ab-heroTitle {
+    font-size: clamp(1.9rem, 8.5vw, 2.5rem);
+    margin-bottom: 1.3rem;
+  }
+  .ab-heroMediaItem img, .ab-heroMediaItem video {
+    object-position: center 38%;
+  }
+  .ab-heroMediaShade {
+    background:
+      linear-gradient(180deg, rgba(1, 2, 8, 0.7) 0%, rgba(1, 2, 8, 0.38) 45%, rgba(1, 2, 8, 0.9) 100%);
+  }
+  .ab-heroCta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.3rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .ab-valuesGrid { grid-template-columns: 1fr; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .ab-hero {
+    min-height: calc(100vh - 70px);
+    min-height: calc(100dvh - 70px);
+    padding: 2.5rem 0 2rem;
+  }
+}
 `;
+
 import { useEffect, useState, useRef } from 'react';
 import Footer from '../../components/Footer';
 import { Link } from 'react-router-dom';
@@ -68,11 +409,12 @@ import { fetchSiteData } from '../../services/website/websiteService';
 import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from '../../content/aboutContent';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
-import type { AboutHeroMediaItem } from '../../types';
+import type { AboutHeroMediaItem, FacultyMember } from '../../types';
 
 export default function About() {
   const [content, setContent] = useState(DEFAULT_ABOUT_CONTENT);
   const [activeMedia, setActiveMedia] = useState(0);
+  const [tappedFacultyId, setTappedFacultyId] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
   useScrollAnimations(pageRef, [content]);
@@ -106,16 +448,37 @@ export default function About() {
     return () => window.clearInterval(timer);
   }, [content.hero.media.length]);
 
+  const scrollToFaculty = () => {
+    const el = document.getElementById('faculty-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const getMediaStyle = (media: AboutHeroMediaItem) => ({
-    objectPosition: `${media.focalX ?? 50}% ${media.focalY ?? 50}%`,
-    transform: `scale(${media.zoom ?? 1})`,
+    objectPosition: (media.focalX !== undefined && media.focalX !== null) || (media.focalY !== undefined && media.focalY !== null)
+      ? `${media.focalX ?? 50}% ${media.focalY ?? 50}%`
+      : undefined,
+    transform: media.zoom && media.zoom !== 1 ? `scale(${media.zoom})` : undefined,
   });
+
+  const getRoleColorClass = (roleStr?: string) => {
+    const r = (roleStr || '').toLowerCase();
+    if (r.includes('convenor') || r.includes('head') || r.includes('lead') || r.includes('chair')) return 'gold';
+    if (r.includes('coordinator') || r.includes('professor') || r.includes('associate')) return 'purple';
+    if (r.includes('mentor') || r.includes('admin')) return 'orange';
+    if (r.includes('developer') || r.includes('engineer')) return 'green';
+    return '';
+  };
+
+  const convenors = content.faculty?.convenors || [];
+  const coordinators = content.faculty?.coordinators || [];
 
   return (
     <div className={"ab-page"} ref={pageRef}>
       <style>{css}</style>
 
-      {/* Hero */}
+      {/* ── 1. About Hero (Image-Focused, Clean Viewport Height, Refined Text Scale) ── */}
       <section className={"ab-hero"}>
         <div className="cyber-grid" />
         <div className={`ab-heroMedia ${content.hero.mediaTransition}`}>
@@ -130,19 +493,17 @@ export default function About() {
           ))}
         </div>
         <div className="ab-heroMediaShade" />
-        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <div data-reveal="up">
-            <p className={"ab-eyebrow"}>{content.hero.eyebrow}</p>
-            <div className={"ab-logoRow"}>
-              <img src="/assets/logos/sathyabama-logo.jpg" alt="Sathyabama" className={"ab-heroLogo"} />
-              <img src="/assets/logos/trs-logo.jpg" alt="TRS" className={"ab-heroLogo"} />
-            </div>
-            <h1 className={"ab-heroTitle"}>{content.hero.titlePrefix}<span className="accent"> {content.hero.titleAccent}</span></h1>
-            <p className={"ab-heroDesc"}>{content.hero.description}</p>
+        <div className="container" style={{ position: 'relative', zIndex: 2, width: '100%' }}>
+          <div data-reveal="up" className="ab-heroContent">
+            <h1 className={"ab-heroTitle"}>
+              {content.hero.titlePrefix}<span className="accent"> {content.hero.titleAccent}</span>
+            </h1>
             <div className={"ab-heroCta"}>
-              <Link to={content.hero.primaryButtonTo || '/team'} className="btn"><span>{content.hero.primaryButtonLabel}</span></Link>
+              <button type="button" onClick={scrollToFaculty} className="btn btn-primary">
+                <span>{content.hero.primaryButtonLabel || 'Meet the Team'}</span>
+              </button>
               <div className={"ab-heroStats"}>
-                {content.hero.stats.map(s => (
+                {content.hero.stats.slice(0, 2).map(s => (
                   <div key={`${s.value}-${s.label}`} className={"ab-heroStat"}>
                     <strong>{s.value}</strong><span>{s.label}</span>
                   </div>
@@ -153,16 +514,20 @@ export default function About() {
         </div>
       </section>
 
-      {/* Mission + Stats */}
+      {/* ── 2. Mission + Stats ── */}
       <section className={`section section-dark`}>
         <div className="cyber-grid" />
         <div className="container">
           <div className={"ab-missionGrid"}>
             <div data-reveal="left">
               <span className={"ab-sectionTag"}>{content.mission.tag}</span>
-              <h2 className="section-title" style={{ marginTop: '0.5rem' }}>{content.mission.titlePrefix} <span className="accent">{content.mission.titleAccent}</span></h2>
+              <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+                {content.mission.titlePrefix} <span className="accent">{content.mission.titleAccent}</span>
+              </h2>
               {content.mission.paragraphs.map((paragraph, index) => (
-                <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.75rem' } : undefined}>{paragraph}</p>
+                <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.75rem' } : undefined}>
+                  {paragraph}
+                </p>
               ))}
             </div>
             <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
@@ -177,12 +542,14 @@ export default function About() {
         </div>
       </section>
 
-      {/* Values */}
+      {/* ── 3. Core Values ── */}
       <section className={`section section-darker`}>
         <div className="container">
           <div data-reveal="up">
             <span className={"ab-sectionTag"}>◈ Core.exe</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem', marginBottom: '2.5rem' }}>What <span className="accent">Drives Us</span></h2>
+            <h2 className="section-title" style={{ marginTop: '0.5rem', marginBottom: '2.5rem' }}>
+              What <span className="accent">Drives Us</span>
+            </h2>
           </div>
           <div className={"ab-valuesGrid"} data-reveal-group data-reveal-stagger="0.1">
             {content.values.map(v => (
@@ -192,6 +559,272 @@ export default function About() {
                 <div className={"ab-valueDesc"}>{v.desc}</div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. Faculty Section (Convenor + Coordinators + View Our Team) ── */}
+      <section id="faculty-section" className={`section section-dark`}>
+        <div className="cyber-grid" />
+        <div className="container">
+          {/* Faculty Convenor */}
+          <div data-reveal="up">
+            <span className={"ab-sectionTag"}>{content.faculty?.convenorTag || '◈ Institutional Leadership'}</span>
+            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+              {content.faculty?.convenorTitlePrefix || 'Faculty'} <span className="accent">{content.faculty?.convenorTitleAccent || 'Convenor'}</span>
+            </h2>
+          </div>
+
+          <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '2rem' }}>
+            {convenors.map((member, idx) => {
+              const cardId = `convenor-${idx}`;
+              const isTapped = tappedFacultyId === cardId;
+              const initials = member.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+              const roleColorClass = getRoleColorClass(member.role || 'Convenor');
+
+              return (
+                <div
+                  key={cardId}
+                  className={`tm-card ${isTapped ? 'is-tapped' : ''}`}
+                  data-reveal-item
+                  data-reveal="up"
+                  data-hover-tilt
+                  onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
+                >
+                  {/* Photo Background / Initials */}
+                  {member.photo ? (
+                    <img
+                      src={resolveMediaUrl(member.photo)}
+                      alt={member.name}
+                      className="tm-card-photo"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="tm-card-initials">{initials || 'FC'}</div>
+                  )}
+
+                  {/* Default State Bottom Strip */}
+                  <div className="tm-default-strip">
+                    <h3 className="tm-member-name">{member.name}</h3>
+                    <div className={`tm-member-role ${roleColorClass}`}>
+                      {member.role || 'Faculty Convenor'}
+                    </div>
+                    {(member.email || member.linkedin) && (
+                      <div className="tm-social-row" style={{ marginTop: '0.6rem' }}>
+                        {member.email && (
+                          <a
+                            href={`mailto:${member.email}`}
+                            className="tm-glass-btn email"
+                            title="Email"
+                            onClick={e => e.stopPropagation()}
+                          >
+                            <svg viewBox="0 0 24 24">
+                              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                            </svg>
+                          </a>
+                        )}
+                        {member.linkedin && (
+                          <a
+                            href={member.linkedin}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="tm-glass-btn linkedin"
+                            title="LinkedIn"
+                            onClick={e => e.stopPropagation()}
+                          >
+                            <svg viewBox="0 0 24 24">
+                              <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
+                            </svg>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Translucent Hover Overlay */}
+                  <div className="tm-hover-overlay">
+                    <h3 className="tm-member-name">{member.name}</h3>
+                    <div className={`tm-member-role ${roleColorClass}`}>
+                      {member.role || 'Faculty Convenor'}
+                    </div>
+                    {member.dept && (
+                      <div className="tm-member-dept">
+                        {member.dept}
+                      </div>
+                    )}
+                    <div className="tm-member-team">
+                      The Robotics Society · Sathyabama
+                    </div>
+
+                    {(member.email || member.linkedin) && (
+                      <div className="tm-social-row" style={{ marginTop: '0.8rem' }}>
+                        {member.email && (
+                          <a
+                            href={`mailto:${member.email}`}
+                            className="tm-glass-btn email"
+                            title="Email"
+                            onClick={e => e.stopPropagation()}
+                          >
+                            <svg viewBox="0 0 24 24">
+                              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                            </svg>
+                          </a>
+                        )}
+                        {member.linkedin && (
+                          <a
+                            href={member.linkedin}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="tm-glass-btn linkedin"
+                            title="LinkedIn"
+                            onClick={e => e.stopPropagation()}
+                          >
+                            <svg viewBox="0 0 24 24">
+                              <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
+                            </svg>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Faculty Coordinators */}
+          {coordinators.length > 0 && (
+            <>
+              <div data-reveal="up" style={{ marginTop: '4.5rem' }}>
+                <h2 className="section-title">
+                  {content.faculty?.coordinatorsTitlePrefix || 'Faculty'} <span className="accent">{content.faculty?.coordinatorsTitleAccent || 'Coordinators'}</span>
+                </h2>
+              </div>
+
+              <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '2rem' }}>
+                {coordinators.map((member, idx) => {
+                  const cardId = `coordinator-${idx}`;
+                  const isTapped = tappedFacultyId === cardId;
+                  const initials = member.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                  const roleColorClass = getRoleColorClass(member.role || 'Coordinator');
+
+                  return (
+                    <div
+                      key={cardId}
+                      className={`tm-card ${isTapped ? 'is-tapped' : ''}`}
+                      data-reveal-item
+                      data-reveal="up"
+                      data-hover-tilt
+                      onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
+                    >
+                      {/* Photo Background / Initials */}
+                      {member.photo ? (
+                        <img
+                          src={resolveMediaUrl(member.photo)}
+                          alt={member.name}
+                          className="tm-card-photo"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="tm-card-initials">{initials || 'CO'}</div>
+                      )}
+
+                      {/* Default State Bottom Strip */}
+                      <div className="tm-default-strip">
+                        <h3 className="tm-member-name">{member.name}</h3>
+                        <div className={`tm-member-role ${roleColorClass}`}>
+                          {member.role || 'Faculty Coordinator'}
+                        </div>
+                        {(member.email || member.linkedin) && (
+                          <div className="tm-social-row" style={{ marginTop: '0.6rem' }}>
+                            {member.email && (
+                              <a
+                                href={`mailto:${member.email}`}
+                                className="tm-glass-btn email"
+                                title="Email"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <svg viewBox="0 0 24 24">
+                                  <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                                </svg>
+                              </a>
+                            )}
+                            {member.linkedin && (
+                              <a
+                                href={member.linkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="tm-glass-btn linkedin"
+                                title="LinkedIn"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <svg viewBox="0 0 24 24">
+                                  <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
+                                </svg>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Translucent Hover Overlay */}
+                      <div className="tm-hover-overlay">
+                        <h3 className="tm-member-name">{member.name}</h3>
+                        <div className={`tm-member-role ${roleColorClass}`}>
+                          {member.role || 'Faculty Coordinator'}
+                        </div>
+                        {member.dept && (
+                          <div className="tm-member-dept">
+                            {member.dept}
+                          </div>
+                        )}
+                        <div className="tm-member-team">
+                          The Robotics Society · Sathyabama
+                        </div>
+
+                        {(member.email || member.linkedin) && (
+                          <div className="tm-social-row" style={{ marginTop: '0.8rem' }}>
+                            {member.email && (
+                              <a
+                                href={`mailto:${member.email}`}
+                                className="tm-glass-btn email"
+                                title="Email"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <svg viewBox="0 0 24 24">
+                                  <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                                </svg>
+                              </a>
+                            )}
+                            {member.linkedin && (
+                              <a
+                                href={member.linkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="tm-glass-btn linkedin"
+                                title="LinkedIn"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <svg viewBox="0 0 24 24">
+                                  <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
+                                </svg>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {/* View Our Team Button */}
+          <div className="ab-team-cta-wrap" data-reveal="up">
+            <Link to="/team" className="btn btn-primary" style={{ padding: '0.85rem 2.4rem', letterSpacing: '0.12em' }}>
+              <span>View Our Team →</span>
+            </Link>
           </div>
         </div>
       </section>

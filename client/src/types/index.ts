@@ -121,12 +121,32 @@ export interface AboutTimelineContent {
   items: AboutHistoryItem[];
 }
 
+export interface FacultyMember {
+  name: string;
+  role: string;
+  dept?: string;
+  photo?: string;
+  email?: string;
+  linkedin?: string;
+}
+
+export interface AboutFacultyContent {
+  convenorTag?: string;
+  convenorTitlePrefix?: string;
+  convenorTitleAccent?: string;
+  coordinatorsTitlePrefix?: string;
+  coordinatorsTitleAccent?: string;
+  convenors: FacultyMember[];
+  coordinators: FacultyMember[];
+}
+
 export interface AboutContent {
   hero: AboutHeroContent;
   mission: AboutMissionContent;
   stats: AboutStat[];
   values: AboutValueItem[];
   timeline: AboutTimelineContent;
+  faculty?: AboutFacultyContent;
 }
 
 export interface AboutHeroMediaItem {

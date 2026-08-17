@@ -58,7 +58,203 @@ const css = `
   border-radius: 20px;
 }
 
-/* ── Search & Filter Control Bar ── */
+.ga-badge-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(232, 240, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 5px 14px;
+  border-radius: 20px;
+}
+
+/* ── Month Selection Filter Bar ── */
+.ga-month-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+}
+
+.ga-month-btn {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  border-radius: 20px;
+  background: rgba(3, 8, 28, 0.7);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  color: rgba(232, 240, 255, 0.8);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.ga-month-btn:hover {
+  color: #ffffff;
+  border-color: rgba(0, 212, 255, 0.5);
+  background: rgba(0, 212, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.ga-month-btn.active {
+  color: #010208;
+  background: var(--cyan);
+  border-color: var(--cyan);
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.45);
+}
+
+/* ── Event Grid Cards Layout ── */
+.ga-events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 2rem;
+  margin-bottom: 4rem;
+}
+
+.ga-event-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #030712;
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.ga-event-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(0, 212, 255, 0.7);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85), 0 0 28px rgba(0, 212, 255, 0.25);
+}
+
+.ga-event-cover-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  position: relative;
+  overflow: hidden;
+  background: #060e22;
+}
+
+.ga-event-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ga-event-card:hover .ga-event-cover {
+  transform: scale(1.06);
+}
+
+.ga-event-cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: rgba(0, 212, 255, 0.3);
+  background: radial-gradient(circle at center, #091530 0%, #02050e 100%);
+}
+
+.ga-event-card-body {
+  padding: 1.5rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  background: linear-gradient(180deg, rgba(3, 8, 28, 0.8) 0%, rgba(1, 4, 14, 0.95) 100%);
+}
+
+.ga-event-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.ga-event-date {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cyan);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ga-event-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: rgba(232, 240, 255, 0.65);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.ga-event-title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.01em;
+}
+
+.ga-event-desc {
+  font-size: 0.88rem;
+  color: rgba(232, 240, 255, 0.68);
+  line-height: 1.6;
+  margin: 0 0 1.2rem 0;
+  flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ga-view-event-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #010208;
+  background: var(--cyan);
+  border: 1px solid var(--cyan);
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 15px rgba(0, 212, 255, 0.25);
+  text-decoration: none;
+}
+
+.ga-view-event-btn:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 6px 20px rgba(0, 212, 255, 0.45);
+  transform: translateY(-2px);
+}
+
+/* ── Search & Filter Control Bar for Photos ── */
 .ga-controls {
   display: flex;
   align-items: center;
@@ -226,16 +422,6 @@ const css = `
 
 .ga-card:hover .ga-card-info { opacity: 1; }
 
-.ga-card-event-name {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--cyan);
-  margin-bottom: 2px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .ga-card-title {
   font-family: var(--font-display);
   font-size: 0.95rem;
@@ -248,210 +434,168 @@ const css = `
 .ga-card-caption {
   font-size: 0.78rem;
   color: rgba(232, 240, 255, 0.7);
-  margin-bottom: 6px;
+  line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* Skeleton Loading State */
-.ga-skeleton {
-  width: 100%;
-  height: 220px;
-  border-radius: 16px;
-  background: linear-gradient(90deg, rgba(3, 8, 28, 0.8) 25%, rgba(0, 212, 255, 0.08) 50%, rgba(3, 8, 28, 0.8) 75%);
-  background-size: 200% 100%;
-  animation: ga-skeleton-glow 1.5s infinite;
-}
-
-@keyframes ga-skeleton-glow {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* ── Fullscreen Lightbox Modal ── */
-.ga-lb-backdrop {
+/* ── Lightbox Modal ── */
+.ga-lightbox-overlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(1, 3, 10, 0.96);
+  background: rgba(1, 3, 10, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-direction: column;
+  justify-content: space-between;
   padding: 1.5rem;
+  animation: ga-fade-in 0.3s ease;
 }
 
-.ga-lb-top-bar {
-  position: absolute;
-  top: 20px;
-  left: 24px;
-  right: 24px;
+@keyframes ga-fade-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.ga-lightbox-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  z-index: 10002;
-}
-
-.ga-lb-counter {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--cyan);
-  background: rgba(0, 212, 255, 0.12);
-  border: 1px solid rgba(0, 212, 255, 0.3);
-  padding: 6px 16px;
-  border-radius: 20px;
-}
-
-.ga-lb-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.ga-lb-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  padding: 8px 16px;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.22s ease;
-  text-decoration: none;
-}
-
-.ga-lb-btn:hover {
-  background: var(--cyan);
-  border-color: var(--cyan);
-  color: #000000;
-  box-shadow: 0 0 16px rgba(0, 212, 255, 0.4);
-}
-
-.ga-lb-close-btn {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: rgba(255, 80, 80, 0.15);
-  border: 1px solid rgba(255, 80, 80, 0.35);
-  color: #ff6060;
-  font-size: 1.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.22s ease;
-}
-.ga-lb-close-btn:hover {
-  background: #ff5050;
-  color: #ffffff;
-  box-shadow: 0 0 16px rgba(255, 80, 80, 0.5);
-}
-
-.ga-lb-nav-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: rgba(0, 212, 255, 0.12);
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  color: var(--cyan);
-  font-size: 1.8rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.25s ease;
   z-index: 10001;
 }
-.ga-lb-nav-btn:hover {
-  background: var(--cyan);
-  color: #010208;
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
-}
-.ga-lb-prev { left: 24px; }
-.ga-lb-next { right: 24px; }
 
-.ga-lb-content {
-  max-width: 90vw;
-  max-height: 75vh;
+.ga-lightbox-counter {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--cyan);
+  letter-spacing: 0.1em;
+}
+
+.ga-lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.ga-action-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ga-action-btn:hover {
+  background: rgba(0, 212, 255, 0.2);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  transform: scale(1.1);
+}
+
+.ga-lightbox-content {
+  position: relative;
+  flex-grow: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  transition: transform 0.3s ease;
+  padding: 1rem 0;
 }
 
-.ga-lb-content img, .ga-lb-content video {
-  max-width: 100%;
+.ga-lightbox-img {
+  max-width: 90vw;
   max-height: 75vh;
   object-fit: contain;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: zoom-in;
 }
 
-.ga-lb-footer {
-  margin-top: 1.25rem;
-  text-align: center;
-  max-width: 600px;
+.ga-lightbox-img.zoomed {
+  transform: scale(1.6);
+  cursor: zoom-out;
 }
 
-.ga-lb-event {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
+.ga-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(1, 4, 15, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  color: #ffffff;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  z-index: 10001;
+}
+
+.ga-nav-btn:hover {
+  background: rgba(0, 212, 255, 0.25);
+  border-color: var(--cyan);
   color: var(--cyan);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: 4px;
+  transform: translateY(-50%) scale(1.12);
 }
 
-.ga-lb-title {
+.ga-nav-prev { left: 1rem; }
+.ga-nav-next { right: 1rem; }
+
+.ga-lightbox-footer {
+  text-align: center;
+  z-index: 10001;
+  padding-top: 0.5rem;
+}
+
+.ga-lightbox-title {
   font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-size: 1.15rem;
+  font-weight: 700;
   color: #ffffff;
   margin-bottom: 4px;
 }
 
-.ga-lb-caption {
-  font-family: var(--font-body);
-  font-size: 0.88rem;
+.ga-lightbox-desc {
+  font-size: 0.85rem;
   color: rgba(232, 240, 255, 0.7);
+  max-width: 600px;
+  margin: 0 auto;
 }
 
-/* Toast Message */
 .ga-toast {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 10005;
-  background: rgba(0, 212, 255, 0.95);
-  color: #010208;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 800;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 10002;
+  background: rgba(1, 5, 20, 0.95);
+  border: 1px solid var(--cyan);
+  color: #ffffff;
   padding: 10px 20px;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 212, 255, 0.3);
+  animation: ga-fade-in 0.25s ease;
 }
 `;
 
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import { fetchGalleries, fetchGalleryByEvent } from '../../services/galleryService';
@@ -461,21 +605,27 @@ import HeroCanvas from '../../components/HeroCanvas';
 import type { ClubEvent } from '../../types';
 import type { GalleryItem, GalleryImageItem } from '../../types/gallery';
 
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
 export default function Gallery() {
-  const [searchParams] = useSearchParams();
-  const eventIdParam = searchParams.get('eventId');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const eventIdParam = searchParams.get('eventId') || searchParams.get('galleryId');
 
   const [galleries, setGalleries] = useState<GalleryItem[]>([]);
-  const [currentGallery, setCurrentGallery] = useState<GalleryItem | null>(null);
-  const [images, setImages] = useState<GalleryImageItem[]>([]);
+  const [events, setEvents] = useState<ClubEvent[]>([]);
+  const [activeEventGallery, setActiveEventGallery] = useState<GalleryItem | null>(null);
+  const [eventImages, setEventImages] = useState<GalleryImageItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [imagesLoading, setImagesLoading] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  // Maps for Event Name Lookup
-  const [eventMap, setEventMap] = useState<Record<string, string>>({});
-  const [galleryMap, setGalleryMap] = useState<Record<string, string>>({});
+  // Month Filtering State
+  const [selectedMonth, setSelectedMonth] = useState<string>('ALL');
 
-  // Filters & Controls
+  // Photo Filters & Controls
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
@@ -484,11 +634,39 @@ export default function Gallery() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Touch Swipe Handling for Mobile Lightbox
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
 
-  const loadGalleryData = useCallback(async () => {
+  useScrollAnimations(pageRef, [activeEventGallery, selectedMonth, galleries.length, eventImages.length]);
+
+  // Helper to format date string to "Month Year" (e.g. "July 2026")
+  const getMonthYearKey = (dateStr?: string): string => {
+    if (!dateStr) return 'General Archive';
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    // Attempt parse regex for "15 July 2026"
+    for (let i = 0; i < MONTH_NAMES.length; i++) {
+      if (dateStr.toLowerCase().includes(MONTH_NAMES[i].toLowerCase())) {
+        const yearMatch = dateStr.match(/\d{4}/);
+        return `${MONTH_NAMES[i]} ${yearMatch ? yearMatch[0] : new Date().getFullYear()}`;
+      }
+    }
+    return 'General Archive';
+  };
+
+  // Helper to format readable display date (e.g. "15 July 2026")
+  const formatReadableDate = (dateStr?: string): string => {
+    if (!dateStr) return 'TRS Event';
+    const d = new Date(dateStr);
+    if (!isNaN(d.getTime())) {
+      return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    return dateStr;
+  };
+
+  // Fetch initial list of all event galleries
+  const loadGalleries = useCallback(async () => {
     setLoading(true);
     try {
       const [galRes, evRes] = await Promise.all([
@@ -496,30 +674,21 @@ export default function Gallery() {
         fetchEvents().catch(() => []),
       ]);
 
-      const eMap: Record<string, string> = {};
-      (evRes as ClubEvent[]).forEach(e => {
-        if (e._id) eMap[e._id] = e.title;
-      });
-      setEventMap(eMap);
+      const fetchedGalleries = galRes.galleries || [];
+      setGalleries(fetchedGalleries);
+      setEvents(evRes as ClubEvent[]);
 
-      const gMap: Record<string, string> = {};
-      (galRes.galleries || []).forEach(g => {
-        gMap[g.galleryId] = g.title;
-        if (g.eventId && eMap[g.eventId]) {
-          gMap[g.galleryId] = eMap[g.eventId];
-        }
-      });
-      setGalleryMap(gMap);
-
+      // If URL param specified an event gallery, load it directly
       if (eventIdParam) {
-        const res = await fetchGalleryByEvent(eventIdParam);
-        setCurrentGallery(res.gallery);
-        setImages(res.images);
-      } else {
-        setGalleries(galRes.galleries || []);
-        const allImgsRes = await Promise.all((galRes.galleries || []).map(g => fetchGalleryByEvent(g.galleryId)));
-        const allImgs = allImgsRes.flatMap(r => r.images || []);
-        setImages(allImgs);
+        const matched = fetchedGalleries.find(g => g.galleryId === eventIdParam || g.eventId === eventIdParam);
+        if (matched) {
+          openEventGallery(matched);
+        } else {
+          // Direct fetch
+          const res = await fetchGalleryByEvent(eventIdParam);
+          setActiveEventGallery(res.gallery);
+          setEventImages(res.images || []);
+        }
       }
     } catch {
       /* ignore fetch error */
@@ -529,39 +698,85 @@ export default function Gallery() {
   }, [eventIdParam]);
 
   useEffect(() => {
-    loadGalleryData();
-  }, [loadGalleryData]);
+    loadGalleries();
+  }, [loadGalleries]);
 
-  // Helper to determine the Event/Gallery Title for any photo
-  const getEventName = (img: GalleryImageItem) => {
-    if (img.eventId && eventMap[img.eventId]) return eventMap[img.eventId];
-    if (img.galleryId && galleryMap[img.galleryId]) return galleryMap[img.galleryId];
-    if (currentGallery?.title) return currentGallery.title;
-    return 'TRS Event';
+  // Open specific event gallery & load its photos
+  const openEventGallery = async (gallery: GalleryItem) => {
+    setActiveEventGallery(gallery);
+    setImagesLoading(true);
+    setSearchParams({ galleryId: gallery.galleryId });
+    try {
+      const res = await fetchGalleryByEvent(gallery.galleryId);
+      setEventImages(res.images || []);
+    } catch {
+      setEventImages([]);
+    } finally {
+      setImagesLoading(false);
+      window.scrollTo({ top: 380, behavior: 'smooth' });
+    }
   };
 
-  // Filter & Sort Images
-  const filteredImages = images
-    .filter(img => {
-      if (selectedCategory !== 'All' && img.category !== selectedCategory) {
-        return false;
-      }
-      if (searchQuery.trim() !== '') {
-        const q = searchQuery.toLowerCase();
-        const eventName = getEventName(img).toLowerCase();
-        const titleMatch = img.title?.toLowerCase().includes(q);
-        const captionMatch = img.caption?.toLowerCase().includes(q);
-        const tagMatch = img.tags?.some(t => t.toLowerCase().includes(q));
-        const eventMatch = eventName.includes(q);
-        return titleMatch || captionMatch || tagMatch || eventMatch;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      const timeA = new Date(a.uploadedAt || 0).getTime();
-      const timeB = new Date(b.uploadedAt || 0).getTime();
-      return sortOrder === 'newest' ? timeB - timeA : timeA - timeB;
+  // Back to event list
+  const closeEventGallery = () => {
+    setActiveEventGallery(null);
+    setEventImages([]);
+    setSearchParams({});
+    window.scrollTo({ top: 350, behavior: 'smooth' });
+  };
+
+  // Extract list of all unique Month Year tabs from eventDate
+  const availableMonths = useMemo(() => {
+    const monthsSet = new Set<string>();
+    galleries.forEach(g => {
+      const my = getMonthYearKey(g.eventDate);
+      if (my) monthsSet.add(my);
     });
+
+    const arr = Array.from(monthsSet);
+    // Sort chronological descending
+    arr.sort((a, b) => {
+      const dateA = new Date(`1 ${a}`);
+      const dateB = new Date(`1 ${b}`);
+      return dateB.getTime() - dateA.getTime();
+    });
+    return arr;
+  }, [galleries]);
+
+  // Filter galleries by selected month
+  const filteredGalleries = useMemo(() => {
+    return galleries.filter(g => {
+      if (selectedMonth === 'ALL') return true;
+      return getMonthYearKey(g.eventDate) === selectedMonth;
+    }).sort((a, b) => {
+      const timeA = new Date(a.eventDate || a.createdAt).getTime();
+      const timeB = new Date(b.eventDate || b.createdAt).getTime();
+      return timeB - timeA;
+    });
+  }, [galleries, selectedMonth]);
+
+  // Filter photos within the active event gallery
+  const filteredImages = useMemo(() => {
+    return eventImages
+      .filter(img => {
+        if (selectedCategory !== 'All' && img.category !== selectedCategory) {
+          return false;
+        }
+        if (searchQuery.trim() !== '') {
+          const q = searchQuery.toLowerCase();
+          const titleMatch = img.title?.toLowerCase().includes(q);
+          const captionMatch = img.caption?.toLowerCase().includes(q);
+          const tagMatch = img.tags?.some(t => t.toLowerCase().includes(q));
+          return titleMatch || captionMatch || tagMatch;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const timeA = new Date(a.uploadedAt || 0).getTime();
+        const timeB = new Date(b.uploadedAt || 0).getTime();
+        return sortOrder === 'newest' ? timeB - timeA : timeA - timeB;
+      });
+  }, [eventImages, selectedCategory, searchQuery, sortOrder]);
 
   // Lightbox Navigation
   const activeImage = lightboxIndex !== null ? filteredImages[lightboxIndex] : null;
@@ -578,56 +793,31 @@ export default function Gallery() {
     setLightboxIndex((lightboxIndex - 1 + filteredImages.length) % filteredImages.length);
   }, [lightboxIndex, filteredImages.length]);
 
+  // Keyboard navigation for Lightbox
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (lightboxIndex === null) return;
-      if (e.key === 'Escape') setLightboxIndex(null);
       if (e.key === 'ArrowRight') handleNext();
       if (e.key === 'ArrowLeft') handlePrev();
+      if (e.key === 'Escape') {
+        setLightboxIndex(null);
+        setIsZoomed(false);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [lightboxIndex, handleNext, handlePrev]);
 
-  // Touch Swipe Listeners for Mobile
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStartX(e.touches[0].clientX);
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX === null || lightboxIndex === null) return;
-    const touchEndX = e.changedTouches[0].clientX;
-    const diff = touchStartX - touchEndX;
-
-    if (diff > 50) {
-      handleNext();
-    } else if (diff < -50) {
-      handlePrev();
-    }
-    setTouchStartX(null);
-  };
-
-  const showToast = (msg: string) => {
+  const triggerToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleShare = (img: GalleryImageItem) => {
-    navigator.clipboard.writeText(img.url);
-    showToast('🔗 Image link copied to clipboard!');
+  const handleShare = () => {
+    if (!activeImage) return;
+    navigator.clipboard.writeText(window.location.href);
+    triggerToast('🔗 Link copied to clipboard!');
   };
-
-  const handleDownload = (img: GalleryImageItem) => {
-    const a = document.createElement('a');
-    a.href = img.url;
-    a.download = `${img.title || 'gallery-image'}.jpg`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    showToast('💾 Download started!');
-  };
-
-  useScrollAnimations(pageRef, [filteredImages.length, selectedCategory, sortOrder]);
 
   return (
     <div className={"ga-page"} ref={pageRef}>
@@ -641,224 +831,342 @@ export default function Gallery() {
           <div data-reveal="up">
             <p className="section-label">Visual Archive</p>
             <h1 className="section-title">
-              {currentGallery ? currentGallery.title : <>Gallery <span className="accent">Archive</span></>}
+              {activeEventGallery ? (
+                <>Event <span className="accent">Gallery</span></>
+              ) : (
+                <>Gallery <span className="accent">Archive</span></>
+              )}
             </h1>
             <p className={"ga-heroDesc"}>
-              {currentGallery?.description || 'Explore captured moments from workshops, robotics competitions, and club milestones.'}
+              {activeEventGallery
+                ? activeEventGallery.description || `High-resolution photographs and media archives for ${activeEventGallery.title}.`
+                : 'Explore captured moments from workshops, robotics competitions, and club milestones organized event-wise.'}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Main Content Section */}
-      <section className="section section-darker">
+      {/* Main Content Area */}
+      <section className={`section section-darker`} style={{ minHeight: '60vh' }}>
         <div className="container">
+          {loading && <Loader fullScreen={false} />}
 
-          {/* Top Bar with Event Header & Back Button */}
-          <div className="ga-top-bar" data-reveal="fade">
-            <div className="ga-event-meta">
-              <Link to="/events" className="ga-back-btn">
-                ← Back to Events
-              </Link>
-              <div className="ga-badge-count">
-                {filteredImages.length} IMAGE{filteredImages.length !== 1 ? 'S' : ''}
-              </div>
-            </div>
-
-            {currentGallery?.createdAt && (
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--cyan)' }}>
-                CREATED: {new Date(currentGallery.createdAt).toLocaleDateString('en-GB')}
-              </div>
-            )}
-          </div>
-
-          {/* Filter, Search & Sort Control Bar */}
-          <div className="ga-controls" data-reveal="fade">
-            {/* Category Filter Tabs */}
-            <div className="ga-filter-tabs">
-              {['All', 'Photos', 'Posters', 'Certificates', 'Videos'].map(cat => (
+          {/* ═════════════════════════════════════════════════════════════ */}
+          {/* VIEW 1: MONTH FILTER & EVENTS LIST                          */}
+          {/* ═════════════════════════════════════════════════════════════ */}
+          {!loading && !activeEventGallery && (
+            <>
+              {/* Step 1: Month Selection Tabs */}
+              <div className="ga-month-tabs" data-reveal="fade">
                 <button
-                  key={cat}
-                  className={`ga-filter-btn ${selectedCategory === cat ? 'active' : ''}`}
-                  onClick={() => setSelectedCategory(cat)}
+                  type="button"
+                  className={`ga-month-btn ${selectedMonth === 'ALL' ? 'active' : ''}`}
+                  onClick={() => setSelectedMonth('ALL')}
                 >
-                  {cat}
+                  All Months ({galleries.length})
                 </button>
-              ))}
-            </div>
+                {availableMonths.map(monthName => {
+                  const count = galleries.filter(g => getMonthYearKey(g.eventDate) === monthName).length;
+                  return (
+                    <button
+                      key={monthName}
+                      type="button"
+                      className={`ga-month-btn ${selectedMonth === monthName ? 'active' : ''}`}
+                      onClick={() => setSelectedMonth(monthName)}
+                    >
+                      {monthName} ({count})
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Search and Sort */}
-            <div className="ga-search-wrap">
-              <input
-                type="text"
-                placeholder="Search event, title, tags..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="ga-search-input"
-              />
+              {/* Step 2: Events Conducted in Selected Month */}
+              {filteredGalleries.length === 0 ? (
+                <div className="empty-state" style={{ padding: '4rem 1rem', textAlign: 'center' }}>
+                  <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--muted)', fontSize: '0.95rem' }}>
+                    No events found for {selectedMonth === 'ALL' ? 'the selected filter' : selectedMonth}. Check back soon!
+                  </p>
+                </div>
+              ) : (
+                <div className="ga-events-grid" data-reveal-group data-reveal-stagger="0.08">
+                  {filteredGalleries.map((gallery) => {
+                    const initials = gallery.title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                    return (
+                      <div
+                        key={gallery.galleryId}
+                        className="ga-event-card"
+                        data-reveal-item
+                        data-reveal="up"
+                        data-hover-tilt
+                      >
+                        {/* Event Cover Photo / Fallback */}
+                        <div className="ga-event-cover-wrap">
+                          {gallery.coverImage ? (
+                            <img
+                              src={gallery.coverImage}
+                              alt={gallery.title}
+                              className="ga-event-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div className="ga-event-cover-fallback">{initials || 'TRS'}</div>
+                          )}
+                        </div>
 
-              <select
-                value={sortOrder}
-                onChange={e => setSortOrder(e.target.value as 'newest' | 'oldest')}
-                className="ga-select-sort"
-              >
-                <option value="newest">Newest First</option>
-                <option value="oldest">Oldest First</option>
-              </select>
-            </div>
-          </div>
+                        {/* Event Card Content */}
+                        <div className="ga-event-card-body">
+                          <div className="ga-event-date-row">
+                            <span className="ga-event-date">
+                              📅 {formatReadableDate(gallery.eventDate)}
+                            </span>
+                            <span className="ga-event-count">
+                              {gallery.imageCount || 0} {gallery.imageCount === 1 ? 'Photo' : 'Photos'}
+                            </span>
+                          </div>
 
-          {/* Loading Skeleton */}
-          {loading && (
-            <div className="ga-masonry-grid">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
-                <div key={n} className="ga-skeleton" style={{ height: `${180 + (n % 3) * 60}px`, marginBottom: '1.25rem' }} />
-              ))}
-            </div>
-          )}
+                          <h3 className="ga-event-title">{gallery.title}</h3>
 
-          {/* Empty State */}
-          {!loading && filteredImages.length === 0 && (
-            <div className="empty-state" style={{ padding: '4rem 2rem', textTransform: 'none' }}>
-              No gallery images found. Check back soon or try another filter!
-            </div>
-          )}
+                          <p className="ga-event-desc">
+                            {gallery.description || 'Collection of photographs and moments from this robotics session.'}
+                          </p>
 
-          {/* Masonry Grid */}
-          {!loading && filteredImages.length > 0 && (
-            <div className="ga-masonry-grid" data-reveal-group data-reveal-stagger="0.04">
-              {filteredImages.map((img, idx) => {
-                const eventName = getEventName(img);
-                return (
-                  <div
-                    key={img.imageId || img._id || idx}
-                    className="ga-card"
-                    data-reveal-item
-                    data-reveal="scale"
-                    data-hover-tilt
-                    onClick={() => {
-                      setLightboxIndex(idx);
-                      setIsZoomed(false);
-                    }}
-                  >
-                    {/* Top Pill Badge Specifying Event Name */}
-                    <div className="ga-event-tag">
-                      <span className="pulse-dot" style={{ width: 4, height: 4 }} />
-                      <span>{eventName}</span>
-                    </div>
-
-                    <div className="ga-media-wrap">
-                      {img.category === 'Videos' ? (
-                        <video src={img.url} muted playsInline />
-                      ) : (
-                        <img src={img.url} alt={img.title} loading="lazy" />
-                      )}
-                    </div>
-
-                    <div className="ga-card-info">
-                      <div className="ga-card-event-name">
-                        {eventName}
+                          {/* Action Button: View Event Gallery */}
+                          <button
+                            type="button"
+                            className="ga-view-event-btn"
+                            onClick={() => openEventGallery(gallery)}
+                          >
+                            <span>View Gallery →</span>
+                          </button>
+                        </div>
                       </div>
-                      <h4 className="ga-card-title">{img.title}</h4>
-                      {img.caption && <p className="ga-card-caption">{img.caption}</p>}
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ═════════════════════════════════════════════════════════════ */}
+          {/* VIEW 2: EVENT PHOTOS VIEW (ONLY THIS EVENT'S PHOTOS)         */}
+          {/* ═════════════════════════════════════════════════════════════ */}
+          {!loading && activeEventGallery && (
+            <div>
+              {/* Back to Events Navigation Bar */}
+              <div className="ga-top-bar" data-reveal="fade">
+                <button
+                  type="button"
+                  className="ga-back-btn"
+                  onClick={closeEventGallery}
+                >
+                  ← Back to Events List
+                </button>
+
+                <div className="ga-event-meta">
+                  <span className="ga-badge-date">
+                    📅 {formatReadableDate(activeEventGallery.eventDate)}
+                  </span>
+                  <span className="ga-badge-count">
+                    {eventImages.length} {eventImages.length === 1 ? 'Media Item' : 'Media Items'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Search & Category Filter Controls */}
+              <div className="ga-controls" data-reveal="fade">
+                <div className="ga-filter-tabs">
+                  {['All', 'Photos', 'Posters', 'Videos'].map(cat => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`ga-filter-btn ${selectedCategory === cat ? 'active' : ''}`}
+                      onClick={() => setSelectedCategory(cat)}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="ga-search-wrap">
+                  <input
+                    type="text"
+                    placeholder="Search photos & tags..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="ga-search-input"
+                  />
+                  <select
+                    value={sortOrder}
+                    onChange={e => setSortOrder(e.target.value as 'newest' | 'oldest')}
+                    className="ga-select-sort"
+                  >
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                  </select>
+                </div>
+              </div>
+
+              {imagesLoading ? (
+                <Loader fullScreen={false} />
+              ) : filteredImages.length === 0 ? (
+                <div className="empty-state" style={{ padding: '4rem 1rem', textAlign: 'center' }}>
+                  <p style={{ fontFamily: 'var(--font-mono)', color: 'var(--muted)', fontSize: '0.95rem' }}>
+                    No photos found in this event gallery for the selected criteria.
+                  </p>
+                </div>
+              ) : (
+                /* Masonry Photo Grid */
+                <div className="ga-masonry-grid" data-reveal-group data-reveal-stagger="0.05">
+                  {filteredImages.map((img, idx) => (
+                    <div
+                      key={img.imageId || idx}
+                      className="ga-card"
+                      data-reveal-item
+                      data-reveal="up"
+                      onClick={() => {
+                        setLightboxIndex(idx);
+                        setIsZoomed(false);
+                      }}
+                    >
+                      <div className="ga-event-tag">
+                        <span>{img.category || 'Photo'}</span>
+                      </div>
+
+                      <div className="ga-media-wrap">
+                        {img.category === 'Videos' ? (
+                          <video src={img.url} muted loop playsInline onMouseEnter={e => (e.target as HTMLVideoElement).play()} onMouseLeave={e => (e.target as HTMLVideoElement).pause()} />
+                        ) : (
+                          <img src={img.thumbnail || img.url} alt={img.title} loading="lazy" />
+                        )}
+                      </div>
+
+                      <div className="ga-card-info">
+                        <div className="ga-card-title">{img.title}</div>
+                        {img.caption && <div className="ga-card-caption">{img.caption}</div>}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
       </section>
 
-      {/* Fullscreen Lightbox Modal */}
-      {lightboxIndex !== null && activeImage && (
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {/* LIGHTBOX MODAL                                               */}
+      {/* ═════════════════════════════════════════════════════════════ */}
+      {activeImage && lightboxIndex !== null && (
         <div
-          className="ga-lb-backdrop"
-          onClick={() => setLightboxIndex(null)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
+          className="ga-lightbox-overlay"
+          onClick={() => {
+            setLightboxIndex(null);
+            setIsZoomed(false);
+          }}
+          onTouchStart={e => setTouchStartX(e.touches[0].clientX)}
+          onTouchEnd={e => {
+            if (touchStartX === null) return;
+            const diff = e.changedTouches[0].clientX - touchStartX;
+            if (diff > 50) handlePrev();
+            if (diff < -50) handleNext();
+            setTouchStartX(null);
+          }}
         >
-          {/* Top Control Bar */}
-          <div className="ga-lb-top-bar" onClick={e => e.stopPropagation()}>
-            <div className="ga-lb-counter">
-              IMAGE {lightboxIndex + 1} OF {filteredImages.length}
+          {/* Header Controls */}
+          <div className="ga-lightbox-header" onClick={e => e.stopPropagation()}>
+            <div className="ga-lightbox-counter">
+              {lightboxIndex + 1} / {filteredImages.length}
             </div>
-
-            <div className="ga-lb-actions">
+            <div className="ga-lightbox-actions">
               <button
-                className="ga-lb-btn"
-                onClick={() => setIsZoomed(z => !z)}
+                type="button"
+                className="ga-action-btn"
                 title="Toggle Zoom"
+                onClick={() => setIsZoomed(!isZoomed)}
               >
-                {isZoomed ? '🔍 Zoom Out' : '🔍 Zoom In'}
+                🔍
               </button>
-
+              <a
+                href={activeImage.url}
+                download={activeImage.title || 'trs-photo'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ga-action-btn"
+                title="Download Full Resolution"
+                onClick={e => e.stopPropagation()}
+              >
+                ⬇️
+              </a>
               <button
-                className="ga-lb-btn"
-                onClick={() => handleShare(activeImage)}
+                type="button"
+                className="ga-action-btn"
                 title="Share Link"
+                onClick={handleShare}
               >
-                🔗 Share
+                🔗
               </button>
-
               <button
-                className="ga-lb-btn"
-                onClick={() => handleDownload(activeImage)}
-                title="Download Image"
-              >
-                💾 Download
-              </button>
-
-              <button
-                className="ga-lb-close-btn"
-                onClick={() => setLightboxIndex(null)}
-                aria-label="Close Lightbox"
+                type="button"
+                className="ga-action-btn"
+                title="Close"
+                onClick={() => {
+                  setLightboxIndex(null);
+                  setIsZoomed(false);
+                }}
               >
                 ✕
               </button>
             </div>
           </div>
 
-          {/* Prev / Next Navigation Buttons */}
-          <button
-            className="ga-lb-nav-btn ga-lb-prev"
-            onClick={e => {
-              e.stopPropagation();
-              handlePrev();
-            }}
-          >
-            ‹
-          </button>
-          <button
-            className="ga-lb-nav-btn ga-lb-next"
-            onClick={e => {
-              e.stopPropagation();
-              handleNext();
-            }}
-          >
-            ›
-          </button>
+          {/* Media Content */}
+          <div className="ga-lightbox-content" onClick={e => e.stopPropagation()}>
+            {filteredImages.length > 1 && (
+              <button
+                type="button"
+                className="ga-nav-btn ga-nav-prev"
+                onClick={handlePrev}
+                title="Previous Photo"
+              >
+                ❮
+              </button>
+            )}
 
-          {/* Lightbox Main Media Content */}
-          <div
-            className="ga-lb-content"
-            style={{ transform: isZoomed ? 'scale(1.4)' : 'scale(1)' }}
-            onClick={e => e.stopPropagation()}
-          >
             {activeImage.category === 'Videos' ? (
-              <video src={activeImage.url} controls autoPlay />
+              <video
+                src={activeImage.url}
+                controls
+                autoPlay
+                className="ga-lightbox-img"
+                style={{ maxHeight: '75vh' }}
+              />
             ) : (
-              <img src={activeImage.url} alt={activeImage.title} />
+              <img
+                src={activeImage.url}
+                alt={activeImage.title}
+                className={`ga-lightbox-img ${isZoomed ? 'zoomed' : ''}`}
+                onClick={() => setIsZoomed(!isZoomed)}
+              />
+            )}
+
+            {filteredImages.length > 1 && (
+              <button
+                type="button"
+                className="ga-nav-btn ga-nav-next"
+                onClick={handleNext}
+                title="Next Photo"
+              >
+                ❯
+              </button>
             )}
           </div>
 
-          {/* Lightbox Footer Details */}
-          <div className="ga-lb-footer" onClick={e => e.stopPropagation()}>
-            <div className="ga-lb-event">
-              EVENT: {getEventName(activeImage)}
-            </div>
-            <div className="ga-lb-title">{activeImage.title}</div>
-            {activeImage.caption && <div className="ga-lb-caption">{activeImage.caption}</div>}
+          {/* Footer Info */}
+          <div className="ga-lightbox-footer" onClick={e => e.stopPropagation()}>
+            <div className="ga-lightbox-title">{activeImage.title}</div>
+            {activeImage.caption && (
+              <div className="ga-lightbox-desc">{activeImage.caption}</div>
+            )}
           </div>
         </div>
       )}

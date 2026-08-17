@@ -1,11 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react';
 import Loader from '../../components/Loader';
-import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from '../../content/aboutContent';
+import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, DEFAULT_FACULTY_CONTENT, normalizeAboutContent } from '../../content/aboutContent';
 import { getSiteData, saveSiteData } from '../../services/admin/contentService';
 import { uploadMediaFiles } from '../../services/admin/mediaService';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { getAllTickers, createTicker, updateTicker, toggleTickerStatus, deleteTicker } from '../../services/tickerService';
-import type { AboutContent, AboutHeroMediaItem, AboutHistoryItem, AboutStat, AboutValueItem } from '../../types';
+import type { AboutContent, AboutFacultyContent, AboutHeroMediaItem, AboutHistoryItem, AboutStat, AboutValueItem, FacultyMember } from '../../types';
 import type { TickerItem, TickerItemPayload, TickerType } from '../../types/ticker';
 
 const css = `
@@ -91,12 +91,13 @@ function cloneDefaultContent(): AboutContent {
 const emptyStat: AboutStat = { value: '', label: '' };
 const emptyValue: AboutValueItem = { icon: '◈', title: '', desc: '' };
 const emptyHistoryItem: AboutHistoryItem = { year: '', event: '', detail: '' };
+const emptyFacultyMember: FacultyMember = { name: '', role: '', dept: '', photo: '', email: '', linkedin: '' };
 type HeroTextField = Exclude<keyof AboutContent['hero'], 'stats' | 'media' | 'mediaTransition'>;
 type MissionTextField = Exclude<keyof AboutContent['mission'], 'paragraphs'>;
 type TimelineTextField = Exclude<keyof AboutContent['timeline'], 'items'>;
 const MAX_MEDIA_FILE_SIZE = 25 * 1024 * 1024;
 
-type SubTab = 'hero' | 'mission' | 'values' | 'timeline' | 'ticker' | 'preview';
+type SubTab = 'hero' | 'mission' | 'values' | 'timeline' | 'faculty' | 'ticker' | 'preview';
 
 export default function AboutContentManagement() {
   const [activeTab, setActiveTab] = useState<SubTab>('hero');
@@ -246,6 +247,75 @@ export default function AboutContentManagement() {
     }));
   };
 
+  const updateFacultyMeta = (field: keyof AboutFacultyContent, value: string) => {
+    setContent(current => ({
+      ...current,
+      faculty: {
+        ...DEFAULT_FACULTY_CONTENT,
+        ...current.faculty,
+        [field]: value,
+      },
+    }));
+  };
+
+  const updateConvenor = (index: number, field: keyof FacultyMember, value: string) => {
+    setContent(current => {
+      const faculty = current.faculty || DEFAULT_FACULTY_CONTENT;
+      return {
+        ...current,
+        faculty: {
+          ...faculty,
+          convenors: faculty.convenors.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+        },
+      };
+    });
+  };
+
+  const updateCoordinator = (index: number, field: keyof FacultyMember, value: string) => {
+    setContent(current => {
+      const faculty = current.faculty || DEFAULT_FACULTY_CONTENT;
+      return {
+        ...current,
+        faculty: {
+          ...faculty,
+          coordinators: faculty.coordinators.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+        },
+      };
+    });
+  };
+
+  const handleFacultyPhotoUpload = async (
+    target: 'convenor' | 'coordinator',
+    index: number,
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_MEDIA_FILE_SIZE) {
+      setMessage({ text: `${file.name} is too large. Keep under 25 MB.`, type: 'error' });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const items = await uploadMediaFiles([file]);
+      if (items[0]?.src) {
+        if (target === 'convenor') {
+          updateConvenor(index, 'photo', items[0].src);
+        } else {
+          updateCoordinator(index, 'photo', items[0].src);
+        }
+        setMessage(null);
+      }
+    } catch {
+      setMessage({ text: 'Failed to upload photo.', type: 'error' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const validate = () => {
     if (!content.hero.titlePrefix.trim() || !content.hero.titleAccent.trim() || !content.hero.description.trim()) {
       return 'Hero title and description are required.';
@@ -370,6 +440,9 @@ export default function AboutContentManagement() {
           </button>
           <button className={`ac-subtab ${activeTab === 'timeline' ? 'active' : ''}`} onClick={() => setActiveTab('timeline')}>
             ⏳ Timeline
+          </button>
+          <button className={`ac-subtab ${activeTab === 'faculty' ? 'active' : ''}`} onClick={() => setActiveTab('faculty')}>
+            👨‍🏫 Faculty
           </button>
           <button className={`ac-subtab ${activeTab === 'ticker' ? 'active' : ''}`} onClick={() => setActiveTab('ticker')}>
             📡 Ticker Manager
@@ -677,7 +750,295 @@ export default function AboutContentManagement() {
           </div>
         )}
 
-        {/* TAB 5: TICKER MANAGER (EMBEDDED IN ABOUT CMS AS REQUESTED) */}
+        {/* TAB 5: FACULTY CONVENOR & COORDINATORS */}
+        {activeTab === 'faculty' && (
+          <div className="ac-panel">
+            {/* Convenor Section */}
+            <section className="ac-section">
+              <div className="ac-section-head">
+                <div>
+                  <div className="ac-section-title">Faculty Convenor</div>
+                  <div className="ac-section-sub">Configure institutional convenor / leadership on About page</div>
+                </div>
+              </div>
+              <div className="ac-section-body">
+                <div className="ac-row g3">
+                  <div className="ac-field">
+                    <label className="ac-label">Convenor Tag</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.convenorTag || ''}
+                      onChange={e => updateFacultyMeta('convenorTag', e.target.value)}
+                      placeholder="e.g. ◈ Institutional Leadership"
+                    />
+                  </div>
+                  <div className="ac-field">
+                    <label className="ac-label">Title Prefix</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.convenorTitlePrefix || ''}
+                      onChange={e => updateFacultyMeta('convenorTitlePrefix', e.target.value)}
+                      placeholder="e.g. Faculty"
+                    />
+                  </div>
+                  <div className="ac-field">
+                    <label className="ac-label">Title Accent</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.convenorTitleAccent || ''}
+                      onChange={e => updateFacultyMeta('convenorTitleAccent', e.target.value)}
+                      placeholder="e.g. Convenor"
+                    />
+                  </div>
+                </div>
+
+                <ArrayEditor
+                  title="Faculty Convenors"
+                  onAdd={() =>
+                    setContent(c => {
+                      const faculty = c.faculty || DEFAULT_FACULTY_CONTENT;
+                      return {
+                        ...c,
+                        faculty: { ...faculty, convenors: [...faculty.convenors, { ...emptyFacultyMember }] },
+                      };
+                    })
+                  }
+                >
+                  {(content.faculty?.convenors || []).map((convenor, index) => (
+                    <div className="ac-item" key={index}>
+                      <div className="ac-item-top">
+                        <div className="ac-item-title">Convenor {index + 1}</div>
+                        <button
+                          className="btn-danger"
+                          type="button"
+                          onClick={() =>
+                            setContent(c => {
+                              const faculty = c.faculty || DEFAULT_FACULTY_CONTENT;
+                              return {
+                                ...c,
+                                faculty: { ...faculty, convenors: faculty.convenors.filter((_, i) => i !== index) },
+                              };
+                            })
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="ac-row g3">
+                        <div className="ac-field">
+                          <label className="ac-label">Full Name</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Dr. G. Sundar"
+                            value={convenor.name}
+                            onChange={e => updateConvenor(index, 'name', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Designation / Role</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Professor & Head"
+                            value={convenor.role}
+                            onChange={e => updateConvenor(index, 'role', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Department</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Dept. of Mechatronics & Automation"
+                            value={convenor.dept || ''}
+                            onChange={e => updateConvenor(index, 'dept', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="ac-row g3">
+                        <div className="ac-field">
+                          <label className="ac-label">Photo URL / Upload</label>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                              className="ac-input"
+                              placeholder="https://..."
+                              value={convenor.photo || ''}
+                              onChange={e => updateConvenor(index, 'photo', e.target.value)}
+                            />
+                            <label className="btn-secondary" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={e => handleFacultyPhotoUpload('convenor', index, e)}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Email Address (Optional)</label>
+                          <input
+                            className="ac-input"
+                            placeholder="email@sathyabama.ac.in"
+                            value={convenor.email || ''}
+                            onChange={e => updateConvenor(index, 'email', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">LinkedIn (Optional)</label>
+                          <input
+                            className="ac-input"
+                            placeholder="https://linkedin.com/in/..."
+                            value={convenor.linkedin || ''}
+                            onChange={e => updateConvenor(index, 'linkedin', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </ArrayEditor>
+              </div>
+            </section>
+
+            {/* Coordinators Section */}
+            <section className="ac-section">
+              <div className="ac-section-head">
+                <div>
+                  <div className="ac-section-title">Faculty Coordinators</div>
+                  <div className="ac-section-sub">Configure faculty coordinators guiding student divisions</div>
+                </div>
+              </div>
+              <div className="ac-section-body">
+                <div className="ac-row">
+                  <div className="ac-field">
+                    <label className="ac-label">Title Prefix</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.coordinatorsTitlePrefix || ''}
+                      onChange={e => updateFacultyMeta('coordinatorsTitlePrefix', e.target.value)}
+                      placeholder="e.g. Faculty"
+                    />
+                  </div>
+                  <div className="ac-field">
+                    <label className="ac-label">Title Accent</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.coordinatorsTitleAccent || ''}
+                      onChange={e => updateFacultyMeta('coordinatorsTitleAccent', e.target.value)}
+                      placeholder="e.g. Coordinators"
+                    />
+                  </div>
+                </div>
+
+                <ArrayEditor
+                  title="Faculty Coordinators List"
+                  onAdd={() =>
+                    setContent(c => {
+                      const faculty = c.faculty || DEFAULT_FACULTY_CONTENT;
+                      return {
+                        ...c,
+                        faculty: { ...faculty, coordinators: [...faculty.coordinators, { ...emptyFacultyMember }] },
+                      };
+                    })
+                  }
+                >
+                  {(content.faculty?.coordinators || []).map((coord, index) => (
+                    <div className="ac-item" key={index}>
+                      <div className="ac-item-top">
+                        <div className="ac-item-title">Coordinator {index + 1}</div>
+                        <button
+                          className="btn-danger"
+                          type="button"
+                          onClick={() =>
+                            setContent(c => {
+                              const faculty = c.faculty || DEFAULT_FACULTY_CONTENT;
+                              return {
+                                ...c,
+                                faculty: { ...faculty, coordinators: faculty.coordinators.filter((_, i) => i !== index) },
+                              };
+                            })
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="ac-row g3">
+                        <div className="ac-field">
+                          <label className="ac-label">Full Name</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Dr. S. Ramesh"
+                            value={coord.name}
+                            onChange={e => updateCoordinator(index, 'name', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Designation / Role</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Associate Professor"
+                            value={coord.role}
+                            onChange={e => updateCoordinator(index, 'role', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Department</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Dept. of Electronics & Communication"
+                            value={coord.dept || ''}
+                            onChange={e => updateCoordinator(index, 'dept', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="ac-row g3">
+                        <div className="ac-field">
+                          <label className="ac-label">Photo URL / Upload</label>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                              className="ac-input"
+                              placeholder="https://..."
+                              value={coord.photo || ''}
+                              onChange={e => updateCoordinator(index, 'photo', e.target.value)}
+                            />
+                            <label className="btn-secondary" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={e => handleFacultyPhotoUpload('coordinator', index, e)}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Email Address (Optional)</label>
+                          <input
+                            className="ac-input"
+                            placeholder="email@sathyabama.ac.in"
+                            value={coord.email || ''}
+                            onChange={e => updateCoordinator(index, 'email', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">LinkedIn (Optional)</label>
+                          <input
+                            className="ac-input"
+                            placeholder="https://linkedin.com/in/..."
+                            value={coord.linkedin || ''}
+                            onChange={e => updateCoordinator(index, 'linkedin', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </ArrayEditor>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* TAB 6: TICKER MANAGER (EMBEDDED IN ABOUT CMS AS REQUESTED) */}
         {activeTab === 'ticker' && (
           <div className="ac-panel">
             <section className="ac-section">
@@ -857,7 +1218,7 @@ export default function AboutContentManagement() {
                     )}
                   </div>
                 )}
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.7rem', color: 'var(--accent)', textTransform: uppercase(content.hero.eyebrow) }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.7rem', color: 'var(--accent)', textTransform: 'uppercase' }}>
                   {content.hero.eyebrow}
                 </div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 900, color: '#fff', textTransform: 'uppercase' }}>
