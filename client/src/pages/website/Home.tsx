@@ -409,10 +409,54 @@ const css = `
 
 /* ── Events ───────────────────────────────────────── */
 .hm-eventCard { padding: 1.75rem; overflow: hidden; }
-.hm-eventType { font-family:var(--font-mono); font-size:.65rem; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin:.75rem 0 .4rem; }
-.hm-eventTitle { font-family:var(--font-display); font-size:1.05rem; font-weight:800; color:var(--white); margin-bottom:.6rem; line-height:1.3; }
-.hm-eventDesc { font-size:.9rem; color:rgba(232,240,255,1); line-height:1.7; margin-bottom:1.1rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.hm-eventMeta { display:flex; flex-direction:column; gap:.3rem; font-family:var(--font-mono); font-size:.72rem; color:rgba(232,240,255,.65); border-top:1px solid rgba(0,212,255,.1); padding-top:.9rem; margin-top:.9rem; }
+.hm-eventType {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.45), 0 0 1px rgba(255, 255, 255, 0.9);
+  margin: 0.75rem 0 0.4rem;
+}
+.hm-eventTitle {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.4), 0 0 2px rgba(255, 255, 255, 0.85);
+  margin-bottom: 0.6rem;
+  line-height: 1.3;
+}
+.hm-eventDesc {
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.25), 0 0 1px rgba(255, 255, 255, 0.7);
+  line-height: 1.7;
+  margin-bottom: 1.1rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hm-eventMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(0, 212, 255, 0.3), 0 0 1px rgba(255, 255, 255, 0.7);
+  border-top: 1px solid rgba(0, 212, 255, 0.1);
+  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+}
+.hm-eventMeta svg {
+  color: var(--cyan);
+  filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.65));
+}
 .hm-regLink { display:inline-flex; margin-top:.9rem; font-family:var(--font-mono); font-size:.72rem; letter-spacing:.16em; color:var(--cyan); border:1px solid rgba(0,212,255,.25); padding:6px 14px; transition:all .2s; }
 .hm-regLink:hover { background:rgba(0,212,255,.08); border-color:var(--cyan); }
 
@@ -523,6 +567,13 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
+  const scrollToRobot = () => {
+    const el = document.getElementById('robot-showcase');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -561,11 +612,8 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
           <HeroTopicRotator active={splashDone} />
 
           <div className={`${"hm-titleBar"} ${splashDone ? "hm-titleBarVisible" : ''}`} />
-          <div className={`${"hm-titleSub"} ${splashDone ? "hm-titleSubVisible" : ''}`}>
-            <Link to="/join" className="hm-btn-rect hm-btn-primary"><span>Join TRS</span></Link>
-          </div>
           <div className={`${"hm-titleBtns"} ${splashDone ? "hm-titleBtnsVisible" : ''}`}>
-            <Link to="/about" className="hm-btn-rect hm-btn-primary"><span>Explore More</span></Link>
+            <button type="button" onClick={scrollToRobot} className="hm-btn-rect hm-btn-primary"><span>Explore More</span></button>
           </div>
           <div className={`${"hm-scrollHint"} ${splashDone ? "hm-scrollHintVisible" : ''}`}>
             <div className={"hm-scrollDot"} />
@@ -722,7 +770,7 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       </section>
 
       {/* ── ROBOT 3D SHOWCASE ────────────────────────────── */}
-      <section className={"hm-robotSection"}>
+      <section id="robot-showcase" className={"hm-robotSection"}>
         <div className="cyber-grid" />
         <div className="container">
           <div className={"hm-robotGrid"}>

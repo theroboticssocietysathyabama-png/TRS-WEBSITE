@@ -21,7 +21,7 @@ export default function Robot3D() {
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.45;
+    renderer.toneMappingExposure = 1.65;
 
     const scene  = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(32, W / H, 0.1, 100);
@@ -43,24 +43,24 @@ export default function Robot3D() {
     controls.update();
 
     /* ── Lights ── */
-    scene.add(new THREE.AmbientLight(0x263a5f, 3.0));
+    scene.add(new THREE.AmbientLight(0x406088, 3.8));
 
-    const key = new THREE.DirectionalLight(0xf0f6ff, 5.6);
+    const key = new THREE.DirectionalLight(0xf4f8ff, 6.4);
     key.position.set(4, 7, 3);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.bias = -0.001;
     scene.add(key);
 
-    const fill = new THREE.DirectionalLight(0x88a8ff, 2.6);
+    const fill = new THREE.DirectionalLight(0x99baff, 3.2);
     fill.position.set(-4, 3, -3);
     scene.add(fill);
 
-    const rim = new THREE.DirectionalLight(0xbc72ff, 2.0);
+    const rim = new THREE.DirectionalLight(0xd494ff, 2.6);
     rim.position.set(0, 4, -5);
     scene.add(rim);
 
-    const reactL = new THREE.PointLight(0x00ddff, 5.5, 5);
+    const reactL = new THREE.PointLight(0x00ddff, 5.8, 5);
     reactL.position.set(0, 1.1, 0.55);
     scene.add(reactL);
 
@@ -134,19 +134,19 @@ export default function Robot3D() {
         if (name.includes('eye') || name.includes('visor') || name.includes('lens')) {
           mat = new THREE.MeshStandardMaterial({
             color: 0x002244, metalness: 0.3, roughness: 0.2,
-            emissive: new THREE.Color(0x00bbff), emissiveIntensity: 4.2,
+            emissive: new THREE.Color(0x00bbff), emissiveIntensity: 4.5,
           });
         } else if (name.includes('chest') || name.includes('torso') || name.includes('body')) {
           mat = new THREE.MeshStandardMaterial({
-            color: 0x4c5f78, metalness: 0.88, roughness: 0.2,
+            color: 0x586e8a, metalness: 0.88, roughness: 0.2,
           });
         } else if (name.includes('joint') || name.includes('sphere') || name.includes('pelvis')) {
           mat = new THREE.MeshStandardMaterial({
-            color: 0x303c48, metalness: 0.9, roughness: 0.18,
+            color: 0x3d4b5a, metalness: 0.9, roughness: 0.18,
           });
         } else {
           mat = new THREE.MeshStandardMaterial({
-            color: 0x556878, metalness: 0.84, roughness: 0.24,
+            color: 0x647a90, metalness: 0.84, roughness: 0.24,
           });
         }
         (child as THREE.Mesh).material = mat;

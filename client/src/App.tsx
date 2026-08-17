@@ -1,5 +1,5 @@
 import { Suspense, useState, useCallback, useLayoutEffect, useRef, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
 import SplashLoader from './components/SplashLoader';
@@ -32,8 +32,36 @@ import BlogManagement from './pages/admin/BlogManagement';
 
 function AppInner({ splashDone }: { splashDone: boolean }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isAdmin = pathname.startsWith('/admin');
   const prevPathname = useRef(pathname);
+
+  // Hidden admin keyboard shortcut: Ctrl + Shift + T (Windows/Linux) or Cmd + Shift + T (macOS)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const isModifier = e.ctrlKey || e.metaKey;
+      if (isModifier && e.shiftKey && (e.key === 'T' || e.key === 't' || e.code === 'KeyT')) {
+        const target = e.target as HTMLElement | null;
+        if (target) {
+          const tagName = target.tagName;
+          if (
+            tagName === 'INPUT' ||
+            tagName === 'TEXTAREA' ||
+            tagName === 'SELECT' ||
+            target.isContentEditable
+          ) {
+            return;
+          }
+        }
+
+        e.preventDefault();
+        navigate('/admin');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
 
   // Reset scroll to the very top the instant the route changes
   if (prevPathname.current !== pathname) {

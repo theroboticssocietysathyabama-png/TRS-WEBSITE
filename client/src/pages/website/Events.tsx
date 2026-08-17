@@ -46,32 +46,60 @@ const css = `
 .ev-card { padding: 1.75rem; display: flex; flex-direction: column; }
 .ev-type {
   font-family: var(--font-mono);
-  font-size: 0.65rem; letter-spacing: 0.22em;
-  text-transform: uppercase; color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.45), 0 0 1px rgba(255, 255, 255, 0.9);
   margin-bottom: 0.45rem;
 }
 .ev-title {
   font-family: var(--font-display);
-  font-size: 1.1rem; font-weight: 800;
-  color: var(--white); line-height: 1.3;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.4), 0 0 2px rgba(255, 255, 255, 0.85);
+  line-height: 1.3;
   margin-bottom: 0.65rem;
 }
 .ev-desc {
-  font-size: 0.92rem; color: rgba(232,240,255,0.65);
-  line-height: 1.75; margin-bottom: 1.1rem; flex: 1;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.25), 0 0 1px rgba(255, 255, 255, 0.7);
+  line-height: 1.75;
+  margin-bottom: 1.1rem;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .ev-meta {
-  display: flex; flex-direction: column; gap: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   border-top: 1px solid rgba(0,212,255,0.1);
   padding-top: 1rem;
 }
 .ev-metaRow {
-  display: flex; align-items: center; gap: 0.6rem;
-  font-family: var(--font-mono); font-size: 0.72rem;
-  color: rgba(232,240,255,0.75); letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(0, 212, 255, 0.3), 0 0 1px rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.06em;
 }
-.ev-metaIcon { color: var(--cyan); font-size: 0.75rem; flex-shrink: 0; }
+.ev-metaIcon {
+  color: var(--cyan);
+  filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.65));
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
 
 .ev-regBtn {
   display: inline-flex; align-self: flex-start;

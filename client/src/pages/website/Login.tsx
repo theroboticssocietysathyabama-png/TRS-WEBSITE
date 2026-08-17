@@ -247,8 +247,8 @@ const css = `
 `;
 
 export default function Login() {
-  const [email, setEmail] = useState('bersinmail@gmail.com');
-  const [password, setPassword] = useState('Bersin@02092004');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
