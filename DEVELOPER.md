@@ -60,7 +60,7 @@ The [server](file:///c:/Projects/TRS/server) application manages requests, handl
         *   [joinController.ts](file:///c:/Projects/TRS/server/src/controllers/joinController.ts) — Form validations and handlers for prospective member requests.
         *   [settingsController.ts](file:///c:/Projects/TRS/server/src/controllers/settingsController.ts) — Admin profile management and credentials updates.
         *   [dashboardController.ts](file:///c:/Projects/TRS/server/src/controllers/dashboardController.ts) — Aggregates count summaries for administrative statistics.
-    *   `middleware/` — Express request gatekeepers:
+    *   `middleware/` — Exress request gatekeepers:
         *   [requireAuth.ts](file:///c:/Projects/TRS/server/src/middleware/requireAuth.ts) — JSON Web Token validator protecting secure endpoints.
         *   [generateToken.ts](file:///c:/Projects/TRS/server/src/middleware/generateToken.ts) — Utility for creating sign-in JWTs.
     *   `models/` — MongoDB Mongoose schema models.
