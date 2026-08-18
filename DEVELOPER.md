@@ -235,7 +235,7 @@ The [HeroCanvas.tsx](file:///c:/Projects/TRS/client/src/components/HeroCanvas.ts
 
 ## 7. Development & Testing Scripts
 
-Several auxiliary scripts are configured in the server's package config to aid operations:
+Several auxiliary script are configured in the server's package config to aid operations:
 
 *   **Initialize Administrator Accounts**:
     *   Runs the file [createAdmin.ts](file:///c:/Projects/TRS/server/src/scripts/createAdmin.ts) using:
