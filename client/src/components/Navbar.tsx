@@ -212,8 +212,8 @@ const css = `
 }
 `;
 
-import { useState, useEffect } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 
 const NAV_LINKS = [
   { to: '/',        label: 'Home' },
@@ -227,6 +227,8 @@ const NAV_LINKS = [
 export default function Navbar() {
   const [stuck, setStuck]   = useState(false);
   const [open,  setOpen]    = useState(false);
+  const navigate = useNavigate();
+  const logoClicksRef = useRef<{ count: number; lastTime: number }>({ count: 0, lastTime: 0 });
 
   useEffect(() => {
     const handler = () => setStuck(window.scrollY > 50);
@@ -234,12 +236,29 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
+  const handleLogoClick = (e: React.MouseEvent) => {
+    setOpen(false);
+    const now = Date.now();
+    if (now - logoClicksRef.current.lastTime < 600) {
+      logoClicksRef.current.count += 1;
+    } else {
+      logoClicksRef.current.count = 1;
+    }
+    logoClicksRef.current.lastTime = now;
+
+    if (logoClicksRef.current.count >= 3) {
+      e.preventDefault();
+      logoClicksRef.current.count = 0;
+      navigate('/admin');
+    }
+  };
+
   return (
     <nav className={`${"nav-nav"} ${stuck ? "nav-stuck" : ''}`}>
       <style>{css}</style>
       <div className={"nav-wrap"}>
 
-        <NavLink to="/" className={"nav-logo"} onClick={() => setOpen(false)}>
+        <NavLink to="/" className={"nav-logo"} onClick={handleLogoClick}>
           <img
             src="/assets/logos/trs-logo.jpg"
             alt="TRS"

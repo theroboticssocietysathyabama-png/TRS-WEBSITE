@@ -36,31 +36,61 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
   const isAdmin = pathname.startsWith('/admin');
   const prevPathname = useRef(pathname);
 
-  // Hidden admin keyboard shortcut: Ctrl + Shift + T (Windows/Linux) or Cmd + Shift + T (macOS)
+  // Hidden admin keyboard shortcuts:
+  // - Ctrl + Shift + A / Cmd + Shift + A (Admin)
+  // - Ctrl + Shift + T / Cmd + Shift + T (TRS)
+  // - Ctrl + Alt + A / Cmd + Alt + A
+  // - Alt + Shift + A / Alt + Shift + T
+  // - Ctrl + Shift + L / Cmd + Shift + L (Login)
+  // - Ctrl + ~ (Tilde/Backtick)
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const isModifier = e.ctrlKey || e.metaKey;
-      if (isModifier && e.shiftKey && (e.key === 'T' || e.key === 't' || e.code === 'KeyT')) {
+    const handleKey = (e: KeyboardEvent) => {
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+      const isShift = e.shiftKey;
+      const isAlt = e.altKey;
+      const keyStr = (e.key || '').toLowerCase();
+      const code = e.code || '';
+
+      const isKeyA = keyStr === 'a' || code === 'KeyA' || e.keyCode === 65 || e.which === 65;
+      const isKeyT = keyStr === 't' || code === 'KeyT' || e.keyCode === 84 || e.which === 84;
+      const isKeyL = keyStr === 'l' || code === 'KeyL' || e.keyCode === 76 || e.which === 76;
+      const isTilde = keyStr === '~' || keyStr === '`' || code === 'Backquote' || e.keyCode === 192;
+
+      const isShortcutTriggered =
+        (isCtrlOrCmd && isShift && (isKeyA || isKeyT || isKeyL)) ||
+        (isCtrlOrCmd && isAlt && (isKeyA || isKeyT)) ||
+        (isAlt && isShift && (isKeyA || isKeyT)) ||
+        (isCtrlOrCmd && isTilde);
+
+      if (isShortcutTriggered) {
         const target = e.target as HTMLElement | null;
         if (target) {
-          const tagName = target.tagName;
-          if (
-            tagName === 'INPUT' ||
-            tagName === 'TEXTAREA' ||
-            tagName === 'SELECT' ||
-            target.isContentEditable
-          ) {
+          const isInputField =
+            target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable ||
+            (typeof target.closest === 'function' && Boolean(target.closest('input, textarea, select, [contenteditable="true"]')));
+
+          if (isInputField) {
             return;
           }
         }
 
         e.preventDefault();
+        e.stopPropagation();
         navigate('/admin');
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    // Attach in capture phase on both window and document
+    window.addEventListener('keydown', handleKey, true);
+    document.addEventListener('keydown', handleKey, true);
+
+    return () => {
+      window.removeEventListener('keydown', handleKey, true);
+      document.removeEventListener('keydown', handleKey, true);
+    };
   }, [navigate]);
 
   // Reset scroll to the very top the instant the route changes
