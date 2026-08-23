@@ -27,10 +27,26 @@ const DEFAULT_HISTORY: AboutHistoryItem[] = [
 ];
 
 const DEFAULT_VALUES: AboutValueItem[] = [
-  { icon: '◎', title: 'Precision', desc: 'Every millimeter matters. We engineer with obsessive attention to detail.' },
-  { icon: '◈', title: 'Collaboration', desc: 'No lone wolves. Every breakthrough is forged as a team.' },
-  { icon: '▣', title: 'Learning', desc: 'From freshman to final year - a space to grow without judgment.' },
-  { icon: '▲', title: 'Ambition', desc: "We don't aim for participation trophies. We aim to win." },
+  {
+    icon: '◎',
+    title: 'Precision',
+    desc: 'We value precision in every detail, from the way we design and engineer systems to how we approach complex technical challenges.',
+  },
+  {
+    icon: '◈',
+    title: 'Collaboration',
+    desc: 'We believe meaningful innovation is built through teamwork, shared knowledge, and the ability to bring different perspectives together.',
+  },
+  {
+    icon: '▣',
+    title: 'Learning',
+    desc: 'We continuously learn, experiment, and adapt, turning every project, failure, and challenge into an opportunity to improve.',
+  },
+  {
+    icon: '▲',
+    title: 'Ambition',
+    desc: 'We aim beyond what is possible today, challenging ourselves to build impactful technologies and shape the future of robotics and intelligent systems.',
+  },
 ];
 
 export const DEFAULT_FACULTY_CONTENT: AboutFacultyContent = {
@@ -91,8 +107,7 @@ export const DEFAULT_ABOUT_CONTENT: AboutContent = {
     titlePrefix: 'Our',
     titleAccent: 'Mission',
     paragraphs: [
-      "To cultivate engineers who don't just understand robots - they build them, compete with them, and deploy them to solve real problems.",
-      'Every project is a chance to push what undergraduate engineers can achieve. We have national championships to prove it.',
+      'Our mission is to empower students to transform ideas into impactful technological solutions through robotics, artificial intelligence, and hands-on innovation. We strive to cultivate technical excellence, collaborative thinking, and practical problem-solving while creating an environment where students can research, experiment, and build technologies that shape tomorrow.',
     ],
   },
   stats: DEFAULT_STATS,

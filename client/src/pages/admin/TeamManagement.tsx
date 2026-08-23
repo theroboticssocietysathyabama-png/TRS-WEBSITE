@@ -7,36 +7,43 @@ import ImageCropper from '../../components/ImageCropper';
 import type { TeamMember } from '../../types';
 import Loader from '../../components/Loader';
 
-/* ── Divisions ── */
-const DIVISIONS = ['Admin', 'Technical', 'Management', 'Design', 'Logistics', 'Media'];
+/* ── Divisions (Exactly Four Valid Divisions) ── */
+const DIVISIONS = ['Admin', 'Technical', 'Management', 'Design & Media'];
 
 const DIVISION_COLORS: Record<string, string> = {
-  Admin:      'rgba(0, 212, 255, 0.12)',
-  Technical:  'rgba(0, 212, 255, 0.08)',
-  Management: 'rgba(79, 212, 110, 0.08)',
-  Design:     'rgba(255, 80, 200, 0.08)',
-  Logistics:  'rgba(212, 166, 74, 0.08)',
-  Media:      'rgba(138, 79, 255, 0.08)',
+  Admin:             'rgba(0, 212, 255, 0.12)',
+  Technical:         'rgba(0, 212, 255, 0.08)',
+  Management:        'rgba(79, 212, 110, 0.08)',
+  'Design & Media':  'rgba(255, 80, 200, 0.08)',
+  // Fallbacks for legacy records
+  Events:            'rgba(212, 166, 74, 0.08)',
+  Design:            'rgba(255, 80, 200, 0.08)',
+  Logistics:         'rgba(212, 166, 74, 0.08)',
+  Media:             'rgba(138, 79, 255, 0.08)',
 };
 const DIVISION_TEXT: Record<string, string> = {
-  Admin:      '#00d4ff',
-  Technical:  '#00d4ff',
-  Management: '#4fd46e',
-  Design:     '#ff50c8',
-  Logistics:  '#d4a64a',
-  Media:      '#8a4fff',
+  Admin:             '#00d4ff',
+  Technical:         '#00d4ff',
+  Management:        '#4fd46e',
+  'Design & Media':  '#ff50c8',
+  // Fallbacks for legacy records
+  Events:            '#d4a64a',
+  Design:            '#ff50c8',
+  Logistics:         '#d4a64a',
+  Media:             '#8a4fff',
 };
 
 const DIVISION_BORDERS: Record<string, string> = {
-  Admin:      '1px solid rgba(0, 212, 255, 0.4)',
-  Technical:  '1px solid rgba(0, 212, 255, 0.25)',
-  Management: '1px solid rgba(79, 212, 110, 0.25)',
-  Design:     '1px solid rgba(255, 80, 200, 0.25)',
-  Logistics:  '1px solid rgba(212, 166, 74, 0.25)',
-  Media:      '1px solid rgba(138, 79, 255, 0.25)',
+  Admin:             '1px solid rgba(0, 212, 255, 0.4)',
+  Technical:         '1px solid rgba(0, 212, 255, 0.25)',
+  Management:        '1px solid rgba(79, 212, 110, 0.25)',
+  'Design & Media':  '1px solid rgba(255, 80, 200, 0.25)',
+  // Fallbacks for legacy records
+  Events:            '1px solid rgba(212, 166, 74, 0.25)',
+  Design:            '1px solid rgba(255, 80, 200, 0.25)',
+  Logistics:         '1px solid rgba(212, 166, 74, 0.25)',
+  Media:             '1px solid rgba(138, 79, 255, 0.25)',
 };
-
-const DEPARTMENTS = ['AIML', 'AIR', 'AIDS', 'CS', 'BCT'];
 
 const emptyForm = {
   name: '', dept: '', year: '', division: 'Technical',
@@ -814,13 +821,13 @@ export default function TeamManagement() {
 
               <div className="tm-form-field">
                 <label className="tm-form-label">Department</label>
-                <select
+                <input
+                  type="text"
                   className="tm-form-input"
-                  value={form.dept} onChange={e => setForm(f => ({ ...f, dept: e.target.value }))}
-                >
-                  <option value="">Select department</option>
-                  {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
-                </select>
+                  placeholder="e.g. AIML, CSE, ECE, Mechanical..."
+                  value={form.dept}
+                  onChange={e => setForm(f => ({ ...f, dept: e.target.value }))}
+                />
               </div>
 
               <div className="tm-form-field">

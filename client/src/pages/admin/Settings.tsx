@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { updateAdminProfile, changeAdminPassword } from '../../services/admin/settingsService';
+import { fetchRecruitmentStatus, updateRecruitmentStatus } from '../../services/website/websiteService';
 import Loader from '../../components/Loader';
 
 const css = `
@@ -220,6 +221,32 @@ export default function Settings() {
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew,     setShowNew]     = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+
+  const [recruitmentOpen, setRecruitmentOpen] = useState(true);
+  const [recStatusLoading, setRecStatusLoading] = useState(false);
+  const [recStatusMsg, setRecStatusMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    fetchRecruitmentStatus()
+      .then(res => setRecruitmentOpen(res.isOpen !== false))
+      .catch(() => {});
+  }, []);
+
+  const handleToggleRecruitment = async () => {
+    const next = !recruitmentOpen;
+    setRecStatusLoading(true);
+    setRecStatusMsg(null);
+    try {
+      const res = await updateRecruitmentStatus(next);
+      setRecruitmentOpen(next);
+      setRecStatusMsg({ text: res.message || `Recruitment is now ${next ? 'OPEN' : 'CLOSED'}`, type: 'success' });
+      setTimeout(() => setRecStatusMsg(null), 3000);
+    } catch {
+      setRecStatusMsg({ text: 'Failed to update recruitment status.', type: 'error' });
+    } finally {
+      setRecStatusLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (admin) {
@@ -470,6 +497,53 @@ export default function Settings() {
               </div>
             </div>
           </form>
+        </div>
+
+        {/* Recruitment Status */}
+        <div className="st-section">
+          <div className="st-section-header">
+            <div className="st-section-title">Recruitment Intake Status</div>
+            <div className="st-section-sub">Control public application submissions on the Join TRS page</div>
+          </div>
+          <div className="st-section-body">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.4rem' }}>
+                  <span style={{
+                    display: 'inline-block',
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    background: recruitmentOpen ? '#00d4ff' : '#ff5555',
+                    boxShadow: recruitmentOpen ? '0 0 10px #00d4ff' : '0 0 10px #ff5555',
+                  }} />
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.88rem', color: recruitmentOpen ? '#00d4ff' : '#ff5555' }}>
+                    RECRUITMENT IS {recruitmentOpen ? 'OPEN' : 'CLOSED'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.85rem', color: 'var(--text-dim)' }}>
+                  {recruitmentOpen
+                    ? 'Public Join form is active and accepting candidate applications (Fee: ₹650 / member).'
+                    : 'Public Join form is disabled. New application submissions are blocked.'}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={recruitmentOpen ? 'btn-danger' : 'btn-primary'}
+                onClick={handleToggleRecruitment}
+                disabled={recStatusLoading}
+                style={{ padding: '0.65rem 1.4rem', borderRadius: '8px', cursor: 'pointer' }}
+              >
+                {recStatusLoading
+                  ? 'Updating...'
+                  : recruitmentOpen
+                  ? 'Close Recruitment'
+                  : 'Open Recruitment'}
+              </button>
+            </div>
+            {recStatusMsg && <div className={`st-msg ${recStatusMsg.type}`}>{recStatusMsg.text}</div>}
+          </div>
         </div>
 
         {/* Logout */}

@@ -79,7 +79,7 @@ const css = `
   display: flex;
   flex-direction: column;
 }
-.ab-heroStat strong {
+.ab-heroStat strong, .ab-heroStatNum {
   font-family: var(--font-display);
   font-size: 1.55rem;
   font-weight: 800;
@@ -98,22 +98,137 @@ const css = `
 
 .ab-sectionTag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(0,212,255,0.55); border: 1px solid rgba(0,212,255,0.18); padding: 4px 10px; margin-bottom: 0.75rem; }
 
-.ab-missionGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; }
-.ab-missionText { font-size: 1.05rem; color: rgba(232,240,255,0.78); line-height: 1.9; margin-top: 1.1rem; }
-.ab-statsGrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); align-self: start; }
-.ab-stat { padding: 1.4rem 1.1rem; background: var(--bg1); transition: background 0.22s; }
-.ab-stat:hover { background: rgba(0,212,255,0.04); }
-.ab-statVal { font-family: var(--font-display); font-size: 1.9rem; font-weight: 900; color: var(--cyan); }
-.ab-statLabel { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.ab-missionGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 4.5rem;
+  align-items: center;
+}
+.ab-missionText {
+  font-family: var(--font-body);
+  font-size: clamp(1.05rem, 1.8vw, 1.22rem);
+  font-weight: 700;
+  color: #e8f0ff;
+  line-height: 1.9;
+  letter-spacing: 0.015em;
+  margin-top: 1.25rem;
+}
+.ab-statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.ab-stat {
+  padding: 1.6rem 1rem;
+  background: rgba(4, 10, 28, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.28);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(0, 212, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.28s ease;
+}
+.ab-stat::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.8;
+}
+.ab-stat:hover {
+  transform: translateY(-4px);
+  border-color: rgba(0, 212, 255, 0.6);
+  background: rgba(6, 16, 44, 0.95);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 212, 255, 0.25), inset 0 0 20px rgba(0, 212, 255, 0.1);
+}
+.ab-statVal {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffffff;
+  background: linear-gradient(180deg, #ffffff 15%, #00d4ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.65));
+}
+.ab-statLabel {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e8f0ff;
+  margin-top: 8px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
 
-.ab-valuesGrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); }
-.ab-valueCard { padding: 2.2rem 1.6rem; background: var(--bg2); position: relative; transition: background 0.25s; }
-.ab-valueCard::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--cyan); transform:scaleX(0); transition:transform 0.32s; transform-origin:left; }
-.ab-valueCard:hover { background: rgba(0,212,255,0.03); }
-.ab-valueCard:hover::before { transform: scaleX(1); }
-.ab-valueIcon { font-size: 1.5rem; margin-bottom: 1.1rem; color: var(--cyan); }
-.ab-valueTitle { font-family: var(--font-display); font-size: 0.88rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--white); margin-bottom: 0.7rem; }
-.ab-valueDesc { font-size: 0.95rem; color: rgba(232,240,255,0.72); line-height: 1.75; }
+.ab-valuesGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ab-valueCard {
+  padding: 2.4rem 1.75rem;
+  background: rgba(3, 7, 24, 0.85);
+  position: relative;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ab-valueCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--cyan);
+  transform: scaleX(0);
+  transition: transform 0.32s ease;
+  transform-origin: left;
+}
+.ab-valueCard:hover {
+  background: rgba(0, 212, 255, 0.05);
+}
+.ab-valueCard:hover::before {
+  transform: scaleX(1);
+}
+.ab-valueIcon {
+  font-size: 1.6rem;
+  margin-bottom: 1.2rem;
+  color: var(--cyan);
+  filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.6));
+}
+.ab-valueTitle {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin-bottom: 0.85rem;
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.35);
+}
+.ab-valueDesc {
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #e8f0ff;
+  line-height: 1.8;
+  letter-spacing: 0.01em;
+}
 
 /* ── EXACT TEAM MEMBER CARD STYLING (MATCHING TEAM PAGE) ── */
 .tm-grid {
@@ -329,8 +444,14 @@ const css = `
 
 @media (max-width: 900px) {
   .ab-missionGrid { grid-template-columns: 1fr; gap: 3rem; }
-  .ab-statsGrid { grid-template-columns: repeat(2,1fr); }
-  .ab-valuesGrid { grid-template-columns: repeat(2,1fr); }
+  .ab-statsGrid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .ab-valuesGrid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 580px) {
+  .ab-statsGrid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .ab-stat { padding: 1.25rem 0.75rem; }
+  .ab-statVal { font-size: 1.85rem; }
+  .ab-statLabel { font-size: 0.62rem; letter-spacing: 0.14em; }
 }
 
 @media (max-width: 768px) {
@@ -410,6 +531,72 @@ import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from 
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import type { AboutHeroMediaItem, FacultyMember } from '../../types';
+
+function StatCounter({ value, className = "ab-statVal" }: { value: string; className?: string }) {
+  const [displayValue, setDisplayValue] = useState('0');
+  const [hasAnimated, setHasAnimated] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const match = value.match(/^([^0-9]*)([0-9]+)(.*)$/);
+  const prefix = match ? match[1] : '';
+  const targetNum = match ? parseInt(match[2], 10) : NaN;
+  const suffix = match ? match[3] : '';
+
+  useEffect(() => {
+    if (isNaN(targetNum)) {
+      setDisplayValue(value);
+      return;
+    }
+
+    const el = ref.current;
+    if (!el) return;
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setDisplayValue(value);
+      setHasAnimated(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !hasAnimated) {
+          setHasAnimated(true);
+          observer.disconnect();
+
+          const duration = 1600;
+          const startTime = performance.now();
+
+          const updateCounter = (currentTime: number) => {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const easeProgress = 1 - Math.pow(1 - progress, 3);
+            const currentNum = Math.floor(easeProgress * targetNum);
+
+            setDisplayValue(`${prefix}${currentNum}${suffix}`);
+
+            if (progress < 1) {
+              requestAnimationFrame(updateCounter);
+            } else {
+              setDisplayValue(`${prefix}${targetNum}${suffix}`);
+            }
+          };
+
+          requestAnimationFrame(updateCounter);
+        }
+      },
+      { threshold: 0.15, rootMargin: '50px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value, targetNum, prefix, suffix, hasAnimated]);
+
+  return (
+    <div ref={ref} className={className}>
+      {isNaN(targetNum) ? value : (hasAnimated ? displayValue : `${prefix}0${suffix}`)}
+    </div>
+  );
+}
 
 export default function About() {
   const [content, setContent] = useState(DEFAULT_ABOUT_CONTENT);
@@ -505,7 +692,7 @@ export default function About() {
               <div className={"ab-heroStats"}>
                 {content.hero.stats.slice(0, 2).map(s => (
                   <div key={`${s.value}-${s.label}`} className={"ab-heroStat"}>
-                    <strong>{s.value}</strong><span>{s.label}</span>
+                    <StatCounter value={s.value} className="ab-heroStatNum" /><span>{s.label}</span>
                   </div>
                 ))}
               </div>
@@ -520,20 +707,26 @@ export default function About() {
         <div className="container">
           <div className={"ab-missionGrid"}>
             <div data-reveal="left">
-              <span className={"ab-sectionTag"}>{content.mission.tag}</span>
+              <span className={"ab-sectionTag"}>{content.mission.tag || '◉ Core Directive'}</span>
               <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-                {content.mission.titlePrefix} <span className="accent">{content.mission.titleAccent}</span>
+                {content.mission.titlePrefix || 'Our'} <span className="accent">{content.mission.titleAccent || 'Mission'}</span>
               </h2>
-              {content.mission.paragraphs.map((paragraph, index) => (
-                <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.75rem' } : undefined}>
-                  {paragraph}
+              {content.mission.paragraphs && content.mission.paragraphs.length > 0 ? (
+                content.mission.paragraphs.map((paragraph, index) => (
+                  <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.75rem' } : undefined}>
+                    {paragraph}
+                  </p>
+                ))
+              ) : (
+                <p className={"ab-missionText"}>
+                  Our mission is to empower students to transform ideas into impactful technological solutions through robotics, artificial intelligence, and hands-on innovation. We strive to cultivate technical excellence, collaborative thinking, and practical problem-solving while creating an environment where students can research, experiment, and build technologies that shape tomorrow.
                 </p>
-              ))}
+              )}
             </div>
             <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
               {content.stats.map(s => (
                 <div key={s.label} className={"ab-stat"} data-reveal-item data-reveal="scale">
-                  <div className={"ab-statVal"}>{s.value}</div>
+                  <StatCounter value={s.value} />
                   <div className={"ab-statLabel"}>{s.label}</div>
                 </div>
               ))}

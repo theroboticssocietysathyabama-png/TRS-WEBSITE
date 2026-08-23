@@ -5,11 +5,21 @@ const css = `
 .hm-hero {
   position: relative;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   overflow: hidden;
   background: #000005;
+}
+@media(max-width: 860px) {
+  .hm-hero {
+    min-height: 100svh;
+    padding-top: calc(65px + 1.25rem);
+    padding-bottom: 2.5rem;
+    align-items: center;
+    justify-content: flex-start;
+  }
 }
 
 /* Cyber grid background pattern overlay with slow scanning motion */
@@ -31,7 +41,7 @@ const css = `
   animation: gridScan 15s linear infinite;
 }
 
-/* Dome — right side, full height */
+/* Dome — desktop only, completely removed on mobile */
 .hm-domeWrap {
   position: absolute;
   right: -2%; top: 36%;
@@ -41,10 +51,13 @@ const css = `
   z-index: 2; pointer-events: none;
   opacity: 0.85;
 }
-@media(max-width:860px){ .hm-domeWrap{ width:55%; opacity:.5; right:-4%; } }
-@media(max-width:540px){ .hm-domeWrap{ display:none; } }
+@media(max-width: 860px) {
+  .hm-domeWrap {
+    display: none !important;
+  }
+}
 
-/* ── Title wrapper — left side ───────────────────────── */
+/* ── Title wrapper — left side on desktop, full width on mobile ──────── */
 .hm-titleWrap {
   position: relative;
   z-index: 10;
@@ -55,16 +68,27 @@ const css = `
   padding: 90px 2.5rem 2rem 4rem;
   width: 58%;
   max-width: 720px;
+  box-sizing: border-box;
 }
-@media(max-width:860px){ .hm-titleWrap{ width:80%; padding: 90px 2rem 2rem; } }
-@media(max-width:540px){ .hm-titleWrap{ width:100%; padding: 80px 1.5rem 2rem; } }
+@media(max-width: 860px) {
+  .hm-titleWrap {
+    width: 100%;
+    max-width: 100%;
+    padding: 0 1.5rem;
+  }
+}
+@media(max-width: 480px) {
+  .hm-titleWrap {
+    padding: 0 1.15rem;
+  }
+}
+@media(max-width: 360px) {
+  .hm-titleWrap {
+    padding: 0 0.85rem;
+  }
+}
 
-/* ── Big animated title — entrance now driven by GSAP SplitText in
-   HeroTitle.tsx (per-character 3D flip-up), not this CSS transition.
-   These rules only set the static look (size, layout, per-word gradient);
-   .hd-char below is where the actual gradient fill + GSAP transform/
-   opacity/filter live, since SplitText moves the text into per-character
-   spans nested inside these word wrappers. ─────────────────────────── */
+/* ── Big animated title — entrance driven by GSAP SplitText in HeroTitle.tsx ──── */
 .hm-bigTitle {
   font-family: var(--font-display);
   font-weight: 900;
@@ -76,12 +100,38 @@ const css = `
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
-  perspective: 900px; /* gives the per-character rotateX flip real depth */
+  perspective: 900px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .hm-word {
   display: block;
-  font-size: clamp(2.2rem, 6.6vw, 6rem);
+  font-size: clamp(2.3rem, 6.6vw, 6rem);
+  width: 100%;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+@media(max-width: 860px) {
+  .hm-word {
+    font-size: clamp(2.3rem, 11vw, 4.2rem);
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+}
+@media(max-width: 480px) {
+  .hm-word {
+    font-size: clamp(2.15rem, 11.2vw, 3.2rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+}
+@media(max-width: 340px) {
+  .hm-word {
+    font-size: clamp(1.9rem, 10.5vw, 2.2rem);
+    letter-spacing: -0.025em;
+  }
 }
 
 /* Reduced-motion fallback: SplitText doesn't run, so the word spans keep
@@ -90,10 +140,7 @@ const css = `
 .hm-w2 { background-image: linear-gradient(90deg, #e8f8ff 0%, #5dd8f8 40%, #00d4ff 80%, #00b8e0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .hm-w3 { background-image: linear-gradient(90deg, #40d8f8 0%, #00d4ff 45%, #00b0d8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 
-/* Individual characters — created by SplitText at runtime, GSAP animates
-   opacity/y/rotateX/filter on these directly (inline styles), so no CSS
-   transition here. Gradient fill matches the word each character belongs
-   to via the hm-w{n} class SplitText's wrapper is tagged with. */
+/* Individual characters */
 .hd-char {
   display: inline-block;
   transform-style: preserve-3d;
@@ -103,16 +150,10 @@ const css = `
 .hm-w2 .hd-char { background-image: linear-gradient(90deg, #e8f8ff 0%, #5dd8f8 40%, #00d4ff 80%, #00b8e0 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .hm-w3 .hd-char { background-image: linear-gradient(90deg, #40d8f8 0%, #00d4ff 45%, #00b0d8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 
-/* Small robot that hops across "THE ROBOTICS SOCIETY", landing on each
-   letter in sync with its stomp-down entrance (see HeroTitle.tsx). Purely
-   decorative — position/opacity/rotate driven entirely by GSAP.
-   No filter here on purpose: animating filter together with transform
-   forces the browser to re-rasterize the element every frame instead of
-   just compositing it, which was the main source of the animation lag.
-   The glow is a plain box-shadow on the SVG itself instead — much
-   cheaper to composite alongside a moving transform. */
+/* Mini robot */
 .hm-titleRow {
   position: relative;
+  width: 100%;
 }
 .hm-robot {
   position: absolute;
@@ -130,6 +171,16 @@ const css = `
   display: block;
   border-radius: 8px;
   box-shadow: 0 0 8px 1px rgba(168, 85, 247, 0.55);
+}
+@media(max-width: 540px) {
+  .hm-robot {
+    width: 24px;
+    height: 24px;
+  }
+  .hm-robot svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 /* Futuristic action buttons */
@@ -172,21 +223,38 @@ const css = `
   left: 0;
 }
 
-/* Stable secondary identity line under the main title. Always visible as
-   a container — the terminal-style scramble decode (GSAP ScrambleTextPlugin,
-   in HeroTitle.tsx) fills the text in, so there's nothing to reveal at the
-   container level; a transform/opacity entrance here would just fight it. */
+/* Secondary identity line under the main title */
 .hm-heroSubtitle {
   font-family: var(--font-mono);
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   font-size: clamp(0.95rem, 2vw, 1.4rem);
-  margin: 0.5rem 0 0;
+  margin: 0.65rem 0 0;
   color: var(--cyan);
   text-shadow: 0 0 18px rgba(0, 212, 255, 0.4);
   display: flex;
   align-items: baseline;
+  max-width: 100%;
+}
+@media(max-width: 860px) {
+  .hm-heroSubtitle {
+    font-size: clamp(1.15rem, 4.8vw, 1.85rem);
+    margin-top: 0.75rem;
+    letter-spacing: 0.18em;
+  }
+}
+@media(max-width: 480px) {
+  .hm-heroSubtitle {
+    font-size: clamp(1.05rem, 5.2vw, 1.45rem);
+    margin-top: 0.65rem;
+    letter-spacing: 0.16em;
+  }
+}
+@media(max-width: 340px) {
+  .hm-heroSubtitle {
+    font-size: 0.98rem;
+  }
 }
 
 /* Blinking terminal cursor after SATHYABAMA finishes decoding */
@@ -210,15 +278,14 @@ const css = `
   50%, 100% { opacity: 0; }
 }
 
-/* Auto-rotating technical topic, directly under the stable title/subtitle.
-   min-height reserves room for the tallest wrapped case so topic changes
-   don't shift the buttons/scroll-hint below it. */
+/* Auto-rotating technical topic */
 .hm-topicRotator {
   position: relative;
   margin: 1rem 0 0;
   min-height: 2.6em;
   display: flex;
   align-items: flex-start;
+  width: 100%;
 }
 .hm-topicWord {
   display: inline-block;
@@ -241,8 +308,15 @@ const css = `
   white-space: nowrap;
   border: 0;
 }
-@media(max-width:540px) {
-  .hm-topicRotator { min-height: 3.2em; }
+@media(max-width: 860px) {
+  .hm-topicRotator {
+    margin: 1.1rem 0 0;
+    min-height: 2.8em;
+  }
+  .hm-topicWord {
+    font-size: clamp(0.95rem, 3.8vw, 1.35rem);
+    letter-spacing: 0.12em;
+  }
 }
 
 /* Animated underline bar */
@@ -258,6 +332,14 @@ const css = `
 .hm-titleBarVisible {
   width: min(500px, 75vw);
   opacity: 1;
+}
+@media(max-width: 860px) {
+  .hm-titleBar {
+    margin: 1.25rem 0 0;
+  }
+  .hm-titleBarVisible {
+    width: min(320px, 85vw);
+  }
 }
 
 /* Subtitle */
@@ -288,10 +370,21 @@ const css = `
   opacity: 0;
   transform: translateY(12px);
   transition: opacity 0.6s ease 0.5s, transform 0.6s ease 0.5s;
+  width: 100%;
 }
 .hm-titleBtnsVisible {
   opacity: 1;
   transform: translateY(0);
+}
+@media(max-width: 680px) {
+  .hm-titleBtns {
+    margin-top: 1.6rem;
+  }
+  .hm-titleBtns .hm-btn-rect {
+    width: auto;
+    min-width: 180px;
+    padding: 0.8rem 1.75rem;
+  }
 }
 
 @keyframes fadeIn  { from{opacity:0;} to{opacity:1;} }
@@ -326,8 +419,6 @@ const css = `
   100%{ transform:scaleY(0); transform-origin:bottom; opacity:0; }
 }
 @media(max-width:680px) {
-  .hm-titleBtns { flex-direction:column; }
-  .hm-titleBtns .hm-btn-rect { width:200px; justify-content:center; }
   .hm-scrollHint { display:none; }
 }
 
@@ -355,24 +446,105 @@ const css = `
   color: rgba(232,240,255,.7); border-right: 1px solid rgba(0,212,255,.1);
 }
 
-/* ── About ────────────────────────────────────────── */
-.hm-aboutGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
-.hm-aboutDesc { font-size: 1.05rem; color: rgba(232,240,255,1); line-height: 1.9; margin-top: 1.25rem; }
-.hm-pillars { display: flex; flex-direction: column; gap: 1px; }
-.hm-pillar {
-  display: flex; gap: 1.25rem; align-items: flex-start; padding: 1.4rem;
-  background: rgba(0,212,255,.03); border: 1px solid var(--border);
-  transition: all .28s; position: relative;
+/* ── About TRS Section ────────────────────────────── */
+.hm-aboutSection {
+  position: relative;
+  overflow: hidden;
+  padding: 6rem 0;
+  background: #010208;
 }
-.hm-pillar::before {
-  content:''; position:absolute; left:0; top:0; bottom:0; width:2px;
-  background:var(--cyan); transform:scaleY(0); transition:transform .28s; transform-origin:bottom;
+.hm-aboutContainer {
+  max-width: 920px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
-.hm-pillar:hover::before { transform:scaleY(1); }
-.hm-pillarIcon { font-size:1.3rem; flex-shrink:0; width:40px; height:40px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); color:var(--cyan); }
-.hm-pillarIcon svg { width: 20px; height: 20px; }
-.hm-pillarTitle { font-family:var(--font-display); font-size:.85rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--cyan); margin-bottom:4px; }
-.hm-pillarBody { font-size:.95rem; color:rgba(232,240,255,1); line-height:1.65; }
+.hm-aboutHeading {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.8vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 1.25rem 0;
+  text-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+  line-height: 1.35;
+  text-align: center;
+}
+.hm-aboutTagline {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4.5vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #ffffff 0%, #00d4ff 50%, #7de8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 30px rgba(0, 212, 255, 0.35);
+  margin: 0 0 2.5rem 0;
+  position: relative;
+  display: inline-block;
+  line-height: 1.15;
+  text-align: center;
+}
+.hm-aboutTagline::after {
+  content: '';
+  display: block;
+  width: 90px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  margin: 1.25rem auto 0;
+  border-radius: 2px;
+}
+.hm-aboutParagraph {
+  font-family: var(--font-body);
+  font-size: clamp(1.08rem, 2vw, 1.28rem);
+  font-weight: 700;
+  line-height: 2;
+  color: #e8f0ff;
+  letter-spacing: 0.02em;
+  margin: 0;
+  text-align: center;
+}
+@media(max-width: 768px) {
+  .hm-aboutSection {
+    padding: 4.5rem 0;
+  }
+  .hm-aboutHeading {
+    letter-spacing: 0.08em;
+    margin-bottom: 1rem;
+  }
+  .hm-aboutTagline {
+    letter-spacing: 0.1em;
+    margin-bottom: 2rem;
+  }
+  .hm-aboutTagline::after {
+    margin-top: 1rem;
+  }
+  .hm-aboutParagraph {
+    line-height: 1.85;
+  }
+}
+@media(max-width: 480px) {
+  .hm-aboutSection {
+    padding: 3.5rem 0;
+  }
+  .hm-aboutHeading {
+    font-size: 1.15rem;
+    letter-spacing: 0.06em;
+  }
+  .hm-aboutTagline {
+    font-size: 1.55rem;
+    letter-spacing: 0.08em;
+  }
+  .hm-aboutParagraph {
+    font-size: 1.02rem;
+    line-height: 1.8;
+  }
+}
 .hm-sectionHeader { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2.5rem; flex-wrap:wrap; gap:1rem; }
 
 /* ── Scroll to Top Floating Button ─────────────────── */
@@ -407,67 +579,45 @@ const css = `
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ── Events ───────────────────────────────────────── */
-.hm-eventCard { padding: 1.75rem; overflow: hidden; }
-.hm-eventType {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #ffffff;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.45), 0 0 1px rgba(255, 255, 255, 0.9);
-  margin: 0.75rem 0 0.4rem;
-}
-.hm-eventTitle {
-  font-family: var(--font-display);
-  font-size: 1.18rem;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 0 12px rgba(0, 212, 255, 0.4), 0 0 2px rgba(255, 255, 255, 0.85);
-  margin-bottom: 0.6rem;
-  line-height: 1.3;
-}
-.hm-eventDesc {
-  font-size: 0.98rem;
-  font-weight: 500;
-  color: #ffffff;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.25), 0 0 1px rgba(255, 255, 255, 0.7);
-  line-height: 1.7;
-  margin-bottom: 1.1rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.hm-eventMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #ffffff;
-  text-shadow: 0 0 6px rgba(0, 212, 255, 0.3), 0 0 1px rgba(255, 255, 255, 0.7);
-  border-top: 1px solid rgba(0, 212, 255, 0.1);
-  padding-top: 0.9rem;
-  margin-top: 0.9rem;
-}
-.hm-eventMeta svg {
-  color: var(--cyan);
-  filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.65));
-}
-.hm-regLink { display:inline-flex; margin-top:.9rem; font-family:var(--font-mono); font-size:.72rem; letter-spacing:.16em; color:var(--cyan); border:1px solid rgba(0,212,255,.25); padding:6px 14px; transition:all .2s; }
-.hm-regLink:hover { background:rgba(0,212,255,.08); border-color:var(--cyan); }
 
 /* ── Robot 3D ─────────────────────────────────────── */
-.hm-robotSection { padding:6rem 0; background:var(--bg1); position:relative; overflow:hidden; }
-.hm-robotGrid { display:grid; grid-template-columns:1fr 1fr; gap:4rem; align-items:center; }
+.hm-robotSection {
+  padding: 6rem 0;
+  background: var(--bg1);
+  position: relative;
+  overflow: hidden;
+}
+.hm-robotContainer {
+  max-width: 960px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hm-robotHeading {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.8vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-align: center;
+  margin: 0 auto 2.5rem;
+  text-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+  line-height: 1.25;
+}
 .hm-robotCanvasWrap {
-  position:relative; width:100%; height:520px;
-  border:1px solid rgba(0,212,255,.12); border-radius:16px;
-  overflow:hidden; background:var(--bg0);
-  animation:robotFloat 5s ease-in-out infinite;
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  height: 500px;
+  border: 1px solid rgba(0,212,255,.14);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg0);
+  margin: 0 auto;
+  box-shadow: 0 0 40px rgba(0, 212, 255, 0.06), inset 0 0 30px rgba(0, 212, 255, 0.03);
 }
 .hm-robotCanvasWrap::before {
   content: ''; position: absolute; top: 12px; left: 12px; width: 14px; height: 14px;
@@ -477,56 +627,166 @@ const css = `
   content: ''; position: absolute; bottom: 12px; right: 12px; width: 14px; height: 14px;
   border-bottom: 2px solid var(--cyan); border-right: 2px solid var(--cyan); pointer-events: none; z-index: 10;
 }
-@keyframes robotFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-14px);} }
-.hm-robotLoading { display:flex; align-items:center; justify-content:center; height:100%; font-family:var(--font-mono); font-size:.8rem; letter-spacing:.2em; color:rgba(0,212,255,.5); }
-.hm-robotLabel { position:absolute; top:12px; left:50%; transform:translateX(-50%); font-family:var(--font-mono); font-size:.62rem; letter-spacing:.22em; text-transform:uppercase; color:rgba(0,212,255,.45); white-space:nowrap; }
-.hm-robotName { position:absolute; bottom:-2.4rem; left:50%; transform:translateX(-50%); font-family:var(--font-display); font-size:1.4rem; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:#fff; white-space:nowrap; text-shadow:0 0 8px #00d4ff,0 0 22px #00d4ff,0 0 45px rgba(0,212,255,.8); }
-.hm-robotInfo {}
-.hm-robotDesc { font-size:1.05rem; color:rgba(232,240,255,1); line-height:1.9; margin:1.25rem 0 2rem; }
-.hm-robotStats { display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--border); border:1px solid var(--border); }
-.hm-robotStat { padding:1rem 1.25rem; background:var(--bg2); transition:background .22s; }
-.hm-robotStat:hover { background:rgba(0,212,255,.04); }
-.hm-robotStatVal { font-family:var(--font-display); font-size:1rem; font-weight:800; color:var(--cyan); text-shadow:0 0 12px rgba(0,212,255,.4); }
-.hm-robotStatKey { font-family:var(--font-mono); font-size:.65rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-top:3px; }
+.hm-robotLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  letter-spacing: .2em;
+  color: rgba(0,212,255,.5);
+}
+.hm-robotLabel {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: rgba(0,212,255,.45);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+.hm-robotDesc {
+  font-family: var(--font-body);
+  font-size: clamp(1.08rem, 2vw, 1.28rem);
+  font-weight: 700;
+  line-height: 2;
+  color: #e8f0ff;
+  letter-spacing: 0.02em;
+  margin: 3rem auto 0;
+  text-align: center;
+  max-width: 920px;
+}
 
 /* ── Campus ───────────────────────────────────────── */
-.hm-campusSection { position:relative; height:520px; display:flex; align-items:center; overflow:hidden; }
-.hm-campusBg { position:absolute; inset:0; background-size:cover; background-position:center 35%; transform:scale(1.04); transition:transform 8s ease; }
-.hm-campusSection:hover .hm-campusBg { transform:scale(1); }
-.hm-campusOverlay { position:absolute; inset:0; background:linear-gradient(135deg,rgba(0,0,0,.88) 0%,rgba(0,0,5,.72) 100%); }
-.hm-campusContent { position:relative; z-index:2; max-width:640px; }
-.hm-campusDesc { font-size:1rem; color:rgba(232,240,255,1); line-height:1.85; margin:1.25rem 0 2.5rem; }
-.hm-campusStats { display:flex; gap:0; border:1px solid rgba(0,212,255,.15); width:fit-content; }
-.hm-cstat { padding:1rem 1.75rem; border-right:1px solid rgba(0,212,255,.12); display:flex; flex-direction:column; gap:3px; transition:background .3s; }
-.hm-cstat:last-child { border-right:none; }
-.hm-cstat:hover { background:rgba(0,212,255,.05); }
-.hm-cstatVal { font-family:var(--font-display); font-size:1.8rem; font-weight:900; color:var(--cyan); text-shadow:0 0 16px rgba(0,212,255,.4); }
-.hm-cstatLabel { font-family:var(--font-mono); font-size:.65rem; letter-spacing:.18em; text-transform:uppercase; color:rgba(232,240,255,.75); }
+.hm-campusSection {
+  position: relative;
+  min-height: 560px;
+  padding: 5.5rem 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.hm-campusBg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 35%;
+  transform: scale(1.04);
+  transition: transform 8s ease;
+}
+.hm-campusSection:hover .hm-campusBg {
+  transform: scale(1);
+}
+.hm-campusOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,0,0,.9) 0%, rgba(0,0,5,.78) 100%);
+}
+.hm-campusContent {
+  position: relative;
+  z-index: 2;
+  max-width: 920px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hm-campusDesc {
+  font-family: var(--font-body);
+  font-size: clamp(1.08rem, 2vw, 1.28rem);
+  font-weight: 700;
+  line-height: 2;
+  color: #e8f0ff;
+  letter-spacing: 0.02em;
+  margin: 1.5rem auto 2.5rem;
+  text-align: center;
+  max-width: 900px;
+}
+.hm-campusStats {
+  display: flex;
+  gap: 0;
+  border: 1px solid rgba(0,212,255,.15);
+  width: fit-content;
+  margin: 0 auto;
+}
+.hm-cstat {
+  padding: 1rem 1.75rem;
+  border-right: 1px solid rgba(0,212,255,.12);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: background .3s;
+}
+.hm-cstat:last-child {
+  border-right: none;
+}
+.hm-cstat:hover {
+  background: rgba(0,212,255,.05);
+}
+.hm-cstatVal {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--cyan);
+  text-shadow: 0 0 16px rgba(0,212,255,.4);
+}
+.hm-cstatLabel {
+  font-family: var(--font-mono);
+  font-size: .65rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: rgba(232,240,255,.75);
+}
+@media(max-width: 768px) {
+  .hm-campusSection {
+    padding: 4rem 0;
+    min-height: auto;
+  }
+  .hm-campusDesc {
+    line-height: 1.85;
+    margin: 1.25rem auto 2rem;
+  }
+}
+@media(max-width: 480px) {
+  .hm-campusSection {
+    padding: 3.5rem 0;
+  }
+  .hm-campusDesc {
+    font-size: 1.02rem;
+    line-height: 1.8;
+  }
+  .hm-cstat {
+    padding: 0.85rem 1.15rem;
+  }
+  .hm-cstatVal {
+    font-size: 1.45rem;
+  }
+}
 
 /* ── CTA ──────────────────────────────────────────── */
 .hm-ctaSection { background:var(--bg1); }
 .hm-ctaContent { text-align:center; position:relative; z-index:1; }
 .hm-ctaDesc { font-size:1.1rem; color:rgba(232,240,255,1); max-width:540px; margin:1.25rem auto 0; line-height:1.9; }
 
-/* ── Blog ─────────────────────────────────────────── */
-.hm-blogCard { padding:2rem; display:flex; flex-direction:column; text-decoration:none; }
-.hm-blogTag { font-family:var(--font-mono); font-size:.65rem; letter-spacing:.22em; text-transform:uppercase; color:var(--cyan); opacity:.8; margin-bottom:.75rem; }
-.hm-blogTitle { font-family:var(--font-display); font-size:1rem; font-weight:800; color:var(--white); line-height:1.4; margin-bottom:.65rem; }
-.hm-blogExcerpt { font-size:.9rem; color:rgba(232,240,255,1); line-height:1.72; flex:1; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:1.25rem; }
-.hm-blogMeta { display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:.68rem; color:var(--muted); }
+
 
 /* ── Responsive ───────────────────────────────────── */
 @media(max-width:900px) {
-  .hm-aboutGrid { grid-template-columns:1fr; gap:2.5rem; }
-  .hm-robotGrid  { grid-template-columns:1fr; gap:3rem; }
-  .hm-robotCanvasWrap { height:420px; }
-  .hm-robotName { font-size:1.1rem; bottom:-2rem; }
+  .hm-robotCanvasWrap { height:400px; }
   .hm-campusSection { height:auto; padding:3.5rem 0; }
   .hm-scrollTop { bottom: 1.5rem; right: 1.5rem; }
 }
 @media(max-width:680px) {
   .hm-campusStats { flex-wrap:wrap; }
-  .hm-robotCanvasWrap { height:360px; }
+  .hm-robotCanvasWrap { height:340px; }
 }
 `;
 
@@ -537,30 +797,18 @@ import DomeSVG from '../../components/DomeSVG';
 import HeroCanvas from '../../components/HeroCanvas';
 import HeroTitle from '../../components/HeroTitle';
 import HeroTopicRotator from '../../components/HeroTopicRotator';
-import { fetchBlog, fetchEvents } from '../../services/website/websiteService';
-import { getEventStatus } from '../../utils/eventUtils';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
-import type { BlogPost, ClubEvent } from '../../types';
 import TickerBar from '../../components/TickerBar';
 const Robot3D = lazy(() => import('../../components/Robot3D'));
 
 export default function Home({ splashDone = false }: { splashDone?: boolean }) {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [events, setEvents] = useState<ClubEvent[]>([]);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [robotVisible, setRobotVisible] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const robotSectionRef = useRef<HTMLElement>(null);
-  useScrollAnimations(pageRef, [posts.length, events.length]);
+  useScrollAnimations(pageRef);
 
   useEffect(() => {
-    fetchBlog().then(d => setPosts((d as BlogPost[]).slice(0, 3))).catch(() => null);
-    fetchEvents().then(d => {
-      const all = d as ClubEvent[];
-      const upcoming = all.filter(e => getEventStatus(e.date, e.time) === 'upcoming').slice(0, 4);
-      setEvents(upcoming);
-    }).catch(() => null);
-
     const toggleVisibility = () => {
       if (window.scrollY > 300) setShowScrollTop(true);
       else setShowScrollTop(false);
@@ -641,127 +889,23 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       {/* ── TICKER ────────────────────────────────────────── */}
       <TickerBar />
 
-      {/* ── ABOUT TEASER ──────────────────────────────────── */}
+      {/* ── ABOUT TRS ─────────────────────────────────────── */}
       <section className={`section section-dark ${"hm-aboutSection"}`}>
         <div className="cyber-grid" />
         <div className="container">
-          <div className={"hm-aboutGrid"}>
-            <div data-reveal="left">
-              <p className="section-label">About the Club</p>
-              <h2 className="section-title">Engineering<br /><span className="accent">Tomorrow</span></h2>
-              <p className={"hm-aboutDesc"}>
-                The Robotic Society is Sathyabama's command center for robotics. We build, compete, and push the limits of undergraduate engineering.
-              </p>
+          <div className={"hm-aboutContainer"} data-reveal="up">
+            <h2 className={"hm-aboutHeading"}>
+              ABOUT THE ROBOTICS SOCIETY, SATHYABAMA
+            </h2>
+            <div className={"hm-aboutTagline"}>
+              ENGINEERING TOMORROW
             </div>
-            <div className={"hm-pillars"} data-reveal-group data-reveal-stagger="0.12">
-              {[
-                {
-                  icon: (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="3"/>
-                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                    </svg>
-                  ),
-                  title: 'Build',
-                  body: 'Real robots. Real hardware. Engineering challenges that push your limits every session.'
-                },
-                {
-                  icon: (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                    </svg>
-                  ),
-                  title: 'Innovate',
-                  body: 'From autonomous drones to AI-powered arms — we prototype what others imagine.'
-                },
-                {
-                  icon: (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
-                      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
-                      <path d="M4 22h16"/>
-                      <path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"/>
-                      <path d="M12 2a6 6 0 0 1 6 6v3.5c0 1.63-.82 3.19-2.24 4.14a6 6 0 0 1-7.52 0C6.82 13.69 6 12.13 6 10.5V8a6 6 0 0 1 6-6z"/>
-                    </svg>
-                  ),
-                  title: 'Compete',
-                  body: 'Robocon. SIH. TechFest. We take the stage nationally and we win.'
-                },
-              ].map(p => (
-                <div key={p.title} className={"hm-pillar"} data-reveal-item data-reveal="right">
-                  <div className={"hm-pillarIcon"}>{p.icon}</div>
-                  <div>
-                    <div className={"hm-pillarTitle"}>{p.title}</div>
-                    <div className={"hm-pillarBody"}>{p.body}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className={"hm-aboutParagraph"}>
+              The Robotics Society, Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
+            </p>
           </div>
         </div>
       </section>
-
-      {/* ── UPCOMING EVENTS ───────────────────────────────── */}
-      {events.length > 0 && (
-        <section className={`section section-dark ${"hm-eventsSection"}`}>
-          <div className="container">
-            <div className={"hm-sectionHeader"} data-reveal="up">
-              <div>
-                <p className="section-label">Calendar</p>
-                <h2 className="section-title">Upcoming <span className="accent">Events</span></h2>
-              </div>
-              <Link to="/events" className="btn btn-ghost"><span>View All</span></Link>
-            </div>
-            <div className={`grid-2 ${"hm-eventsGrid"}`} data-reveal-group data-reveal-stagger="0.1">
-              {events.map(e => {
-                const status = getEventStatus(e.date, e.time);
-                return (
-                  <div key={e._id} className={`card ${"hm-eventCard"}`} data-reveal-item data-reveal="up" data-hover-tilt>
-                    <div className={`status-badge status-${status}`}>
-                      <span className="pulse-dot" style={{ width: 5, height: 5 }} />
-                      {status.toUpperCase()}
-                    </div>
-                  <div className={"hm-eventType"}>{e.type ?? e.category}</div>
-                  <h3 className={"hm-eventTitle"}>{e.title}</h3>
-                  <p className={"hm-eventDesc"}>{e.desc ?? e.description}</p>
-                  <div className={"hm-eventMeta"}>
-                    {e.date && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                          <line x1="16" y1="2" x2="16" y2="6"/>
-                          <line x1="8" y1="2" x2="8" y2="6"/>
-                          <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        {e.date}
-                      </span>
-                    )}
-                    {e.venue && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center' }}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                          <circle cx="12" cy="10" r="3"/>
-                        </svg>
-                        {e.venue}
-                      </span>
-                    )}
-                  </div>
-                  {e.regLink && (
-                    e.regClosed ? (
-                      <span style={{ fontSize: '0.72rem', color: '#ff5050', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: '0.5rem', display: 'inline-block' }}>Closed</span>
-                    ) : (
-                      <a href={e.regLink} target="_blank" rel="noopener noreferrer" className={"hm-regLink"}>
-                        Register →
-                      </a>
-                    )
-                  )}
-                </div>
-              );
-            })}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ── CAMPUS ────────────────────────────────────────── */}
       <section className={"hm-campusSection"}>
@@ -771,8 +915,7 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
           <p className="section-label">Our Campus</p>
           <h2 className="section-title">Where <span className="accent">Innovation</span> Lives</h2>
           <p className={"hm-campusDesc"}>
-            Sathyabama Institute of Science &amp; Technology — 140 acres of world-class infrastructure,
-            cutting-edge labs, and a legacy of engineering excellence.
+            Discover the vibrant Sathyabama campus where ideas transform into experimentation, collaboration, and innovation. Our spaces provide an ecosystem where aspiring engineers can learn, build, and explore emerging technologies.
           </p>
           <div className={"hm-campusStats"} data-reveal-group data-reveal-stagger="0.08">
             {[['140', 'Acre Campus'], ['A++', 'NAAC Grade'], ['Cat-I', 'UGC Category'], ['ISRO', 'Partner']].map(([v, l]) => (
@@ -789,62 +932,24 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       <section id="robot-showcase" ref={robotSectionRef} className={"hm-robotSection"}>
         <div className="cyber-grid" />
         <div className="container">
-          <div className={"hm-robotGrid"}>
-            <div className={"hm-robotCanvasWrap"} data-reveal="clip-x" data-reveal-duration="1.2">
+          <div className={"hm-robotContainer"} data-reveal="up">
+            <h2 className={"hm-robotHeading"}>
+              TRS OPTIMUS PRIME
+            </h2>
+
+            <div className={"hm-robotCanvasWrap"}>
               <Suspense fallback={<div className={"hm-robotLoading"}>⬡ LOADING UNIT-01...</div>}>
                 {robotVisible && <Robot3D />}
               </Suspense>
               <div className={"hm-robotLabel"}>OPTIMUS PRIME // AUTOBOT UNIT SCAN</div>
-              <div className={"hm-robotName"}>OPTIMUS PRIME</div>
             </div>
-            <div className={"hm-robotInfo"} data-reveal="right">
-              <p className="section-label">3D Showcase</p>
-              <h2 className="section-title">Meet Our <span className="accent">Robot</span></h2>
-              <p className={"hm-robotDesc"}>
-                Drag to orbit · Scroll to zoom · Click to roll out.
-                Built with Three.js and powered by our own competition-ready hardware designs.
-              </p>
-              <div className={"hm-robotStats"} data-reveal-group data-reveal-stagger="0.08">
-                {[['DOF', '6-Axis'], ['DRIVE', 'Omni-Wheel'], ['VISION', 'OpenCV'], ['STACK', 'ROS2']].map(([k, v]) => (
-                  <div key={k} className={"hm-robotStat"} data-reveal-item data-reveal="up">
-                    <div className={"hm-robotStatVal"}>{v}</div>
-                    <div className={"hm-robotStatKey"}>{k}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+
+            <p className={"hm-robotDesc"}>
+              Optimus Prime is a 3D robotic concept envisioned and designed by the Technical Team of The Robotics Society, Sathyabama. Currently in the research and development stage, this virtual prototype represents our vision of transforming ideas into a real-world robotic system. Through continuous experimentation, simulation, and engineering research, we are working towards bringing Optimus Prime from a 3D model to a functional robotic platform.
+            </p>
           </div>
         </div>
       </section>
-
-      {/* ── BLOGS ────────────────────────────────────────── */}
-      {posts.length > 0 && (
-        <section className={`section section-dark ${"hm-blogSection"}`}>
-          <div className="cyber-grid" />
-          <div className="container">
-            <div className={"hm-sectionHeader"} data-reveal="up">
-              <div>
-                <p className="section-label">Latest from TRS</p>
-                <h2 className="section-title">Our <span className="accent">Blogs</span></h2>
-              </div>
-              <Link to="/blog" className="btn btn-ghost"><span>View All</span></Link>
-            </div>
-            <div className="grid-3" data-reveal-group data-reveal-stagger="0.1">
-              {posts.map(p => (
-                <Link key={p._id} to={`/blog/${p._id}`} className={`card ${"hm-blogCard"}`} data-reveal-item data-reveal="up" data-hover-tilt>
-                  <div className={"hm-blogTag"}>{p.tag ?? p.category ?? 'Blog'}</div>
-                  <h3 className={"hm-blogTitle"}>{p.title}</h3>
-                  <p className={"hm-blogExcerpt"}>{p.excerpt}</p>
-                  <div className={"hm-blogMeta"}>
-                    <span>{p.author}</span>
-                    <span>{p.date}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ── JOIN CTA ──────────────────────────────────────── */}
       <section className={`section ${"hm-ctaSection"}`}>

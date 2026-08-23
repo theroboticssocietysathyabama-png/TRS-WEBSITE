@@ -5,20 +5,30 @@ export interface IJoinRequest extends Document {
   email: string;
   phone: string;
   year: string;
-  branch?: string;
-  team?: string;
+  branch: string;
+  team: string;
+  skills: string;
+  interestReason: string;
   reason?: string;
+  resumeUrl: string;
+  resumeName: string;
+  feeAmount: number;
   createdAt: Date;
 }
 
 const JoinRequestSchema = new Schema<IJoinRequest>({
-  name: { type: String, required: true, trim: true, maxlength: 100 },
+  name: { type: String, required: true, trim: true, maxlength: 120 },
   email: { type: String, required: true, trim: true, lowercase: true, index: true, maxlength: 150 },
-  phone: { type: String, required: true, trim: true, maxlength: 20 },
+  phone: { type: String, required: true, trim: true, maxlength: 25 },
   year: { type: String, required: true, trim: true },
-  branch: { type: String, trim: true },
-  team: { type: String, trim: true },
-  reason: { type: String, maxlength: 2000 },
+  branch: { type: String, required: true, trim: true, maxlength: 120 },
+  team: { type: String, required: true, trim: true, maxlength: 100 },
+  skills: { type: String, required: true, trim: true, maxlength: 1000 },
+  interestReason: { type: String, required: true, trim: true, maxlength: 3000 },
+  reason: { type: String, maxlength: 3000 },
+  resumeUrl: { type: String, required: true, trim: true },
+  resumeName: { type: String, required: true, trim: true },
+  feeAmount: { type: Number, default: 650 },
   createdAt: { type: Date, default: Date.now }
 });
 

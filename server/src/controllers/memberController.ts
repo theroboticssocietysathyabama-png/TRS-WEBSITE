@@ -44,8 +44,17 @@ export async function createMember(req: Request, res: Response): Promise<void> {
     if (!dept?.trim())     { res.status(400).json({ message: 'dept is required' });     return; }
     if (!division?.trim()) { res.status(400).json({ message: 'division is required' }); return; }
 
-    const validDivisions = ['Admin','Technical','Management','Design','Logistics','Media'];
-    if (!validDivisions.includes(division)) {
+    const validDivisions = ['Admin', 'Technical', 'Management', 'Design & Media'];
+    let normalizedDivision = division.trim();
+    if (normalizedDivision.toLowerCase() === 'design' || normalizedDivision.toLowerCase() === 'media' || normalizedDivision.toLowerCase() === 'design and media') {
+      normalizedDivision = 'Design & Media';
+    } else if (normalizedDivision.toLowerCase() === 'logistics' || normalizedDivision.toLowerCase() === 'events') {
+      normalizedDivision = 'Management';
+    } else if (normalizedDivision.toLowerCase() === 'hardware') {
+      normalizedDivision = 'Technical';
+    }
+
+    if (!validDivisions.includes(normalizedDivision)) {
       res.status(400).json({ message: `division must be one of: ${validDivisions.join(', ')}` });
       return;
     }
@@ -54,7 +63,7 @@ export async function createMember(req: Request, res: Response): Promise<void> {
       name:      name.trim(),
       dept:      dept.trim(),
       year:      year?.trim() ?? '',
-      division:  division as 'Technical' | 'Management' | 'Design' | 'Logistics' | 'Media',
+      division:  normalizedDivision,
       skills:    Array.isArray(skills) ? skills.map(s => s.trim()).filter(Boolean) : [],
       photo:     photo ?? '',
       role:      role?.trim()      ?? '',
@@ -79,17 +88,28 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
       isActive?: boolean; linkedin?: string; instagram?: string;
     };
 
-    const validDivisions = ['Admin','Technical','Management','Design','Logistics','Media'];
-    if (division && !validDivisions.includes(division)) {
-      res.status(400).json({ message: `division must be one of: ${validDivisions.join(', ')}` });
-      return;
+    const validDivisions = ['Admin', 'Technical', 'Management', 'Design & Media'];
+    let normalizedDivision = division ? division.trim() : undefined;
+    if (normalizedDivision) {
+      if (normalizedDivision.toLowerCase() === 'design' || normalizedDivision.toLowerCase() === 'media' || normalizedDivision.toLowerCase() === 'design and media') {
+        normalizedDivision = 'Design & Media';
+      } else if (normalizedDivision.toLowerCase() === 'logistics' || normalizedDivision.toLowerCase() === 'events') {
+        normalizedDivision = 'Management';
+      } else if (normalizedDivision.toLowerCase() === 'hardware') {
+        normalizedDivision = 'Technical';
+      }
+
+      if (!validDivisions.includes(normalizedDivision)) {
+        res.status(400).json({ message: `division must be one of: ${validDivisions.join(', ')}` });
+        return;
+      }
     }
 
     const updates: Record<string, unknown> = {};
     if (name     !== undefined) updates.name      = name.trim();
     if (dept     !== undefined) updates.dept      = dept.trim();
     if (year     !== undefined) updates.year      = year.trim();
-    if (division !== undefined) updates.division  = division;
+    if (normalizedDivision !== undefined) updates.division  = normalizedDivision;
     if (photo    !== undefined) updates.photo     = photo;
     if (role     !== undefined) updates.role      = role.trim();
     if (linkedin !== undefined) updates.linkedin  = linkedin.trim();

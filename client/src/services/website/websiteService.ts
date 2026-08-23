@@ -54,8 +54,91 @@ export const appendSiteData = (key: string, item: unknown) =>
 export const putSiteData = (key: string, value: unknown) =>
   axiosInstance.put('/site-data/' + encodeURIComponent(key), { value }, { headers: authHeaders() }).then(r => r.data);
 
-// ── Join Requests ─────────────────────────────────────
-export const submitJoinRequest = (data: unknown) =>
-  axiosInstance.post('/join-requests', data).then(r => r.data);
+// ── Join Requests & Recruitment Status ──────────────────
+export const fetchRecruitmentStatus = async (): Promise<{ isOpen: boolean; fee: number }> => {
+  try {
+    const res = await axiosInstance.get('/join-requests/status');
+    if (res.data && typeof res.data.isOpen === 'boolean') {
+      return { isOpen: res.data.isOpen, fee: res.data.fee ?? 650 };
+    }
+  } catch {
+    // try fallback
+  }
+
+  try {
+    const sDoc = await axiosInstance.get('/site-data/recruitment_status');
+    if (sDoc.data && sDoc.data.value && typeof sDoc.data.value.isOpen === 'boolean') {
+      return { isOpen: sDoc.data.value.isOpen, fee: sDoc.data.value.fee ?? 650 };
+    }
+  } catch {
+    // try legacy key
+  }
+
+  try {
+    const lDoc = await axiosInstance.get('/site-data/recruitment');
+    if (lDoc.data && lDoc.data.value && typeof lDoc.data.value.isOpen === 'boolean') {
+      return { isOpen: lDoc.data.value.isOpen, fee: lDoc.data.value.fee ?? 650 };
+    }
+  } catch {
+    // default
+  }
+
+  return { isOpen: true, fee: 650 };
+};
+
+export const updateRecruitmentStatus = async (
+  isOpen: boolean
+): Promise<{ message: string; status: { isOpen: boolean; fee: number } }> => {
+  const payload = { isOpen, fee: 650 };
+  let resultMsg = `Recruitment ${isOpen ? 'opened' : 'closed'} successfully.`;
+
+  // 1. Update site-data key recruitment_status
+  try {
+    await axiosInstance.put(
+      '/site-data/recruitment_status',
+      { value: payload },
+      { headers: authHeaders() }
+    );
+  } catch (err) {
+    console.warn('siteData recruitment_status put error:', err);
+  }
+
+  // 2. Mirror to legacy recruitment key
+  try {
+    await axiosInstance.put(
+      '/site-data/recruitment',
+      { value: payload },
+      { headers: authHeaders() }
+    );
+  } catch {
+    // ignore
+  }
+
+  // 3. Update dedicated join-requests status endpoint
+  try {
+    const res = await axiosInstance.put(
+      '/join-requests/status',
+      { isOpen },
+      { headers: authHeaders() }
+    );
+    if (res.data?.message) resultMsg = res.data.message;
+  } catch (err) {
+    console.warn('join-requests status put error:', err);
+  }
+
+  return { message: resultMsg, status: payload };
+};
+
+export const submitJoinRequest = (data: FormData | Record<string, unknown> | unknown) => {
+  if (typeof window !== 'undefined' && data instanceof FormData) {
+    return axiosInstance.post('/join-requests', data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }).then(r => r.data);
+  }
+  return axiosInstance.post('/join-requests', data).then(r => r.data);
+};
+
 export const fetchJoinRequests = () =>
   axiosInstance.get('/join-requests', { headers: authHeaders() }).then(r => r.data);

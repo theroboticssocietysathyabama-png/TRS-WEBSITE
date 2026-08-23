@@ -10,6 +10,7 @@ import { gsap, SplitText, prefersReducedMotion } from '../lib/gsapSetup';
  * - Subtitle: "SATHYABAMA" decodes in from scrambled glyphs (GSAP ScrambleTextPlugin),
  *   finishing with a blinking terminal cursor.
  * - Replays smoothly every time the user enters/returns to the Home route.
+ * - Responsive: dynamically scales for mobile and desktop screens.
  * - Cleans up all timelines, tweens, and SplitText DOM structures on unmount.
  */
 export default function HeroTitle({ active }: { active: boolean }) {
@@ -40,6 +41,12 @@ export default function HeroTitle({ active }: { active: boolean }) {
     const run = () => {
       if (cancelled) return;
 
+      const isMobile = window.innerWidth <= 540;
+      const robotSize = isMobile ? 24 : 34;
+      const startOffsetX = isMobile ? 20 : 40;
+      const startOffsetY = isMobile ? 16 : 24;
+      const restOffsetX = isMobile ? 20 : 32;
+
       const reduced = prefersReducedMotion();
 
       if (reduced) {
@@ -61,15 +68,14 @@ export default function HeroTitle({ active }: { active: boolean }) {
         const lastChar = split.chars[split.chars.length - 1];
         if (wrapRect && lastChar) {
           const r = lastChar.getBoundingClientRect();
-          const robotSize = 34;
           gsap.set(robotEl, {
             opacity: 1,
-            x: r.left + r.width / 2 - wrapRect.left - robotSize / 2 + 32,
+            x: r.left + r.width / 2 - wrapRect.left - robotSize / 2 + restOffsetX,
             y: r.top - wrapRect.top - robotSize - 4,
             rotate: 0,
           });
           live.idleTween = gsap.to(robotEl, {
-            y: '+=5',
+            y: '+=4',
             rotate: 3,
             duration: 1.1,
             repeat: -1,
@@ -125,12 +131,11 @@ export default function HeroTitle({ active }: { active: boolean }) {
       tl.addLabel('textDone', (charSpots.length ? (charSpots.length - 1) * charStagger : 0) + charDuration);
 
       if (charSpots.length) {
-        const robotSize = 34;
         const first = charSpots[0];
         gsap.set(robotEl, {
           opacity: 1,
-          x: first.x - robotSize / 2 - 40,
-          y: first.top - robotSize - 24,
+          x: first.x - robotSize / 2 - startOffsetX,
+          y: first.top - robotSize - startOffsetY,
           rotate: -8,
           scale: 1,
           force3D: true,
@@ -149,7 +154,7 @@ export default function HeroTitle({ active }: { active: boolean }) {
             {
               keyframes: {
                 '0%': {},
-                '50%': { y: spot.top - robotSize - 28, rotate: 7, ease: 'power1.out' },
+                '50%': { y: spot.top - robotSize - (isMobile ? 20 : 28), rotate: 7, ease: 'power1.out' },
                 [`${squashAt * 100}%`]: { x: landX, y: landY, rotate: -3, scaleX: 1.25, scaleY: 0.7, ease: 'power2.in' },
                 '100%': { scaleX: 1, scaleY: 1, ease: 'power2.out' },
               },
@@ -177,7 +182,7 @@ export default function HeroTitle({ active }: { active: boolean }) {
 
         // Settle robot next to SOCIETY and begin idle bob
         const last = charSpots[charSpots.length - 1];
-        const restX = last.x - robotSize / 2 + 32;
+        const restX = last.x - robotSize / 2 + restOffsetX;
         const restY = last.top - robotSize - 4;
 
         tl.to(
@@ -185,7 +190,7 @@ export default function HeroTitle({ active }: { active: boolean }) {
           {
             keyframes: {
               '0%': {},
-              '50%': { y: restY - 10, rotate: 5, ease: 'power1.out' },
+              '50%': { y: restY - (isMobile ? 7 : 10), rotate: 5, ease: 'power1.out' },
               '100%': { x: restX, y: restY, rotate: 0, ease: 'power2.in' },
             },
             duration: 0.38,
@@ -195,7 +200,7 @@ export default function HeroTitle({ active }: { active: boolean }) {
         ).call(() => {
           if (cancelled) return;
           live.idleTween = gsap.to(robotEl, {
-            y: '+=5',
+            y: '+=4',
             rotate: 3,
             duration: 1.1,
             repeat: -1,

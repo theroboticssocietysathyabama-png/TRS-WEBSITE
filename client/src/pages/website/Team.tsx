@@ -1,60 +1,225 @@
 const css = `
 .tm-page { padding-top: 70px; }
 
-/* ── Hero Section ── */
+/* ── Hero Section (Normal Website Background & Scroll-Driven Header) ── */
+.tm-hero-scroll-container {
+  position: relative;
+  width: 100%;
+}
 .tm-hero {
-  padding: 5rem 0 3.5rem;
-  background: var(--bg1);
-  border-bottom: 1px solid var(--border);
   position: relative;
   overflow: hidden;
+  min-height: calc(100vh - 70px);
+  min-height: calc(100dvh - 70px);
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 0;
+  box-sizing: border-box;
+}
+
+/* ── Photo Showcase (Photo Appears First Alone) ── */
+.tm-hero-showcase {
+  position: relative;
+  width: 100%;
+  max-width: 1020px;
+  min-height: 520px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 212, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+  margin: 0 auto;
+}
+.tm-hero-photo-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+  filter: contrast(1.05) brightness(0.98);
+}
+.tm-hero-photo-glow {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 30px rgba(0, 212, 255, 0.2);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Text Laid on Photo with a Small Background (Appears Second) ── */
+.tm-hero-text-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.8rem;
+  will-change: transform, opacity;
+}
+.tm-hero-text-card {
+  background: rgba(2, 6, 22, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 16px;
+  padding: 2.2rem 2.4rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(0, 212, 255, 0.15);
+  max-width: 860px;
+  margin: 0 auto;
+  text-align: center;
+}
+.tm-heroTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 1rem 0;
+  text-shadow: 0 0 30px rgba(0, 212, 255, 0.45);
+  line-height: 1.15;
+  text-align: center;
 }
 .tm-heroDesc {
-  font-size: 1.05rem;
-  color: rgba(232, 240, 255, 0.72);
-  max-width: 540px;
-  line-height: 1.85;
-  margin-top: 0.85rem;
+  font-family: var(--font-body);
+  font-size: clamp(0.94rem, 1.45vw, 1.08rem);
+  font-weight: 700;
+  color: #e8f0ff;
+  line-height: 1.82;
+  letter-spacing: 0.015em;
+  margin: 0 auto;
+  text-align: center;
+}
+.tm-heroDesc p {
+  margin: 0 0 0.85rem 0;
+}
+.tm-heroDesc p:last-child {
+  margin-bottom: 0;
+}
+
+/* ── Scroll Hint ── */
+.tm-hero-scroll-hint {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #00d4ff;
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.8);
+  pointer-events: none;
+  z-index: 10;
+  animation: tm-bounce 2s infinite ease-in-out;
+}
+@keyframes tm-bounce {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, 6px); }
+}
+
+@media(max-width: 768px) {
+  .tm-hero {
+    padding: 1.5rem 0;
+  }
+  .tm-hero-showcase {
+    min-height: 440px;
+    border-radius: 14px;
+  }
+  .tm-hero-text-card {
+    padding: 1.4rem 1.1rem;
+    border-radius: 12px;
+  }
+  .tm-heroTitle {
+    font-size: 1.7rem;
+    margin-bottom: 0.65rem;
+  }
+  .tm-heroDesc {
+    font-size: 0.85rem;
+    line-height: 1.58;
+  }
+  .tm-heroDesc p {
+    margin-bottom: 0.65rem;
+  }
+}
+@media(max-width: 480px) {
+  .tm-hero-showcase {
+    min-height: 480px;
+  }
+  .tm-hero-text-overlay {
+    padding: 0.8rem;
+  }
+  .tm-hero-text-card {
+    padding: 1.1rem 0.85rem;
+  }
+  .tm-heroTitle {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .tm-heroDesc {
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
 }
 
 /* ── Division / Team Filter Tabs ── */
 .tm-tabs-wrap {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  justify-content: center;
+  gap: 0.85rem;
   flex-wrap: wrap;
-  margin-bottom: 2.2rem;
+  margin: 0 auto 3rem auto;
+  max-width: 1000px;
+  padding: 0 1rem;
 }
 
 .tm-tab-btn {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  padding: 0.6rem 1.3rem;
-  border-radius: 20px;
-  background: rgba(3, 8, 28, 0.75);
-  border: 1px solid rgba(0, 212, 255, 0.22);
-  color: rgba(232, 240, 255, 0.75);
+  padding: 0.7rem 1.4rem;
+  border-radius: 24px;
+  background: rgba(4, 12, 34, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  color: #e8f0ff;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   outline: none;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(0, 212, 255, 0.04);
 }
 
 .tm-tab-btn:hover {
   color: #ffffff;
-  border-color: rgba(0, 212, 255, 0.55);
-  background: rgba(0, 212, 255, 0.12);
-  box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+  border-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.18);
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.35);
+  transform: translateY(-2px);
 }
 
 .tm-tab-btn.active {
   color: #010208;
-  background: var(--accent);
-  border-color: var(--accent);
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.45);
+  background: #00d4ff;
+  border-color: #00d4ff;
+  font-weight: 900;
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.65), 0 0 8px #ffffff;
+  transform: translateY(-1px);
 }
 
 /* ── Members Grid ── */
@@ -388,7 +553,7 @@ const css = `
 }
 `;
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useLayoutEffect } from 'react';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import BadgeTicker from '../../components/BadgeTicker';
@@ -396,6 +561,7 @@ import { fetchTeam } from '../../services/website/websiteService';
 import { getBadges } from '../../services/badgeService';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
+import { gsap, prefersReducedMotion } from '../../lib/gsapSetup';
 import type { TeamMember } from '../../types';
 import type { Badge } from '../../types/badge';
 
@@ -403,9 +569,71 @@ export default function Team() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedDivision, setSelectedDivision] = useState<string>('ALL');
+  const [selectedDivision, setSelectedDivision] = useState<string>('Admin');
   const [tappedCardId, setTappedCardId] = useState<string | null>(null);
+
   const pageRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const hero = heroRef.current;
+    const photo = photoRef.current;
+    const text = textRef.current;
+    const hint = hintRef.current;
+
+    if (!hero || !photo || !text) return;
+
+    if (prefersReducedMotion()) {
+      gsap.set([photo, text], { opacity: 1, y: 0, scale: 1 });
+      if (hint) gsap.set(hint, { opacity: 0 });
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      // First impression: Photo is IMMEDIATELY FULLY VISIBLE from the start (no empty screen)
+      gsap.set(photo, { opacity: 1, scale: 1, y: 0 });
+      // Text starts hidden and will smoothly lay over the photo as user scrolls
+      gsap.set(text, { opacity: 0, y: 35, scale: 0.96 });
+      if (hint) gsap.set(hint, { opacity: 1 });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: hero,
+          start: 'top top',
+          end: '+=70%',
+          pin: true,
+          scrub: 0.5,
+          anticipatePin: 1,
+        },
+      });
+
+      // 0% -> 20%: Hint fades out as scrolling begins
+      if (hint) {
+        tl.to(hint, { opacity: 0, duration: 0.2, ease: 'power1.out' }, 0);
+      }
+
+      // 10% -> 70%: Text card smoothly overlays on top of the photo
+      tl.to(
+        text,
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.6,
+          ease: 'power2.out',
+        },
+        0.1
+      );
+
+      // 70% -> 100%: Settle before continuing to next section
+      tl.to({}, { duration: 0.3 });
+    }, hero);
+
+    return () => ctx.revert();
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -419,75 +647,74 @@ export default function Team() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Divisions filter list
-  const availableDivisions = ['ALL', 'Admin', 'Management', 'Technical', 'Logistics', 'Media and Design'];
+  // Exactly Four Valid Divisions
+  const DIVISIONS = ['Admin', 'Technical', 'Management', 'Design & Media'];
 
-  // Filter members by selected division tab
+  // Filter members strictly by selected division
   const filteredMembers = members.filter(m => {
-    if (selectedDivision === 'ALL') return true;
-
-    const selLower = selectedDivision.toLowerCase();
+    const sel = selectedDivision.toLowerCase();
     const mDiv = (m.division || '').toLowerCase();
     const mDept = (m.dept || '').toLowerCase();
     const mRole = (m.role || '').toLowerCase();
 
-    if (selLower === 'admin') {
+    if (sel === 'admin') {
       return (
         mDiv.includes('admin') ||
         mRole.includes('chair') ||
         mRole.includes('admin') ||
         mRole.includes('executive') ||
-        mRole.includes('mentor')
+        mRole.includes('mentor') ||
+        mRole.includes('founder')
       );
     }
 
-    if (selLower === 'management') {
-      return (
-        mDiv.includes('manage') ||
-        mDept.includes('manage') ||
-        mRole.includes('manager') ||
-        mRole.includes('manage') ||
-        mRole.includes('organizer') ||
-        mRole.includes('lead')
-      );
-    }
-
-    if (selLower === 'technical') {
+    if (sel === 'technical') {
       return (
         mDiv.includes('tech') ||
+        mDiv.includes('hardware') ||
         mDept.includes('tech') ||
         mDept.includes('hardware') ||
         mDept.includes('software') ||
         mDept.includes('robot') ||
         mRole.includes('developer') ||
         mRole.includes('engineer') ||
-        mRole.includes('tech')
+        mRole.includes('tech') ||
+        mRole.includes('hard')
       );
     }
 
-    if (selLower === 'logistics') {
+    if (sel === 'management') {
       return (
+        mDiv.includes('manage') ||
+        mDiv.includes('event') ||
         mDiv.includes('logistic') ||
-        mDept.includes('logistic') ||
-        mRole.includes('logistic') ||
-        mRole.includes('event')
+        mDept.includes('manage') ||
+        mDept.includes('event') ||
+        mRole.includes('manager') ||
+        mRole.includes('manage') ||
+        mRole.includes('organizer') ||
+        mRole.includes('lead') ||
+        mRole.includes('event') ||
+        mRole.includes('operations')
       );
     }
 
-    if (selLower.includes('media') || selLower.includes('design')) {
+    if (sel.includes('design') || sel.includes('media')) {
       return (
-        mDiv.includes('media') ||
         mDiv.includes('design') ||
-        mDept.includes('media') ||
+        mDiv.includes('media') ||
         mDept.includes('design') ||
-        mRole.includes('media') ||
+        mDept.includes('media') ||
         mRole.includes('design') ||
+        mRole.includes('media') ||
         mRole.includes('creative') ||
-        mRole.includes('editor')
+        mRole.includes('editor') ||
+        mRole.includes('ui') ||
+        mRole.includes('ux')
       );
     }
 
-    return mDiv === selLower || mDept === selLower;
+    return mDiv.includes(sel) || mDept.includes(sel) || mRole.includes(sel);
   });
 
   const getMemberBadge = (m: TeamMember) => {
@@ -557,17 +784,50 @@ export default function Team() {
   return (
     <div className={"tm-page"} ref={pageRef}>
       <style>{css}</style>
-      <section className={"tm-hero"}>
-        <HeroCanvas />
-        <div className="cyber-grid" />
-        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <div data-reveal="up">
-            <p className="section-label">Human Resources</p>
-            <h1 className="section-title">The <span className="accent">Team</span></h1>
-            <p className={"tm-heroDesc"}>The engineers, organizers, and creatives driving our robotics competitions forward.</p>
+      <div className="tm-hero-scroll-container" ref={heroRef}>
+        <section className="tm-hero">
+          <HeroCanvas />
+          <div className="cyber-grid" />
+          <div className="container" style={{ position: 'relative', zIndex: 2 }}>
+            {/* Photo showcase (reveals first) */}
+            <div className="tm-hero-showcase" ref={photoRef}>
+              <img
+                src="/assets/backgrounds/team-bg.jpg"
+                alt="The Robotics Society Team"
+                className="tm-hero-photo-bg"
+              />
+              <div className="tm-hero-photo-glow" />
+
+              {/* Text content laid on the photo with a small background (reveals second on scroll) */}
+              <div className="tm-hero-text-overlay" ref={textRef}>
+                <div className="tm-hero-text-card">
+                  <h1 className="tm-heroTitle">The <span className="accent">Team</span></h1>
+                  <div className="tm-heroDesc">
+                    <p>
+                      Our team is a collective of driven minds united by a shared pursuit of technological excellence and meaningful innovation. Each division brings together individuals with distinct strengths, perspectives, and expertise, creating a collaborative environment where ideas can evolve into purposeful outcomes.
+                    </p>
+                    <p>
+                      Through continuous experimentation, knowledge sharing, and hands-on involvement, our members challenge themselves to move beyond conventional approaches and explore emerging possibilities in technology. We believe that exceptional work is shaped not only by technical capability, but also by curiosity, collaboration, discipline, and the willingness to learn.
+                    </p>
+                    <p>
+                      Together, we strive to cultivate a culture where ambitious ideas are encouraged, practical solutions are engineered, and every member has the opportunity to contribute to the larger vision of The Robotics Society, Sathyabama.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+
+          {/* Scroll hint when at top */}
+          <div className="tm-hero-scroll-hint" ref={hintRef}>
+            <span>SCROLL TO EXPLORE</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <polyline points="7 13 12 18 17 13" />
+              <polyline points="7 6 12 11 17 6" />
+            </svg>
+          </div>
+        </section>
+      </div>
 
       {/* ── ACHIEVEMENT BADGE TICKER ── */}
       <BadgeTicker />
@@ -575,16 +835,17 @@ export default function Team() {
       {/* ── MEMBERS GRID ── */}
       <section id="members-section" className={`section section-dark`}>
         <div className="container">
-          {/* Division Filter Buttons / Tabs */}
+          {/* Division Filter Buttons / Tabs (Strictly 5 Divisions) */}
           {!loading && members.length > 0 && (
             <div className="tm-tabs-wrap" data-reveal="fade">
-              {availableDivisions.map(divName => (
+              {DIVISIONS.map(divName => (
                 <button
                   key={divName}
+                  type="button"
                   className={`tm-tab-btn ${selectedDivision === divName ? 'active' : ''}`}
                   onClick={() => setSelectedDivision(divName)}
                 >
-                  {divName}
+                  {divName.toUpperCase()}
                 </button>
               ))}
             </div>

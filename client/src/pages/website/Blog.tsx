@@ -1,7 +1,45 @@
 const css = `
 .bl-page { padding-top: 70px; min-height: 100vh; }
-.bl-hero { padding: 4.5rem 0 3.5rem; background: var(--bg1); border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
-.bl-heroDesc { font-size: 1.05rem; color: rgba(232,240,255,0.72); max-width: 580px; line-height: 1.85; margin-top: 0.85rem; }
+
+/* ── Hero Section ── */
+.bl-hero {
+  padding: 5.5rem 0 4rem;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.bl-heroContent {
+  max-width: 920px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bl-heroTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 1.5rem 0;
+  text-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+  line-height: 1.15;
+  text-align: center;
+}
+.bl-heroDesc {
+  font-family: var(--font-body);
+  font-size: clamp(1.05rem, 1.8vw, 1.22rem);
+  font-weight: 700;
+  color: #e8f0ff;
+  line-height: 1.95;
+  letter-spacing: 0.015em;
+  margin: 0 auto;
+  text-align: center;
+  max-width: 920px;
+}
 
 .bl-grid {
   display: grid;
@@ -234,10 +272,11 @@ export default function Blog() {
         <HeroCanvas />
         <div className="cyber-grid" />
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <div data-reveal="up">
-            <p className="section-label">Transmission Log</p>
-            <h1 className="section-title">Club <span className="accent">Blog</span></h1>
-            <p className={"bl-heroDesc"}>Build logs, competition reports, tutorials, and dispatches from the lab floor.</p>
+          <div data-reveal="up" className="bl-heroContent">
+            <h1 className="bl-heroTitle">Our <span className="accent">Insights</span></h1>
+            <p className={"bl-heroDesc"}>
+              Explore the intellectual landscape of The Robotics Society, Sathyabama, where technical perspectives, emerging technologies, and innovative ideas converge. Our articles delve into robotics, artificial intelligence, engineering, and the evolving technologies shaping the future, offering insights that encourage curiosity, critical thinking, and continuous exploration.
+            </p>
           </div>
         </div>
       </section>

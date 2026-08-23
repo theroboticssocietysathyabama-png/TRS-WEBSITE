@@ -1,144 +1,282 @@
 const css = `
 .ev-page { padding-top: 70px; }
-.ev-hero { padding: 5rem 0 3.5rem; background: var(--bg1); border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
-.ev-heroDesc { font-size: 1.05rem; color: rgba(232,240,255,0.72); max-width: 540px; line-height: 1.85; margin-top: 0.85rem; }
 
+/* ── Hero Section ── */
+.ev-hero {
+  padding: 5.5rem 0 4rem;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.ev-heroContent {
+  max-width: 920px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ev-heroTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin: 0 0 1.5rem 0;
+  text-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+  line-height: 1.15;
+  text-align: center;
+}
+.ev-heroDesc {
+  font-family: var(--font-body);
+  font-size: clamp(1.05rem, 1.8vw, 1.22rem);
+  font-weight: 700;
+  color: #e8f0ff;
+  line-height: 1.95;
+  letter-spacing: 0.015em;
+  margin: 0 auto;
+  text-align: center;
+  max-width: 920px;
+}
+
+/* ── Filter Tabs ── */
 .ev-tabs {
   display: flex;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
   margin-bottom: 3rem;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+  padding-bottom: 1.4rem;
   flex-wrap: wrap;
 }
 .ev-tab {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-dim);
+  background: rgba(4, 12, 34, 0.7);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  color: #e8f0ff;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  padding: 8px 22px;
-  border-radius: 30px;
+  padding: 9px 24px;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ev-tab:hover {
-  color: var(--white);
-  border-color: rgba(0, 212, 255, 0.18);
-  background: rgba(0, 212, 255, 0.02);
+  color: #ffffff;
+  border-color: #00d4ff;
+  background: rgba(0, 212, 255, 0.12);
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px rgba(0, 212, 255, 0.25);
 }
 .ev-tab.active {
-  color: var(--cyan);
-  border-color: var(--cyan);
-  background: rgba(0, 212, 255, 0.06);
-  box-shadow: 0 0 15px rgba(0, 212, 255, 0.12);
+  color: #010208;
+  border-color: #00d4ff;
+  background: #00d4ff;
+  font-weight: 900;
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
 }
 
+/* ── Event Grid ── */
 .ev-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.8rem;
 }
-.ev-card { padding: 1.75rem; display: flex; flex-direction: column; }
+
+/* ── Clean Typography-Focused Event Card (No Images) ── */
+.ev-card {
+  background: rgba(4, 12, 34, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 16px;
+  padding: 1.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  min-height: 310px;
+}
+.ev-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.6), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.ev-card:hover {
+  transform: translateY(-6px) scale(1.015);
+  border-color: rgba(0, 212, 255, 0.5);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(0, 212, 255, 0.2);
+}
+.ev-card:hover::before {
+  opacity: 1;
+}
+
+.ev-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
 .ev-type {
   font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #ffffff;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.45), 0 0 1px rgba(255, 255, 255, 0.9);
-  margin-bottom: 0.45rem;
+  color: #00d4ff;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.4);
 }
 .ev-title {
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: clamp(1.2rem, 1.8vw, 1.42rem);
   font-weight: 800;
   color: #ffffff;
-  text-shadow: 0 0 12px rgba(0, 212, 255, 0.4), 0 0 2px rgba(255, 255, 255, 0.85);
-  line-height: 1.3;
-  margin-bottom: 0.65rem;
+  text-shadow: 0 0 16px rgba(0, 212, 255, 0.3);
+  line-height: 1.35;
+  margin: 0 0 0.75rem 0;
 }
 .ev-desc {
-  font-size: 0.98rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
   font-weight: 500;
-  color: #ffffff;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.25), 0 0 1px rgba(255, 255, 255, 0.7);
-  line-height: 1.75;
-  margin-bottom: 1.1rem;
+  color: rgba(232, 240, 255, 0.85);
+  line-height: 1.7;
+  margin-bottom: 1.4rem;
   flex: 1;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.ev-meta {
+
+/* ── Date & Venue Meta ── */
+.ev-meta-box {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  border-top: 1px solid rgba(0,212,255,0.1);
-  padding-top: 1rem;
+  gap: 0.5rem;
+  border-top: 1px solid rgba(0, 212, 255, 0.14);
+  padding-top: 1.1rem;
+  margin-top: auto;
+  margin-bottom: 1.3rem;
 }
-.ev-metaRow {
+.ev-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.ev-meta-item {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: #ffffff;
-  text-shadow: 0 0 6px rgba(0, 212, 255, 0.3), 0 0 1px rgba(255, 255, 255, 0.7);
-  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #e8f0ff;
+  letter-spacing: 0.04em;
 }
-.ev-metaIcon {
-  color: var(--cyan);
-  filter: drop-shadow(0 0 5px rgba(0, 212, 255, 0.65));
+.ev-meta-icon {
+  color: #00d4ff;
   font-size: 0.82rem;
+  filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.6));
   flex-shrink: 0;
 }
-
-.ev-regBtn {
-  display: inline-flex; align-self: flex-start;
-  margin-top: 1.2rem;
-  font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em;
-  color: var(--cyan); border: 1px solid rgba(0,212,255,0.28);
-  padding: 7px 16px; border-radius: 6px; transition: all 0.2s ease;
-  text-decoration: none;
+.ev-meta-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ev-regBtn:hover { background: rgba(0,212,255,0.08); border-color: var(--cyan); }
 
-.ev-galleryBtn {
+/* ── CTA Buttons ── */
+.ev-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.ev-cta-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  align-self: flex-start;
-  margin-top: 1.2rem;
+  width: 100%;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #ffffff;
-  background: rgba(0, 212, 255, 0.1);
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  padding: 8px 18px;
+  color: #010208;
+  background: #00d4ff;
+  border: 1px solid #00d4ff;
+  padding: 10px 18px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
-  box-shadow: 0 4px 15px rgba(0, 212, 255, 0.12);
+  box-shadow: 0 0 16px rgba(0, 212, 255, 0.35);
 }
-
-.ev-galleryBtn:hover {
-  transform: translateY(-2px) scale(1.03);
-  background: rgba(0, 212, 255, 0.25);
+.ev-cta-btn:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #010208;
+  transform: translateY(-2px);
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.6);
+}
+.ev-cta-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #00d4ff;
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  text-decoration: none;
+}
+.ev-cta-outline:hover {
+  background: rgba(0, 212, 255, 0.2);
   border-color: #00d4ff;
   color: #ffffff;
+  transform: translateY(-2px);
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+}
+.ev-closedText {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ff5050;
+  background: rgba(255, 80, 80, 0.08);
+  border: 1px solid rgba(255, 80, 80, 0.25);
+  padding: 9px 16px;
+  border-radius: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .ev-toastMsg {
@@ -150,6 +288,7 @@ const css = `
   border: 1px solid rgba(255, 210, 0, 0.25);
   padding: 6px 12px;
   border-radius: 6px;
+  text-align: center;
 }
 
 .ev-empty {
@@ -184,7 +323,12 @@ const css = `
   line-height: 1.6;
 }
 
-@media (max-width: 600px) { .ev-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .ev-grid { grid-template-columns: 1fr; gap: 1.3rem; }
+  .ev-card { padding: 1.5rem; }
+  .ev-meta-grid { grid-template-columns: 1fr; gap: 0.45rem; }
+  .ev-hero { padding: 4rem 0 2.5rem; }
+}
 `;
 
 import { useEffect, useState, useRef } from 'react';
@@ -242,10 +386,11 @@ export default function Events() {
         <HeroCanvas />
         <div className="cyber-grid" />
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <div data-reveal="up">
-            <p className="section-label">Calendar</p>
-            <h1 className="section-title">Club <span className="accent">Events</span></h1>
-            <p className={"ev-heroDesc"}>Workshops, competitions, hackathons, and meetups — everything happening at TRS.</p>
+          <div data-reveal="up" className="ev-heroContent">
+            <h1 className="ev-heroTitle">Our <span className="accent">Events</span></h1>
+            <p className={"ev-heroDesc"}>
+              Our events provide a dynamic platform for technological exploration, collaboration, and innovation. Through workshops, hackathons, competitions, and technical sessions, we transform theoretical knowledge into practical expertise. Each experience is designed to challenge perspectives, cultivate problem-solving abilities, and inspire the next generation of engineers.
+            </p>
           </div>
         </div>
       </section>
@@ -289,46 +434,79 @@ export default function Events() {
                 const isCompleted = status === 'completed';
 
                 return (
-                  <div key={e._id} className={`card ${"ev-card"}`} data-reveal-item data-reveal="up" data-hover-tilt>
-                    <div className={`status-badge status-${status}`} style={{ marginBottom: '1rem' }}>
-                      <span className="pulse-dot" style={{ width: 4, height: 4 }} />
-                      {status.toUpperCase()}
-                    </div>
-                    <div className={"ev-type"}>{e.type ?? e.category}</div>
-                    <h3 className={"ev-title"}>{e.title}</h3>
-                    <p className={"ev-desc"}>{e.desc ?? e.description}</p>
-                    <div className={"ev-meta"}>
-                      {e.date && <div className={"ev-metaRow"}><span className={"ev-metaIcon"}>◉</span>{e.date}</div>}
-                      {e.time && <div className={"ev-metaRow"}><span className={"ev-metaIcon"}>◈</span>{e.time}</div>}
-                      {e.venue && <div className={"ev-metaRow"}><span className={"ev-metaIcon"}>▣</span>{e.venue}</div>}
-                      {e.seats && <div className={"ev-metaRow"}><span className={"ev-metaIcon"}>◌</span>{e.seats}</div>}
+                  <div key={e._id} className="ev-card" data-reveal-item data-reveal="up" data-hover-tilt>
+                    <div>
+                      <div className="ev-card-top">
+                        <div className={`status-badge status-${status}`}>
+                          <span className="pulse-dot" style={{ width: 4, height: 4 }} />
+                          {status.toUpperCase()}
+                        </div>
+                        {(e.type || e.category) && (
+                          <div className="ev-type">{e.type || e.category}</div>
+                        )}
+                      </div>
+
+                      <h3 className="ev-title">{e.title}</h3>
+                      <p className="ev-desc">{e.desc || e.description}</p>
                     </div>
 
-                    {e.regLink && status === 'upcoming' && (
-                      e.regClosed ? (
-                        <span className="ev-closedText" style={{ marginTop: '1.2rem', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: '#ff5050', letterSpacing: '0.12em', textTransform: 'uppercase', display: 'inline-block' }}>Registration Closed</span>
-                      ) : (
-                        <a href={e.regLink} target="_blank" rel="noopener noreferrer" className={"ev-regBtn"}>Register →</a>
-                      )
-                    )}
-
-                    {/* View Gallery button on completed events */}
-                    {isCompleted && (
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <button
-                          className="ev-galleryBtn"
-                          onClick={() => handleViewGallery(e._id)}
-                        >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                          View Gallery
-                        </button>
-                        {emptyGalleryToast === e._id && (
-                          <div className="ev-toastMsg">
-                            Gallery will be available soon.
+                    <div>
+                      <div className="ev-meta-box">
+                        <div className="ev-meta-grid">
+                          <div className="ev-meta-item">
+                            <span className="ev-meta-icon">◉</span>
+                            <span className="ev-meta-val" title={e.date || 'TBA'}>
+                              {e.date || 'TBA'}
+                            </span>
+                          </div>
+                          <div className="ev-meta-item">
+                            <span className="ev-meta-icon">▣</span>
+                            <span className="ev-meta-val" title={e.venue || e.location || 'Sathyabama Campus'}>
+                              {e.venue || e.location || 'Sathyabama Campus'}
+                            </span>
+                          </div>
+                        </div>
+                        {e.time && (
+                          <div className="ev-meta-item" style={{ marginTop: '0.35rem' }}>
+                            <span className="ev-meta-icon">◈</span>
+                            <span className="ev-meta-val" title={e.time}>{e.time}</span>
                           </div>
                         )}
                       </div>
-                    )}
+
+                      <div className="ev-card-footer">
+                        {isCompleted ? (
+                          <div style={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
+                            <button
+                              className="ev-cta-outline"
+                              onClick={() => handleViewGallery(e._id)}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                              View Event →
+                            </button>
+                            {emptyGalleryToast === e._id && (
+                              <div className="ev-toastMsg">
+                                Gallery will be available soon.
+                              </div>
+                            )}
+                          </div>
+                        ) : e.regClosed ? (
+                          <span className="ev-closedText">Registration Closed</span>
+                        ) : e.regLink ? (
+                          <a href={e.regLink} target="_blank" rel="noopener noreferrer" className="ev-cta-btn">
+                            View Event →
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            className="ev-cta-outline"
+                            onClick={() => handleViewGallery(e._id)}
+                          >
+                            View Event →
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 );
               })}

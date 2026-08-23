@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type Division = 'Admin' | 'Technical' | 'Management' | 'Design' | 'Logistics' | 'Media';
+export type Division = 'Admin' | 'Technical' | 'Management' | 'Design & Media' | 'Events' | string;
 export type Department = 'AIML' | 'AIR' | 'AIDS' | 'CS' | 'BCT' | string;
 export type YearOfStudy = '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | string;
 
@@ -26,7 +26,7 @@ const MemberSchema = new Schema<IMember>(
     year:     { type: String, default: '' },
     division: {
       type: String,
-      enum: ['Admin', 'Technical','Management','Design','Logistics','Media'],
+      enum: ['Admin', 'Technical', 'Management', 'Design & Media', 'Events', 'Design and Media', 'Design', 'Media', 'Logistics', 'Hardware'],
       required: true,
     },
     skills:   { type: [String], default: [] },
