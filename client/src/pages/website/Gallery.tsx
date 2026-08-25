@@ -630,6 +630,31 @@ const css = `
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 212, 255, 0.3);
   animation: ga-fade-in 0.25s ease;
 }
+
+@media (max-width: 768px) {
+  .ga-hero { padding: 3.5rem 0 2.5rem; }
+  .ga-events-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; }
+}
+
+@media (max-width: 640px) {
+  .ga-month-tabs { gap: 0.45rem; margin-bottom: 1.75rem; }
+  .ga-month-btn { padding: 6px 14px; font-size: 0.72rem; }
+  .ga-search-wrap { width: 100%; }
+  .ga-search-input { width: 100%; flex: 1; min-width: 140px; }
+  .ga-lightbox-overlay { padding: 1rem 0.5rem; }
+  .ga-lightbox-img { max-width: 96vw; max-height: 68vh; }
+  .ga-nav-btn { width: 38px; height: 38px; }
+  .ga-nav-prev { left: 0.25rem; }
+  .ga-nav-next { right: 0.25rem; }
+  .ga-action-btn { width: 34px; height: 34px; font-size: 0.82rem; }
+}
+
+@media (max-width: 480px) {
+  .ga-event-card { border-radius: 14px; }
+  .ga-event-card-body { padding: 1.25rem 1rem; }
+  .ga-event-title { font-size: 1.15rem; }
+  .ga-toast { bottom: 1rem; right: 1rem; left: 1rem; text-align: center; }
+}
 `;
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';

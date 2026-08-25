@@ -286,8 +286,25 @@ const css = `
 .jn-stepNum { font-family: var(--font-display); font-size: 0.95rem; font-weight: 900; color: rgba(0,212,255,0.35); flex-shrink: 0; min-width: 26px; }
 .jn-stepText { font-size: 0.95rem; color: rgba(232,240,255,0.82); }
 
-@media (max-width: 900px) { .jn-layout { grid-template-columns: 1fr; gap: 2.5rem; } }
-@media (max-width: 540px) { .jn-row { grid-template-columns: 1fr; } .jn-perks { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .jn-layout { grid-template-columns: 1fr; gap: 2.5rem; }
+  .jn-hero { padding: 3.5rem 0 2.5rem; }
+}
+@media (max-width: 640px) {
+  .jn-row { grid-template-columns: 1fr; gap: 1rem; }
+  .jn-perks { grid-template-columns: 1fr; }
+  .jn-card { padding: 1.5rem 1.15rem; border-radius: 14px; }
+}
+@media (max-width: 480px) {
+  .jn-card { padding: 1.25rem 0.95rem; }
+  .jn-input { padding: 10px 12px; font-size: 0.92rem; min-height: 44px; }
+  .jn-textarea { min-height: 100px; }
+  .jn-plan { padding: 1.4rem 1.15rem; }
+  .jn-planPrice { font-size: 2.2rem; }
+  .jn-stepsCard { padding: 1.25rem 1rem; }
+  .jn-uploadBox { padding: 1.25rem 0.85rem; }
+  .jn-heroSupport { font-size: 0.92rem; }
+}
 `;
 
 import { useState, useEffect, useRef } from 'react';
@@ -422,8 +439,11 @@ export default function Join() {
     }
 
     if (!form.year) newErrors.year = 'Please select your Year of Study.';
-    if (!form.branch.trim()) newErrors.branch = 'Branch / Department is required.';
-    if (!form.team) newErrors.team = 'Please select your preferred team.';
+    if (!form.team) {
+      newErrors.team = 'Please select your preferred team.';
+    } else if (form.team.toLowerCase() === 'admin') {
+      newErrors.team = 'The Admin team is not open for public recruitment. Please select Technical, Management, Design & Media, or Logistics.';
+    }
     if (!form.skills.trim()) newErrors.skills = 'Skills & capabilities are required.';
     if (!form.interestReason.trim()) {
       newErrors.interestReason = 'Please explain your interest in the selected team.';
@@ -633,6 +653,7 @@ export default function Join() {
                         <option value="Technical">Technical</option>
                         <option value="Management">Management</option>
                         <option value="Design & Media">Design & Media</option>
+                        <option value="Logistics">Logistics</option>
                       </select>
                       {errors.team && <span className="jn-error">{errors.team}</span>}
                     </div>
@@ -649,16 +670,20 @@ export default function Join() {
                     {errors.skills && <span className="jn-error">{errors.skills}</span>}
                   </div>
 
-                  {/* Mandatory Team Interest Question */}
+                  {/* Mandatory Team Interest Question — Dynamically refers to selected team */}
                   <div className={"jn-field"}>
                     <label className={"jn-label"}>
-                      Explain your interest in the team you selected <span className="jn-req">*</span>
+                      Explain your interest in the {form.team ? `${form.team} Team` : 'selected team'} <span className="jn-req">*</span>
                     </label>
                     <textarea
                       className={`jn-input jn-textarea ${errors.interestReason ? 'error' : ''}`}
                       value={form.interestReason}
                       onChange={e => set('interestReason', e.target.value)}
-                      placeholder="Tell us why you are interested in this team, what skills or experience you bring, and what you hope to contribute."
+                      placeholder={
+                        form.team
+                          ? `Tell us why you are interested in the ${form.team} Team, what skills or experience you bring, and what you hope to contribute.`
+                          : 'Tell us why you are interested in this team, what skills or experience you bring, and what you hope to contribute.'
+                      }
                       rows={4}
                     />
                     {errors.interestReason && <span className="jn-error">{errors.interestReason}</span>}

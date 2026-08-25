@@ -26,14 +26,6 @@ html {
   scroll-behavior: smooth;
   overflow-x: hidden;
   font-size: 16px;
-  /* Route changes unmount the entire old page and mount the entire new
-     one in its place. Without this, Chrome/Firefox's automatic CSS
-     scroll anchoring can react to that swap by quietly shifting the
-     scroll position afterwards to keep some element visually anchored —
-     which fights the top-of-page reset in App.tsx and was part of why
-     navigating to a new page could land scrolled down instead of at the
-     top. Not needed anywhere on this site (no scroll-jump-prone dynamic
-     content within a single page), so it's safe to disable globally. */
   overflow-anchor: none;
 }
 body {
@@ -45,7 +37,7 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
-img, video { display: block; max-width: 100%; }
+img, video { display: block; max-width: 100%; height: auto; }
 button { cursor: pointer; font-family: inherit; }
 a { color: inherit; text-decoration: none; }
 
@@ -62,15 +54,17 @@ a { color: inherit; text-decoration: none; }
 .container {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 1rem;
+  width: 100%;
 }
-@media (min-width: 680px) { .container { padding: 0 2.5rem; } }
+@media (min-width: 480px) { .container { padding: 0 1.5rem; } }
+@media (min-width: 768px) { .container { padding: 0 2.5rem; } }
 
 /* ── Typography helpers ─────────────────────────────────────────────── */
 .section-label {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.35em;
+  font-size: clamp(0.68rem, 1.8vw, 0.75rem);
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--cyan);
   display: flex;
@@ -90,11 +84,13 @@ a { color: inherit; text-decoration: none; }
 
 .section-title {
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4.5vw, 4rem);
+  font-size: clamp(1.85rem, 4.5vw, 3.8rem);
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  line-height: 1.05;
+  line-height: 1.1;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
 .accent { color: var(--cyan); text-shadow: 0 0 20px rgba(0,212,255,0.5); }
 
@@ -102,6 +98,7 @@ a { color: inherit; text-decoration: none; }
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   font-family: var(--font-display);
   font-size: 0.8rem;
@@ -109,6 +106,7 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: 0.18em;
   text-transform: uppercase;
   padding: 12px 28px;
+  min-height: 44px;
   background: transparent;
   border: 1px solid var(--cyan);
   color: var(--cyan);
@@ -117,6 +115,7 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
   transition: color 0.3s;
   clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  touch-action: manipulation;
 }
 .btn::before {
   content: '';
@@ -163,13 +162,20 @@ a { color: inherit; text-decoration: none; }
   .grid-3 { grid-template-columns: repeat(2,1fr); }
 }
 @media (max-width: 600px) {
-  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; gap: 1.2rem; }
 }
 
 /* ── Section spacing ────────────────────────────────────────────────── */
-.section { padding: 6rem 0; position: relative; }
+.section { padding: 5.5rem 0; position: relative; }
 .section-dark  { background: var(--bg1); }
 .section-darker{ background: var(--bg2); }
+
+@media (max-width: 768px) {
+  .section { padding: 3.5rem 0; }
+}
+@media (max-width: 480px) {
+  .section { padding: 2.8rem 0; }
+}
 
 /* ── Page fade-in ───────────────────────────────────────────────────── */
 @keyframes fadeUp {

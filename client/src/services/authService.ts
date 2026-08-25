@@ -29,23 +29,11 @@ export interface RegisterResponse {
 }
 
 /**
- * Login via the new v1 controller endpoint.
- * Falls back to the legacy /api/auth/login if v1 fails.
+ * Login via /api/auth/login
  */
 export async function loginUser(payload: LoginPayload): Promise<LoginResponse> {
   const { data } = await axiosInstance.post<LoginResponse>(
     '/auth/login',
-    payload
-  );
-  return data;
-}
-
-/**
- * Register a new user (admin-protected — requires JWT in header).
- */
-export async function registerUser(payload: RegisterPayload): Promise<RegisterResponse> {
-  const { data } = await axiosInstance.post<RegisterResponse>(
-    '/v1/auth/register',
     payload
   );
   return data;

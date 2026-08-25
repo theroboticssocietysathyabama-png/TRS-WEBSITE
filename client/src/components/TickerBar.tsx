@@ -2,48 +2,7 @@ import { useEffect, useState } from 'react';
 import { getActiveTickers } from '../services/tickerService';
 import type { TickerItem } from '../types/ticker';
 
-const DEFAULT_FALLBACK_TICKERS: TickerItem[] = [
-  {
-    _id: 'default-1',
-    type: 'event',
-    title: 'ROBO-STORM 2026',
-    desc: 'Annual Autonomous Robotics Championship — Registrations open now!',
-    priority: 1,
-    enabled: true,
-    createdAt: '',
-    updatedAt: '',
-  },
-  {
-    _id: 'default-2',
-    type: 'achievement',
-    title: 'NATIONAL CHAMPIONS',
-    desc: 'TRS Team secures 1st position at TechFest 2026',
-    priority: 2,
-    enabled: true,
-    createdAt: '',
-    updatedAt: '',
-  },
-  {
-    _id: 'default-3',
-    type: 'recruitment',
-    title: 'JOIN TRS 2026',
-    desc: 'Recruitment forms open for Technical & Management teams',
-    priority: 3,
-    enabled: true,
-    createdAt: '',
-    updatedAt: '',
-  },
-  {
-    _id: 'default-4',
-    type: 'performer',
-    title: 'TOP PERFORMER',
-    desc: 'Karthik V. awarded Innovation Builder of the Month',
-    priority: 4,
-    enabled: true,
-    createdAt: '',
-    updatedAt: '',
-  },
-];
+
 
 const css = `
 .ongoing-ticker-wrap {
@@ -153,22 +112,46 @@ const css = `
   align-items: center;
   gap: 5px;
 }
+
+@media (max-width: 640px) {
+  .ongoing-label {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    padding: 8px 12px;
+  }
+  .o-tag {
+    font-size: 12px;
+    padding: 8px 16px;
+    gap: 6px;
+  }
+  .o-type {
+    font-size: 11px;
+  }
+}
 `;
 
 export default function TickerBar() {
-  const [tickers, setTickers] = useState<TickerItem[]>(DEFAULT_FALLBACK_TICKERS);
+  const [tickers, setTickers] = useState<TickerItem[]>([]);
 
   useEffect(() => {
     getActiveTickers()
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setTickers(data);
+        } else {
+          setTickers([]);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setTickers([]);
+      });
   }, []);
 
-  const displayItems = [...tickers, ...tickers];
+  if (tickers.length === 0) {
+    return null;
+  }
+
+  const displayItems = [...tickers, ...tickers, ...tickers, ...tickers];
 
   const renderIcon = (type: string) => {
     switch (type) {

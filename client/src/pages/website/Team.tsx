@@ -179,11 +179,18 @@ const css = `
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.85rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  margin: 0 auto 3rem auto;
+  margin: 0 auto 2.5rem auto;
   max-width: 1000px;
-  padding: 0 1rem;
+  padding: 0 0.75rem;
+}
+@media (max-width: 480px) {
+  .tm-tabs-wrap {
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    padding: 0 0.25rem;
+  }
 }
 
 .tm-tab-btn {
@@ -203,6 +210,14 @@ const css = `
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(0, 212, 255, 0.04);
+  touch-action: manipulation;
+}
+@media (max-width: 480px) {
+  .tm-tab-btn {
+    font-size: 0.72rem;
+    padding: 0.55rem 1.1rem;
+    letter-spacing: 0.1em;
+  }
 }
 
 .tm-tab-btn:hover {
@@ -548,7 +563,21 @@ const css = `
 @media (max-width: 640px) {
   .tm-grid {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 1.2rem;
+    gap: 1.25rem;
+  }
+}
+@media (max-width: 480px) {
+  .tm-card {
+    border-radius: 16px;
+  }
+  .tm-member-name {
+    font-size: 1.25rem;
+  }
+  .tm-default-strip {
+    padding: 2rem 1.15rem 1rem;
+  }
+  .tm-hover-overlay {
+    padding: 1.4rem 1.15rem;
   }
 }
 `;
@@ -559,15 +588,20 @@ import Loader from '../../components/Loader';
 import BadgeTicker from '../../components/BadgeTicker';
 import { fetchTeam } from '../../services/website/websiteService';
 import { getBadges } from '../../services/badgeService';
+import { fetchTeamBackground } from '../../services/admin/teamBackgroundService';
+import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
+import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import { gsap, prefersReducedMotion } from '../../lib/gsapSetup';
-import type { TeamMember } from '../../types';
+import type { TeamMember, TeamBackgroundConfig } from '../../types';
 import type { Badge } from '../../types/badge';
 
 export default function Team() {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [badges, setBadges] = useState<Badge[]>([]);
+  const [bgConfig, setBgConfig] = useState<TeamBackgroundConfig>({ ...DEFAULT_TEAM_BACKGROUND });
+  const [bgImageError, setBgImageError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedDivision, setSelectedDivision] = useState<string>('Admin');
   const [tappedCardId, setTappedCardId] = useState<string | null>(null);
@@ -639,82 +673,23 @@ export default function Team() {
     Promise.all([
       fetchTeam().then(d => d as TeamMember[]).catch(() => []),
       getBadges().catch(() => []),
+      fetchTeamBackground().catch(() => ({ ...DEFAULT_TEAM_BACKGROUND })),
     ])
-      .then(([teamData, badgeData]) => {
+      .then(([teamData, badgeData, bgData]) => {
         setMembers(teamData);
         setBadges(badgeData);
+        if (bgData) setBgConfig(bgData);
       })
       .finally(() => setLoading(false));
   }, []);
 
-  // Exactly Four Valid Divisions
-  const DIVISIONS = ['Admin', 'Technical', 'Management', 'Design & Media'];
+  // Official Five TRS Teams
+  const DIVISIONS = OFFICIAL_TEAMS;
 
-  // Filter members strictly by selected division
+  // Filter members strictly by selected division (source of truth is m.team or m.division)
   const filteredMembers = members.filter(m => {
-    const sel = selectedDivision.toLowerCase();
-    const mDiv = (m.division || '').toLowerCase();
-    const mDept = (m.dept || '').toLowerCase();
-    const mRole = (m.role || '').toLowerCase();
-
-    if (sel === 'admin') {
-      return (
-        mDiv.includes('admin') ||
-        mRole.includes('chair') ||
-        mRole.includes('admin') ||
-        mRole.includes('executive') ||
-        mRole.includes('mentor') ||
-        mRole.includes('founder')
-      );
-    }
-
-    if (sel === 'technical') {
-      return (
-        mDiv.includes('tech') ||
-        mDiv.includes('hardware') ||
-        mDept.includes('tech') ||
-        mDept.includes('hardware') ||
-        mDept.includes('software') ||
-        mDept.includes('robot') ||
-        mRole.includes('developer') ||
-        mRole.includes('engineer') ||
-        mRole.includes('tech') ||
-        mRole.includes('hard')
-      );
-    }
-
-    if (sel === 'management') {
-      return (
-        mDiv.includes('manage') ||
-        mDiv.includes('event') ||
-        mDiv.includes('logistic') ||
-        mDept.includes('manage') ||
-        mDept.includes('event') ||
-        mRole.includes('manager') ||
-        mRole.includes('manage') ||
-        mRole.includes('organizer') ||
-        mRole.includes('lead') ||
-        mRole.includes('event') ||
-        mRole.includes('operations')
-      );
-    }
-
-    if (sel.includes('design') || sel.includes('media')) {
-      return (
-        mDiv.includes('design') ||
-        mDiv.includes('media') ||
-        mDept.includes('design') ||
-        mDept.includes('media') ||
-        mRole.includes('design') ||
-        mRole.includes('media') ||
-        mRole.includes('creative') ||
-        mRole.includes('editor') ||
-        mRole.includes('ui') ||
-        mRole.includes('ux')
-      );
-    }
-
-    return mDiv.includes(sel) || mDept.includes(sel) || mRole.includes(sel);
+    const memberTeam = normalizeTeam(m.division || m.team);
+    return memberTeam.toLowerCase() === selectedDivision.toLowerCase();
   });
 
   const getMemberBadge = (m: TeamMember) => {
@@ -791,11 +766,29 @@ export default function Team() {
           <div className="container" style={{ position: 'relative', zIndex: 2 }}>
             {/* Photo showcase (reveals first) */}
             <div className="tm-hero-showcase" ref={photoRef}>
-              <img
-                src="/assets/backgrounds/team-bg.jpg"
-                alt="The Robotics Society Team"
-                className="tm-hero-photo-bg"
-              />
+              {bgConfig.enabled && !bgImageError ? (
+                <>
+                  <img
+                    src={bgConfig.imageUrl || '/assets/backgrounds/team-bg.jpg'}
+                    alt="The Robotics Society Team"
+                    className="tm-hero-photo-bg"
+                    style={{
+                      objectFit: bgConfig.size === 'auto' ? 'none' : (bgConfig.size as any),
+                      objectPosition: bgConfig.position || `${bgConfig.positionHorizontal || 'center'} ${bgConfig.positionVertical || '25%'}`,
+                    }}
+                    onError={() => setBgImageError(true)}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      backgroundColor: `rgba(1, 2, 8, ${bgConfig.overlayOpacity ?? 0.15})`,
+                      pointerEvents: 'none',
+                      zIndex: 1,
+                    }}
+                  />
+                </>
+              ) : null}
               <div className="tm-hero-photo-glow" />
 
               {/* Text content laid on the photo with a small background (reveals second on scroll) */}
@@ -863,7 +856,7 @@ export default function Team() {
               const isTapped = tappedCardId === m._id;
               const roleColorClass = getRoleColorClass(m.role);
               const cardGlowClass = badgeInfo?.type === 'event-architect' ? 'purple-glow' : badgeInfo?.type === 'top-performer' ? 'gold-glow' : '';
-              const displayTeamName = m.division || 'The Robotics Society';
+              const displayTeamName = normalizeTeam(m.division || m.team);
               const skillsList = parseSkillsList(m.skills);
 
               return (

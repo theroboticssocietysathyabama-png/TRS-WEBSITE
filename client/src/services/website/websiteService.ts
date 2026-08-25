@@ -53,6 +53,8 @@ export const appendSiteData = (key: string, item: unknown) =>
   axiosInstance.post('/site-data/' + encodeURIComponent(key) + '/append', { item }).then(r => r.data);
 export const putSiteData = (key: string, value: unknown) =>
   axiosInstance.put('/site-data/' + encodeURIComponent(key), { value }, { headers: authHeaders() }).then(r => r.data);
+export const deleteSiteData = (key: string) =>
+  axiosInstance.delete('/site-data/' + encodeURIComponent(key), { headers: authHeaders() }).then(r => r.data);
 
 // ── Join Requests & Recruitment Status ──────────────────
 export const fetchRecruitmentStatus = async (): Promise<{ isOpen: boolean; fee: number }> => {

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import Member from '../models/Member';
+import { OFFICIAL_TEAMS, normalizeTeam, isValidTeam } from '../constants/teams';
 
 /* ── GET /api/members ─────────────────────────────────
    Public — returns all active members                 */
@@ -9,7 +10,18 @@ export async function getMembers(_req: Request, res: Response): Promise<void> {
       .select('-__v')
       .sort({ createdAt: -1 })
       .lean();
-    res.json(members);
+    
+    // Ensure all returned members have both division and team populated
+    const normalizedMembers = members.map(m => {
+      const canonical = normalizeTeam(m.division || m.team);
+      return {
+        ...m,
+        division: canonical,
+        team: canonical,
+      };
+    });
+
+    res.json(normalizedMembers);
   } catch (err) {
     console.error('getMembers error:', err);
     console.error('getMembers error stack:', (err as Error).stack);
@@ -23,7 +35,13 @@ export async function getMemberById(req: Request, res: Response): Promise<void> 
   try {
     const member = await Member.findById(req.params.id).select('-__v').lean();
     if (!member) { res.status(404).json({ message: 'Member not found' }); return; }
-    res.json(member);
+    
+    const canonical = normalizeTeam(member.division || member.team);
+    res.json({
+      ...member,
+      division: canonical,
+      team: canonical,
+    });
   } catch (err) {
     console.error('getMemberById error:', err);
     res.status(500).json({ message: 'Server error' });
@@ -34,28 +52,30 @@ export async function getMemberById(req: Request, res: Response): Promise<void> 
    Admin — create a new member                         */
 export async function createMember(req: Request, res: Response): Promise<void> {
   try {
-    const { name, dept, year, division, skills, photo, role, linkedin, instagram } = req.body as {
-      name: string; dept: string; year: string; division: string;
+    const { name, dept, year, division, team, skills, photo, role, linkedin, instagram } = req.body as {
+      name: string; dept: string; year: string; division?: string; team?: string;
       skills?: string[]; photo?: string; role?: string;
       linkedin?: string; instagram?: string;
     };
 
-    if (!name?.trim())     { res.status(400).json({ message: 'name is required' });     return; }
-    if (!dept?.trim())     { res.status(400).json({ message: 'dept is required' });     return; }
-    if (!division?.trim()) { res.status(400).json({ message: 'division is required' }); return; }
-
-    const validDivisions = ['Admin', 'Technical', 'Management', 'Design & Media'];
-    let normalizedDivision = division.trim();
-    if (normalizedDivision.toLowerCase() === 'design' || normalizedDivision.toLowerCase() === 'media' || normalizedDivision.toLowerCase() === 'design and media') {
-      normalizedDivision = 'Design & Media';
-    } else if (normalizedDivision.toLowerCase() === 'logistics' || normalizedDivision.toLowerCase() === 'events') {
-      normalizedDivision = 'Management';
-    } else if (normalizedDivision.toLowerCase() === 'hardware') {
-      normalizedDivision = 'Technical';
+    if (!name?.trim()) {
+      res.status(400).json({ message: 'Full Name is required' });
+      return;
+    }
+    if (!dept?.trim()) {
+      res.status(400).json({ message: 'Department is required' });
+      return;
     }
 
-    if (!validDivisions.includes(normalizedDivision)) {
-      res.status(400).json({ message: `division must be one of: ${validDivisions.join(', ')}` });
+    const rawTeam = (division || team || '').trim();
+    if (!rawTeam) {
+      res.status(400).json({ message: 'Team selection is required' });
+      return;
+    }
+
+    const canonicalTeam = normalizeTeam(rawTeam);
+    if (!isValidTeam(canonicalTeam)) {
+      res.status(400).json({ message: `Team must be one of: ${OFFICIAL_TEAMS.join(', ')}` });
       return;
     }
 
@@ -63,7 +83,8 @@ export async function createMember(req: Request, res: Response): Promise<void> {
       name:      name.trim(),
       dept:      dept.trim(),
       year:      year?.trim() ?? '',
-      division:  normalizedDivision,
+      division:  canonicalTeam,
+      team:      canonicalTeam,
       skills:    Array.isArray(skills) ? skills.map(s => s.trim()).filter(Boolean) : [],
       photo:     photo ?? '',
       role:      role?.trim()      ?? '',
@@ -74,7 +95,7 @@ export async function createMember(req: Request, res: Response): Promise<void> {
     res.status(201).json(member);
   } catch (err) {
     console.error('createMember error:', err);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Server error', error: (err as Error).message });
   }
 }
 
@@ -82,40 +103,37 @@ export async function createMember(req: Request, res: Response): Promise<void> {
    Admin — update an existing member                   */
 export async function updateMember(req: Request, res: Response): Promise<void> {
   try {
-    const { name, dept, year, division, skills, photo, role, isActive, linkedin, instagram } = req.body as {
-      name?: string; dept?: string; year?: string; division?: string;
+    const { name, dept, year, division, team, skills, photo, role, isActive, linkedin, instagram } = req.body as {
+      name?: string; dept?: string; year?: string; division?: string; team?: string;
       skills?: string[]; photo?: string; role?: string;
       isActive?: boolean; linkedin?: string; instagram?: string;
     };
-
-    const validDivisions = ['Admin', 'Technical', 'Management', 'Design & Media'];
-    let normalizedDivision = division ? division.trim() : undefined;
-    if (normalizedDivision) {
-      if (normalizedDivision.toLowerCase() === 'design' || normalizedDivision.toLowerCase() === 'media' || normalizedDivision.toLowerCase() === 'design and media') {
-        normalizedDivision = 'Design & Media';
-      } else if (normalizedDivision.toLowerCase() === 'logistics' || normalizedDivision.toLowerCase() === 'events') {
-        normalizedDivision = 'Management';
-      } else if (normalizedDivision.toLowerCase() === 'hardware') {
-        normalizedDivision = 'Technical';
-      }
-
-      if (!validDivisions.includes(normalizedDivision)) {
-        res.status(400).json({ message: `division must be one of: ${validDivisions.join(', ')}` });
-        return;
-      }
-    }
 
     const updates: Record<string, unknown> = {};
     if (name     !== undefined) updates.name      = name.trim();
     if (dept     !== undefined) updates.dept      = dept.trim();
     if (year     !== undefined) updates.year      = year.trim();
-    if (normalizedDivision !== undefined) updates.division  = normalizedDivision;
     if (photo    !== undefined) updates.photo     = photo;
     if (role     !== undefined) updates.role      = role.trim();
     if (linkedin !== undefined) updates.linkedin  = linkedin.trim();
     if (instagram!== undefined) updates.instagram = instagram.trim();
     if (isActive !== undefined) updates.isActive  = isActive;
     if (Array.isArray(skills))  updates.skills    = skills.map(s => s.trim()).filter(Boolean);
+
+    const rawTeam = division !== undefined ? division : team;
+    if (rawTeam !== undefined) {
+      if (!rawTeam.trim()) {
+        res.status(400).json({ message: 'Team selection cannot be empty' });
+        return;
+      }
+      const canonicalTeam = normalizeTeam(rawTeam);
+      if (!isValidTeam(canonicalTeam)) {
+        res.status(400).json({ message: `Team must be one of: ${OFFICIAL_TEAMS.join(', ')}` });
+        return;
+      }
+      updates.division = canonicalTeam;
+      updates.team     = canonicalTeam;
+    }
 
     const updated = await Member.findByIdAndUpdate(
       req.params.id,
@@ -127,7 +145,7 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
     res.json(updated);
   } catch (err) {
     console.error('updateMember error:', err);
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Server error', error: (err as Error).message });
   }
 }
 
@@ -144,21 +162,27 @@ export async function deleteMember(req: Request, res: Response): Promise<void> {
   }
 }
 
-/* ── GET /api/members/division/:division ──────────────
-   Public — members filtered by division               */
+/* ── GET /api/members/division/:division OR /api/members/team/:team ──
+   Public — members filtered by division or team                      */
 export async function getMembersByDivision(req: Request, res: Response): Promise<void> {
   try {
-    const { division } = req.params;
+    const rawVal = req.params.division || req.params.team;
+    const rawDivision = typeof rawVal === 'string' ? rawVal : undefined;
+    const canonical = normalizeTeam(rawDivision);
+    
     const members = await Member.find({
-      division: division as 'Technical' | 'Management' | 'Design' | 'Logistics' | 'Media',
+      $or: [{ division: canonical }, { team: canonical }],
       isActive: true,
     })
       .select('-__v')
       .sort({ createdAt: -1 })
       .lean();
+      
     res.json(members);
   } catch (err) {
     console.error('getMembersByDivision error:', err);
     res.status(500).json({ message: 'Server error' });
   }
 }
+
+

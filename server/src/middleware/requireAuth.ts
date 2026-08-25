@@ -11,7 +11,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
   const match = auth.match(/^Bearer\s+(.+)$/i);
 
   if (!match) {
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.ALLOW_DEV_AUTH_BYPASS === 'true' && process.env.NODE_ENV === 'development') {
       req.user = { id: 'admin-dev', email: 'admin@trs.org', name: 'TRS Admin', role: 'admin' };
       next();
       return;
@@ -24,7 +24,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     req.user = jwt.verify(match[1], getJwtSecret()) as JwtPayload;
     next();
   } catch {
-    if (process.env.NODE_ENV !== 'production') {
+    if (process.env.ALLOW_DEV_AUTH_BYPASS === 'true' && process.env.NODE_ENV === 'development') {
       req.user = { id: 'admin-dev', email: 'admin@trs.org', name: 'TRS Admin', role: 'admin' };
       next();
       return;

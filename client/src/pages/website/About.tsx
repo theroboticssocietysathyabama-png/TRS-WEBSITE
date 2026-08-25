@@ -443,15 +443,9 @@ const css = `
 }
 
 @media (max-width: 900px) {
-  .ab-missionGrid { grid-template-columns: 1fr; gap: 3rem; }
+  .ab-missionGrid { grid-template-columns: 1fr; gap: 2.5rem; }
   .ab-statsGrid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .ab-valuesGrid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 580px) {
-  .ab-statsGrid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .ab-stat { padding: 1.25rem 0.75rem; }
-  .ab-statVal { font-size: 1.85rem; }
-  .ab-statLabel { font-size: 0.62rem; letter-spacing: 0.14em; }
 }
 
 @media (max-width: 768px) {
@@ -461,7 +455,7 @@ const css = `
     padding: 3.5rem 0 3rem;
   }
   .ab-heroTitle {
-    font-size: clamp(2.1rem, 6.5vw, 2.9rem);
+    font-size: clamp(2rem, 6.5vw, 2.9rem);
     margin-bottom: 1.4rem;
   }
   .ab-heroMediaItem img, .ab-heroMediaItem video {
@@ -482,8 +476,17 @@ const css = `
 @media (max-width: 640px) {
   .tm-grid {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 1.2rem;
+    gap: 1.25rem;
   }
+}
+
+@media (max-width: 580px) {
+  .ab-statsGrid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .ab-stat { padding: 1.15rem 0.75rem; }
+  .ab-statVal { font-size: 1.75rem; }
+  .ab-statLabel { font-size: 0.62rem; letter-spacing: 0.14em; }
+  .ab-valuesGrid { grid-template-columns: 1fr; }
+  .ab-valueCard { padding: 1.6rem 1.25rem; }
 }
 
 @media (max-width: 480px) {
@@ -493,8 +496,8 @@ const css = `
     padding: 3rem 0 2.5rem;
   }
   .ab-heroTitle {
-    font-size: clamp(1.9rem, 8.5vw, 2.5rem);
-    margin-bottom: 1.3rem;
+    font-size: clamp(1.85rem, 8.5vw, 2.4rem);
+    margin-bottom: 1.2rem;
   }
   .ab-heroMediaItem img, .ab-heroMediaItem video {
     object-position: center 38%;
@@ -506,12 +509,14 @@ const css = `
   .ab-heroCta {
     flex-direction: column;
     align-items: flex-start;
-    gap: 1.3rem;
+    gap: 1.2rem;
   }
-}
-
-@media (max-width: 540px) {
-  .ab-valuesGrid { grid-template-columns: 1fr; }
+  .tm-card {
+    border-radius: 16px;
+  }
+  .tm-member-name {
+    font-size: 1.25rem;
+  }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {

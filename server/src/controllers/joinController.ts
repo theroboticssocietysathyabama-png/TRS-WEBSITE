@@ -133,6 +133,39 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       res.status(400).json({ message: 'Team selection is required.' });
       return;
     }
+
+    const teamClean = team.trim();
+    if (teamClean.toLowerCase() === 'admin') {
+      res.status(400).json({
+        message: 'The Admin team is not open for public recruitment. Please select one of the recruitment teams: Technical, Management, Design & Media, or Logistics.',
+      });
+      return;
+    }
+
+    const validRecruitmentTeams = ['Technical', 'Management', 'Design & Media', 'Logistics'];
+    let normalizedTeam = teamClean;
+    if (
+      normalizedTeam.toLowerCase() === 'design & media' ||
+      normalizedTeam.toLowerCase() === 'design and media' ||
+      normalizedTeam.toLowerCase() === 'design' ||
+      normalizedTeam.toLowerCase() === 'media'
+    ) {
+      normalizedTeam = 'Design & Media';
+    } else if (normalizedTeam.toLowerCase() === 'technical' || normalizedTeam.toLowerCase() === 'tech') {
+      normalizedTeam = 'Technical';
+    } else if (normalizedTeam.toLowerCase() === 'management' || normalizedTeam.toLowerCase() === 'mgmt') {
+      normalizedTeam = 'Management';
+    } else if (normalizedTeam.toLowerCase() === 'logistics') {
+      normalizedTeam = 'Logistics';
+    }
+
+    if (!validRecruitmentTeams.includes(normalizedTeam)) {
+      res.status(400).json({
+        message: `Selected team must be one of the recruitment teams: ${validRecruitmentTeams.join(', ')}`,
+      });
+      return;
+    }
+
     if (!skills || !skills.trim()) {
       res.status(400).json({ message: 'Skills & Capabilities are required.' });
       return;
@@ -223,7 +256,7 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       phone: phone.trim(),
       year: year.trim(),
       branch: branch.trim(),
-      team: team.trim(),
+      team: normalizedTeam,
       skills: skills.trim(),
       interestReason: finalReason,
       reason: finalReason,

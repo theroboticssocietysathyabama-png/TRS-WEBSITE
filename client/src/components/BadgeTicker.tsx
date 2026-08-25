@@ -2,43 +2,7 @@ import { useEffect, useState } from 'react';
 import { getBadges } from '../services/badgeService';
 import type { Badge } from '../types/badge';
 
-const DEFAULT_FALLBACK_BADGES: Badge[] = [
-  {
-    _id: 'b-fallback-1',
-    memberName: 'Karthik V.',
-    badgeType: 'hall-of-innovators',
-    badgeLabel: 'Hall of Innovators',
-    assignedAt: new Date().toISOString(),
-  },
-  {
-    _id: 'b-fallback-2',
-    memberName: 'Ananya Sharma',
-    badgeType: 'innovation-builder',
-    badgeLabel: 'Innovation Builder',
-    assignedAt: new Date().toISOString(),
-  },
-  {
-    _id: 'b-fallback-3',
-    memberName: 'Rahul Menon',
-    badgeType: 'event-architect',
-    badgeLabel: 'Event Architect',
-    assignedAt: new Date().toISOString(),
-  },
-  {
-    _id: 'b-fallback-4',
-    memberName: 'Priya Ramesh',
-    badgeType: 'future-builder',
-    badgeLabel: 'Future Builder',
-    assignedAt: new Date().toISOString(),
-  },
-  {
-    _id: 'b-fallback-5',
-    memberName: 'TRS Robocon Team',
-    badgeType: 'top-performer',
-    badgeLabel: 'Top Performer',
-    assignedAt: new Date().toISOString(),
-  },
-];
+
 
 const css = `
 .ach-ticker-outer {
@@ -166,17 +130,25 @@ const css = `
 `;
 
 export default function BadgeTicker() {
-  const [badges, setBadges] = useState<Badge[]>(DEFAULT_FALLBACK_BADGES);
+  const [badges, setBadges] = useState<Badge[]>([]);
 
   useEffect(() => {
     getBadges()
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setBadges(data);
+        } else {
+          setBadges([]);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setBadges([]);
+      });
   }, []);
+
+  if (badges.length === 0) {
+    return null;
+  }
 
   // Duplicate badge list for seamless infinite loop across all screen resolutions
   const displayBadges = [...badges, ...badges, ...badges, ...badges];

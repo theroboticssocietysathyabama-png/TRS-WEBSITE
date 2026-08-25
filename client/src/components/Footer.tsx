@@ -97,8 +97,14 @@ const css = `
   font-weight: 600;
   text-shadow: 0 0 8px rgba(0, 212, 255, 0.35);
 }
-@media (max-width: 860px) { .foot-inner { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 540px) { .foot-inner { grid-template-columns: 1fr; } .foot-bottom { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 860px) {
+  .foot-inner { grid-template-columns: 1fr 1fr; gap: 2rem; }
+}
+@media (max-width: 540px) {
+  .foot-footer { padding-top: 2.5rem; }
+  .foot-inner { grid-template-columns: 1fr; gap: 1.75rem; padding-bottom: 2rem; }
+  .foot-bottom { flex-direction: column; align-items: flex-start; gap: 0.4rem; padding-top: 1rem; }
+}
 `;
 
 import { Link } from 'react-router-dom';

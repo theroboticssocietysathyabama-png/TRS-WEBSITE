@@ -3,6 +3,7 @@ export interface TeamMember {
   name: string;
   role?: string;
   division?: string;
+  team?: string;
   dept?: string;
   year?: string;
   skills: string[];
@@ -156,6 +157,18 @@ export interface AboutHeroMediaItem {
   focalX?: number;
   focalY?: number;
   zoom?: number;
+}
+
+export interface TeamBackgroundConfig {
+  enabled: boolean;
+  imageUrl: string;
+  positionHorizontal: 'center' | 'left' | 'right' | '25%' | '50%' | '75%';
+  positionVertical: 'center' | 'top' | 'bottom' | '15%' | '25%' | '35%' | '50%';
+  position?: string;
+  size: 'cover' | 'contain' | 'auto';
+  repeat: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+  overlayOpacity: number;
+  updatedAt?: string;
 }
 
 export interface AdminUser {

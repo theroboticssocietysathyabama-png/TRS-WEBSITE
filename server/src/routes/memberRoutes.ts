@@ -14,6 +14,7 @@ const router = Router();
 /* ── Public routes ── */
 router.get('/', getMembers);
 router.get('/division/:division', getMembersByDivision);
+router.get('/team/:team', getMembersByDivision);
 router.get('/:id', getMemberById);
 
 /* ── Admin protected routes ── */

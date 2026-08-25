@@ -6,6 +6,7 @@ export interface CreateMemberPayload {
   dept:      string;
   year:      string;
   division:  string;
+  team?:     string;
   skills:    string[];
   photo?:    string;
   role?:     string;

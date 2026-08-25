@@ -1,20 +1,22 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { OFFICIAL_TEAMS, normalizeTeam, type OfficialTeam } from '../constants/teams';
 
-export type Division = 'Admin' | 'Technical' | 'Management' | 'Design & Media' | 'Events' | string;
+export type Division = OfficialTeam | string;
 export type Department = 'AIML' | 'AIR' | 'AIDS' | 'CS' | 'BCT' | string;
 export type YearOfStudy = '1st Year' | '2nd Year' | '3rd Year' | '4th Year' | string;
 
 export interface IMember extends Document {
-  name:     string;
-  dept:     Department;
-  year:     YearOfStudy;
-  division: Division;
-  skills:   string[];
-  photo:    string;       // base64 data URL or Cloudinary URL
-  role?:    string;
-  linkedin?: string;
+  name:      string;
+  dept:      Department;
+  year:      YearOfStudy;
+  division:  Division;
+  team?:     Division;
+  skills:    string[];
+  photo:     string;       // base64 data URL or Cloudinary URL
+  role?:     string;
+  linkedin?:  string;
   instagram?: string;
-  isActive: boolean;
+  isActive:  boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,8 +28,14 @@ const MemberSchema = new Schema<IMember>(
     year:     { type: String, default: '' },
     division: {
       type: String,
-      enum: ['Admin', 'Technical', 'Management', 'Design & Media', 'Events', 'Design and Media', 'Design', 'Media', 'Logistics', 'Hardware'],
+      enum: ['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'],
       required: true,
+      trim: true,
+    },
+    team: {
+      type: String,
+      enum: ['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'],
+      trim: true,
     },
     skills:   { type: [String], default: [] },
     photo:    { type: String, default: '' },
@@ -39,4 +47,19 @@ const MemberSchema = new Schema<IMember>(
   { timestamps: true }
 );
 
+// Pre-validate hook to ensure division and team are always perfectly synchronized
+MemberSchema.pre('validate', function() {
+  if (this.division && !this.team) {
+    this.team = normalizeTeam(this.division);
+    this.division = this.team;
+  } else if (this.team && !this.division) {
+    this.division = normalizeTeam(this.team);
+    this.team = this.division;
+  } else if (this.division && this.team) {
+    this.division = normalizeTeam(this.division);
+    this.team = this.division;
+  }
+});
+
 export default mongoose.model<IMember>('Member', MemberSchema);
+

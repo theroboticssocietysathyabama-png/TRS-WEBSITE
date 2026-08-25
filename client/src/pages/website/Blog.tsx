@@ -174,8 +174,17 @@ const css = `
 .bl-author-name { font-size: 0.84rem; font-weight: 700; color: #ffffff; line-height: 1.1; }
 .bl-author-role { font-family: var(--font-mono); font-size: 0.62rem; color: var(--cyan); }
 
-@media (max-width: 992px) { .bl-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 600px) { .bl-grid { grid-template-columns: 1fr; } }
+@media (max-width: 992px) {
+  .bl-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .bl-hero { padding: 3.5rem 0 2.5rem; }
+}
+@media (max-width: 600px) {
+  .bl-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+  .bl-card { padding: 1.35rem 1.15rem; border-radius: 14px; }
+  .bl-card-cover { height: 160px; margin-bottom: 1rem; }
+}
 `;
 
 import { useEffect, useState, useRef } from 'react';

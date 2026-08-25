@@ -23,12 +23,17 @@ const css = `
   justify-content: space-between;
   gap: 1rem;
 }
+@media (max-width: 480px) {
+  .nav-wrap { padding: 0 1rem; }
+  .nav-logoText { font-size: 1.15rem; }
+  .nav-logoImg { width: 32px; height: 32px; }
+}
 
 /* Logo */
 .nav-logo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   text-decoration: none;
   transition: opacity 0.2s ease;
 }
@@ -121,9 +126,14 @@ const css = `
   gap: 6px;
   background: none;
   border: none;
-  padding: 6px;
+  padding: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   z-index: 1000;
+  touch-action: manipulation;
 }
 .nav-ham span {
   display: block;
@@ -140,7 +150,7 @@ const css = `
 .nav-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 998;
@@ -148,24 +158,30 @@ const css = `
 .nav-drawer {
   position: fixed;
   top: 0; bottom: 0; right: 0;
-  width: 300px;
-  background: rgba(5, 7, 16, 0.95);
+  width: 290px;
+  max-width: 85vw;
+  background: rgba(5, 7, 16, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   z-index: 999;
   display: flex;
   flex-direction: column;
-  padding: 6rem 2rem 2rem;
-  gap: 1rem;
+  padding: 5.5rem 1.75rem 2rem;
+  gap: 0.85rem;
   box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
   border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
 .nav-drawerClose {
   position: absolute;
-  top: 1.5rem; right: 1.5rem;
+  top: 1.25rem; right: 1.25rem;
   background: none; border: none;
   color: rgba(255, 255, 255, 0.6);
   font-size: 1.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: color 0.2s ease;
 }
@@ -194,7 +210,8 @@ const css = `
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 1rem;
   font-weight: 600;
-  padding: 0.75rem;
+  padding: 0.85rem;
+  min-height: 44px;
   border-radius: 9999px;
   background: var(--cyan);
   color: #00020c;

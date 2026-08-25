@@ -83,26 +83,28 @@ const css = `
 /* ── Event Grid ── */
 .ev-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.85rem;
+  align-items: stretch;
 }
 
-/* ── Clean Typography-Focused Event Card (No Images) ── */
+/* ── Clean Typography-Focused Event Card (No Images, Flexible Natural Growth) ── */
 .ev-card {
-  background: rgba(4, 12, 34, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 212, 255, 0.2);
-  border-radius: 16px;
-  padding: 1.85rem;
+  background: rgba(4, 12, 34, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  border-radius: 18px;
+  padding: 2rem 1.85rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
   overflow: hidden;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-  min-height: 310px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  min-height: 380px;
+  height: 100%;
 }
 .ev-card::before {
   content: '';
@@ -124,12 +126,18 @@ const css = `
   opacity: 1;
 }
 
+.ev-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
 .ev-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.95rem;
 }
 .ev-type {
   font-family: var(--font-mono);
@@ -142,41 +150,46 @@ const css = `
 }
 .ev-title {
   font-family: var(--font-display);
-  font-size: clamp(1.2rem, 1.8vw, 1.42rem);
+  font-size: clamp(1.22rem, 1.8vw, 1.45rem);
   font-weight: 800;
   color: #ffffff;
   text-shadow: 0 0 16px rgba(0, 212, 255, 0.3);
   line-height: 1.35;
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.95rem 0;
 }
 .ev-desc {
   font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: rgba(232, 240, 255, 0.85);
-  line-height: 1.7;
-  margin-bottom: 1.4rem;
-  flex: 1;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #e8f0ff;
+  line-height: 1.8;
+  letter-spacing: 0.012em;
+  margin-bottom: 1.5rem;
+  white-space: pre-line;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.ev-card-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 /* ── Date & Venue Meta ── */
 .ev-meta-box {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  border-top: 1px solid rgba(0, 212, 255, 0.14);
-  padding-top: 1.1rem;
-  margin-top: auto;
+  gap: 0.55rem;
+  border-top: 1px solid rgba(0, 212, 255, 0.16);
+  padding-top: 1.15rem;
   margin-bottom: 1.3rem;
 }
 .ev-meta-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 .ev-meta-item {
   display: flex;
@@ -190,7 +203,7 @@ const css = `
 }
 .ev-meta-icon {
   color: #00d4ff;
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.6));
   flex-shrink: 0;
 }
@@ -206,6 +219,7 @@ const css = `
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  width: 100%;
 }
 .ev-cta-btn {
   display: inline-flex;
@@ -221,12 +235,14 @@ const css = `
   color: #010208;
   background: #00d4ff;
   border: 1px solid #00d4ff;
-  padding: 10px 18px;
+  padding: 11px 18px;
+  min-height: 44px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
   box-shadow: 0 0 16px rgba(0, 212, 255, 0.35);
+  touch-action: manipulation;
 }
 .ev-cta-btn:hover {
   background: #ffffff;
@@ -249,11 +265,13 @@ const css = `
   color: #00d4ff;
   background: rgba(0, 212, 255, 0.08);
   border: 1px solid rgba(0, 212, 255, 0.35);
-  padding: 10px 18px;
+  padding: 11px 18px;
+  min-height: 44px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   text-decoration: none;
+  touch-action: manipulation;
 }
 .ev-cta-outline:hover {
   background: rgba(0, 212, 255, 0.2);
@@ -324,10 +342,17 @@ const css = `
 }
 
 @media (max-width: 640px) {
-  .ev-grid { grid-template-columns: 1fr; gap: 1.3rem; }
-  .ev-card { padding: 1.5rem; }
+  .ev-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+  .ev-card { padding: 1.35rem; }
   .ev-meta-grid { grid-template-columns: 1fr; gap: 0.45rem; }
-  .ev-hero { padding: 4rem 0 2.5rem; }
+  .ev-hero { padding: 3.5rem 0 2.5rem; }
+  .ev-tabs { gap: 0.5rem; margin-bottom: 2rem; }
+  .ev-tab { padding: 7px 16px; font-size: 0.72rem; letter-spacing: 0.1em; }
+}
+
+@media (max-width: 480px) {
+  .ev-card { padding: 1.15rem; border-radius: 14px; }
+  .ev-title { font-size: 1.2rem; }
 }
 `;
 
@@ -435,7 +460,7 @@ export default function Events() {
 
                 return (
                   <div key={e._id} className="ev-card" data-reveal-item data-reveal="up" data-hover-tilt>
-                    <div>
+                    <div className="ev-card-content">
                       <div className="ev-card-top">
                         <div className={`status-badge status-${status}`}>
                           <span className="pulse-dot" style={{ width: 4, height: 4 }} />
@@ -450,7 +475,7 @@ export default function Events() {
                       <p className="ev-desc">{e.desc || e.description}</p>
                     </div>
 
-                    <div>
+                    <div className="ev-card-bottom">
                       <div className="ev-meta-box">
                         <div className="ev-meta-grid">
                           <div className="ev-meta-item">

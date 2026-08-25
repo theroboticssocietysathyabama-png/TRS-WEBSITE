@@ -74,17 +74,17 @@ const css = `
   .hm-titleWrap {
     width: 100%;
     max-width: 100%;
-    padding: 0 1.5rem;
+    padding: 0 1.25rem;
   }
 }
 @media(max-width: 480px) {
   .hm-titleWrap {
-    padding: 0 1.15rem;
+    padding: 0 1rem;
   }
 }
 @media(max-width: 360px) {
   .hm-titleWrap {
-    padding: 0 0.85rem;
+    padding: 0 0.75rem;
   }
 }
 
@@ -115,21 +115,21 @@ const css = `
 
 @media(max-width: 860px) {
   .hm-word {
-    font-size: clamp(2.3rem, 11vw, 4.2rem);
-    line-height: 1;
+    font-size: clamp(2.2rem, 10vw, 3.8rem);
+    line-height: 1.02;
     letter-spacing: -0.015em;
   }
 }
 @media(max-width: 480px) {
   .hm-word {
-    font-size: clamp(2.15rem, 11.2vw, 3.2rem);
-    line-height: 1.02;
+    font-size: clamp(1.85rem, 9.2vw, 2.7rem);
+    line-height: 1.05;
     letter-spacing: -0.02em;
   }
 }
 @media(max-width: 340px) {
   .hm-word {
-    font-size: clamp(1.9rem, 10.5vw, 2.2rem);
+    font-size: clamp(1.65rem, 8.8vw, 2rem);
     letter-spacing: -0.025em;
   }
 }
@@ -597,13 +597,13 @@ const css = `
 }
 .hm-robotHeading {
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3.8vw, 2.5rem);
+  font-size: clamp(1.4rem, 3.8vw, 2.5rem);
   font-weight: 900;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #ffffff;
   text-align: center;
-  margin: 0 auto 2.5rem;
+  margin: 0 auto 2rem;
   text-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
   line-height: 1.25;
 }
@@ -653,12 +653,12 @@ const css = `
 }
 .hm-robotDesc {
   font-family: var(--font-body);
-  font-size: clamp(1.08rem, 2vw, 1.28rem);
+  font-size: clamp(1.02rem, 1.8vw, 1.25rem);
   font-weight: 700;
-  line-height: 2;
+  line-height: 1.85;
   color: #e8f0ff;
   letter-spacing: 0.02em;
-  margin: 3rem auto 0;
+  margin: 2.5rem auto 0;
   text-align: center;
   max-width: 920px;
 }
@@ -666,7 +666,7 @@ const css = `
 /* ── Campus ───────────────────────────────────────── */
 .hm-campusSection {
   position: relative;
-  min-height: 560px;
+  min-height: 520px;
   padding: 5.5rem 0;
   display: flex;
   align-items: center;
@@ -701,9 +701,9 @@ const css = `
 }
 .hm-campusDesc {
   font-family: var(--font-body);
-  font-size: clamp(1.08rem, 2vw, 1.28rem);
+  font-size: clamp(1.02rem, 1.8vw, 1.25rem);
   font-weight: 700;
-  line-height: 2;
+  line-height: 1.85;
   color: #e8f0ff;
   letter-spacing: 0.02em;
   margin: 1.5rem auto 2.5rem;
@@ -714,7 +714,10 @@ const css = `
   display: flex;
   gap: 0;
   border: 1px solid rgba(0,212,255,.15);
+  border-radius: 8px;
+  overflow: hidden;
   width: fit-content;
+  max-width: 100%;
   margin: 0 auto;
 }
 .hm-cstat {
@@ -747,24 +750,31 @@ const css = `
 }
 @media(max-width: 768px) {
   .hm-campusSection {
-    padding: 4rem 0;
+    padding: 3.5rem 0;
     min-height: auto;
   }
   .hm-campusDesc {
-    line-height: 1.85;
+    line-height: 1.8;
     margin: 1.25rem auto 2rem;
   }
 }
-@media(max-width: 480px) {
-  .hm-campusSection {
-    padding: 3.5rem 0;
-  }
-  .hm-campusDesc {
-    font-size: 1.02rem;
-    line-height: 1.8;
+@media(max-width: 600px) {
+  .hm-campusStats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    max-width: 420px;
   }
   .hm-cstat {
-    padding: 0.85rem 1.15rem;
+    padding: 0.85rem 1rem;
+    border-right: 1px solid rgba(0,212,255,.12);
+    border-bottom: 1px solid rgba(0,212,255,.12);
+  }
+  .hm-cstat:nth-child(2n) {
+    border-right: none;
+  }
+  .hm-cstat:nth-last-child(-n+2) {
+    border-bottom: none;
   }
   .hm-cstatVal {
     font-size: 1.45rem;
@@ -774,19 +784,18 @@ const css = `
 /* ── CTA ──────────────────────────────────────────── */
 .hm-ctaSection { background:var(--bg1); }
 .hm-ctaContent { text-align:center; position:relative; z-index:1; }
-.hm-ctaDesc { font-size:1.1rem; color:rgba(232,240,255,1); max-width:540px; margin:1.25rem auto 0; line-height:1.9; }
-
-
+.hm-ctaDesc { font-size:1.05rem; color:rgba(232,240,255,1); max-width:540px; margin:1.25rem auto 0; line-height:1.8; }
 
 /* ── Responsive ───────────────────────────────────── */
 @media(max-width:900px) {
-  .hm-robotCanvasWrap { height:400px; }
-  .hm-campusSection { height:auto; padding:3.5rem 0; }
-  .hm-scrollTop { bottom: 1.5rem; right: 1.5rem; }
+  .hm-robotCanvasWrap { height:380px; }
+  .hm-scrollTop { bottom: 1.25rem; right: 1.25rem; }
 }
 @media(max-width:680px) {
-  .hm-campusStats { flex-wrap:wrap; }
-  .hm-robotCanvasWrap { height:340px; }
+  .hm-robotCanvasWrap { height:300px; border-radius: 12px; }
+}
+@media(max-width:400px) {
+  .hm-robotCanvasWrap { height:260px; }
 }
 `;
 
@@ -945,7 +954,7 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
             </div>
 
             <p className={"hm-robotDesc"}>
-              Optimus Prime is a 3D robotic concept envisioned and designed by the Technical Team of The Robotics Society, Sathyabama. Currently in the research and development stage, this virtual prototype represents our vision of transforming ideas into a real-world robotic system. Through continuous experimentation, simulation, and engineering research, we are working towards bringing Optimus Prime from a 3D model to a functional robotic platform.
+              Optimus Prime is a 3D robotic concept envisioned and designed by the Technical Team of The Robotics Society, Sathyabama. This virtual prototype represents our vision of transforming ideas into a real-world robotic system. Through continuous experimentation, simulation, and engineering research, we are working towards bringing Optimus Prime from a 3D model to a functional robotic platform.
             </p>
           </div>
         </div>

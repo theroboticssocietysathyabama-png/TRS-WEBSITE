@@ -56,7 +56,17 @@ const css = `
 .bp-allLink { display: block; margin-top: 0.85rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--cyan); transition: opacity 0.2s; text-decoration: none; }
 .bp-allLink:hover { opacity: 0.7; }
 
-@media (max-width: 900px) { .bp-layout { grid-template-columns: 1fr; } .bp-sidebar { position: static; } }
+@media (max-width: 900px) {
+  .bp-layout { grid-template-columns: 1fr; gap: 2.5rem; }
+  .bp-sidebar { position: static; }
+}
+@media (max-width: 640px) {
+  .bp-hero { padding: 3rem 0 2rem; }
+  .bp-body { padding: 2rem 0 3.5rem; }
+  .bp-featured-img { max-height: 260px; margin-bottom: 1.25rem; border-radius: 10px; }
+  .bp-prose { font-size: 0.98rem; line-height: 1.85; }
+  .bp-prose pre { padding: 1rem; font-size: 0.82rem; }
+}
 `;
 
 import { useEffect, useState, useRef } from 'react';

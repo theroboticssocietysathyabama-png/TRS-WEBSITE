@@ -104,4 +104,20 @@ router.post('/:key/append', requireAuth, async (req: Request, res: Response): Pr
   }
 });
 
+router.delete('/:key', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const key = getRouteKey(req.params.key);
+    if (!isValidKey(key)) {
+      res.status(400).json({ message: 'Invalid site data key' });
+      return;
+    }
+
+    await SiteData.deleteOne({ key });
+    res.json({ message: 'Site data deleted successfully', key });
+  } catch (err) {
+    console.error('deleteSiteData error:', err);
+    res.status(500).json({ message: 'Server error deleting site data' });
+  }
+});
+
 export default router;
