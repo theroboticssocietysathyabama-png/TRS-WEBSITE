@@ -15,6 +15,9 @@ export function getBaseUrl(): string {
   const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
   const isPrivateIP = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(hostname) || hostname.endsWith('.local');
 
+  // Official production backend URL on Render
+  const PRODUCTION_BACKEND_URL = 'https://trs-website.onrender.com';
+
   // 1. If an external production URL is explicitly configured (and is not localhost)
   if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1') && !envUrl.includes('0.0.0.0')) {
     let clean = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
@@ -33,17 +36,18 @@ export function getBaseUrl(): string {
       return '/api';
     }
 
-    // If in production on a remote domain but envUrl is set to something valid
+    // If in production on a remote domain (Vercel, Netlify, custom domain)
+    // If envUrl is set to something valid, use it; otherwise fallback to the production backend URL
     if (envUrl && !envUrl.includes('localhost')) {
       const clean = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
       return `${clean}/api`;
     }
 
-    // Default to relative '/api' for same-origin production or reverse proxy deployments
-    return '/api';
+    // Default to the live production backend API on remote deployments
+    return `${PRODUCTION_BACKEND_URL}/api`;
   }
 
-  return '/api';
+  return `${PRODUCTION_BACKEND_URL}/api`;
 }
 
 const axiosInstance = axios.create({
