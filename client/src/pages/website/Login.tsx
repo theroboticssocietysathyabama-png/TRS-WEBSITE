@@ -298,7 +298,7 @@ export default function Login() {
           {/* Header */}
           <div className="lp-head">
             <img src="/assets/logos/trs-logo.jpg" alt="TRS" className="lp-logo" />
-            <div className="lp-club">The Robotics Society</div>
+            <div className="lp-club">The Robotics Society — Sathyabama</div>
             <div className="lp-portal">◈ Secure Admin Portal</div>
             <p className="lp-desc">
               Sign in to manage members, events, blogs, gallery and club activities.

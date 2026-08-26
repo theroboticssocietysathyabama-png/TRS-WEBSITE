@@ -866,7 +866,7 @@ export default function About() {
                       </div>
                     )}
                     <div className="tm-member-team">
-                      The Robotics Society · Sathyabama
+                      The Robotics Society — Sathyabama
                     </div>
 
                     {(member.email || member.linkedin) && (
@@ -992,7 +992,7 @@ export default function About() {
                           </div>
                         )}
                         <div className="tm-member-team">
-                          The Robotics Society · Sathyabama
+                          The Robotics Society — Sathyabama
                         </div>
 
                         {(member.email || member.linkedin) && (

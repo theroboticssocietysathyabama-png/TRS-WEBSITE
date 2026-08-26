@@ -932,13 +932,13 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
         <div className="container">
           <div className={"hm-aboutContainer"} data-reveal="up">
             <h2 className={"hm-aboutHeading"}>
-              ABOUT THE ROBOTICS SOCIETY, SATHYABAMA
+              ABOUT THE ROBOTICS SOCIETY — SATHYABAMA
             </h2>
             <div className={"hm-aboutTagline"}>
               ENGINEERING TOMORROW
             </div>
             <p className={"hm-aboutParagraph"}>
-              The Robotics Society, Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
+              The Robotics Society — Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
             </p>
           </div>
         </div>
@@ -982,7 +982,7 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
             </div>
 
             <p className={"hm-robotDesc"}>
-              Optimus Prime is a 3D robotic concept envisioned and designed by the Technical Team of The Robotics Society, Sathyabama. This virtual prototype represents our vision of transforming ideas into a real-world robotic system. Through continuous experimentation, simulation, and engineering research, we are working towards bringing Optimus Prime from a 3D model to a functional robotic platform.
+              Optimus Prime is a 3D robotic concept envisioned and designed by the Technical Team of The Robotics Society — Sathyabama. This virtual prototype represents our vision of transforming ideas into a real-world robotic system. Through continuous experimentation, simulation, and engineering research, we are working towards bringing Optimus Prime from a 3D model to a functional robotic platform.
             </p>
           </div>
         </div>

@@ -904,7 +904,7 @@ export default function Gallery() {
             <p className={"ga-heroDesc"}>
               {activeEventGallery
                 ? (activeEventGallery.description || `High-resolution photographs and media archives for ${activeEventGallery.title}.`)
-                : 'Explore the visual archive of The Robotics Society, Sathyabama, chronicling the milestones, experiences, and memorable moments that shape our journey. From technical workshops and competitions to collaborative initiatives and community engagements, each collection reflects our pursuit of innovation, knowledge, and engineering excellence.'}
+                : 'Explore the visual archive of The Robotics Society — Sathyabama, chronicling the milestones, experiences, and memorable moments that shape our journey. From technical workshops and competitions to collaborative initiatives and community engagements, each collection reflects our pursuit of innovation, knowledge, and engineering excellence.'}
             </p>
           </div>
         </div>

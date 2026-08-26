@@ -7,10 +7,13 @@
   --bg1:  #010208;
   --bg2:  #030510;
   --bg3:  #050816;
-  --white: #e8f0ff;
-  --muted: #8899cc;
-  --border: rgba(0,212,255,0.09);
-  --border2: rgba(0,212,255,0.2);
+  --white: #f0f6ff;
+  --text-primary: #f0f6ff;
+  --text-secondary: #c8d8f0;
+  --text-dim: #b0c4e8;
+  --muted: #b0c4e8;
+  --border: rgba(0,212,255,0.12);
+  --border2: rgba(0,212,255,0.25);
   --glow1: 0 0 4px rgba(0,212,255,0.35);
   --glow2: 0 0 16px rgba(0,212,255,0.15);
   --font-display: 'Orbitron', sans-serif;

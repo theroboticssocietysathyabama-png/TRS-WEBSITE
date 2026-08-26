@@ -529,7 +529,7 @@ export default function Join() {
           <div data-reveal="up" className="jn-heroContent">
             <h1 className="jn-heroTitle">JOIN THE <span className="accent">ROBOTICS SOCIETY</span></h1>
             <p className={"jn-heroDesc"}>
-              Step into a community driven by curiosity, technical excellence, and the pursuit of meaningful innovation. The Robotics Society, Sathyabama brings together aspiring engineers who are eager to learn, collaborate, experiment, and transform ambitious ideas into practical solutions.
+              Step into a community driven by curiosity, technical excellence, and the pursuit of meaningful innovation. The Robotics Society — Sathyabama brings together aspiring engineers who are eager to learn, collaborate, experiment, and transform ambitious ideas into practical solutions.
             </p>
             <p className={"jn-heroSupport"}>
               Choose the team that aligns with your interests and strengths, tell us what drives your interest, and showcase your capabilities through your application. Every contribution matters, and every journey begins with the willingness to learn and build.
@@ -568,7 +568,7 @@ export default function Join() {
                   <div className={"jn-checkIcon"}>✓</div>
                   <h3>APPLICATION RECEIVED</h3>
                   <p>
-                    Thank you for applying to The Robotics Society, Sathyabama! A confirmation email has been sent to <strong>{form.email}</strong>. Our team will review your application and resume shortly.
+                    Thank you for applying to The Robotics Society — Sathyabama! A confirmation email has been sent to <strong>{form.email}</strong>. Our team will review your application and resume shortly.
                   </p>
                 </div>
               ) : (

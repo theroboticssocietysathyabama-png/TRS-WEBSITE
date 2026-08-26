@@ -366,7 +366,7 @@ export default function Blog() {
           <div data-reveal="up" className="bl-heroContent">
             <h1 className="bl-heroTitle">Our <span className="accent">Insights</span></h1>
             <p className={"bl-heroDesc"}>
-              Explore the intellectual landscape of The Robotics Society, Sathyabama, where technical perspectives, emerging technologies, and innovative ideas converge. Our articles delve into robotics, artificial intelligence, engineering, and the evolving technologies shaping the future, offering insights that encourage curiosity, critical thinking, and continuous exploration.
+              Explore the intellectual landscape of The Robotics Society — Sathyabama, where technical perspectives, emerging technologies, and innovative ideas converge. Our articles delve into robotics, artificial intelligence, engineering, and the evolving technologies shaping the future, offering insights that encourage curiosity, critical thinking, and continuous exploration.
             </p>
           </div>
         </div>

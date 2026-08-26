@@ -300,7 +300,7 @@ export default function Dashboard() {
   const [blogTotal, setBlogTotal] = useState<number>(0);
   const [blogPublished, setBlogPublished] = useState<number>(0);
   const [badgeTotal, setBadgeTotal] = useState<number>(0);
-  const [tickerText, setTickerText] = useState<string>('Welcome to The Robotics Society!');
+  const [tickerText, setTickerText] = useState<string>('Welcome to The Robotics Society — Sathyabama!');
   const [pageLoading, setPageLoading] = useState(true);
 
   // Quick Ticker Modal
@@ -431,7 +431,7 @@ export default function Dashboard() {
         <div className="db-welcome-row">
           <div>
             <div className="db-welcome-title">Welcome back, {firstName}</div>
-            <div className="db-welcome-sub">The Robotics Society Admin Command & Control Panel.</div>
+            <div className="db-welcome-sub">The Robotics Society — Sathyabama Admin Command & Control Panel.</div>
           </div>
           <div className="db-live-pill">
             <span className="pulse-dot" style={{ background: '#00ffa0' }} />

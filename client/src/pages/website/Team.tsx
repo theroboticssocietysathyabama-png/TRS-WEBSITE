@@ -824,7 +824,7 @@ export default function Team() {
                       Through continuous experimentation, knowledge sharing, and hands-on involvement, our members challenge themselves to move beyond conventional approaches and explore emerging possibilities in technology. We believe that exceptional work is shaped not only by technical capability, but also by curiosity, collaboration, discipline, and the willingness to learn.
                     </p>
                     <p>
-                      Together, we strive to cultivate a culture where ambitious ideas are encouraged, practical solutions are engineered, and every member has the opportunity to contribute to the larger vision of The Robotics Society, Sathyabama.
+                      Together, we strive to cultivate a culture where ambitious ideas are encouraged, practical solutions are engineered, and every member has the opportunity to contribute to the larger vision of The Robotics Society — Sathyabama.
                     </p>
                   </div>
                 </div>

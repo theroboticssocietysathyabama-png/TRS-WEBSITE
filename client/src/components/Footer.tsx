@@ -2,7 +2,7 @@ const css = `
 .foot-footer {
   background: var(--bg1);
   border-top: 1px solid var(--border);
-  padding-top: 3.5rem;
+  padding-top: 3.8rem;
 }
 .foot-inner {
   display: grid;
@@ -14,88 +14,97 @@ const css = `
 .foot-brand {}
 .foot-logo {
   font-family: var(--font-display);
-  font-size: 1.4rem;
+  font-size: 1.45rem;
   font-weight: 900;
   color: var(--cyan);
-  text-shadow: 0 0 16px rgba(0,212,255,0.5);
+  text-shadow: 0 0 18px rgba(0,212,255,0.5);
   margin-bottom: 0.6rem;
 }
-.foot-bracket { color: rgba(0,212,255,0.6); font-weight: 400; }
+.foot-bracket { color: rgba(0,212,255,0.7); font-weight: 400; }
 .foot-tagline {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  letter-spacing: 0.12em;
-  color: rgba(232, 240, 255, 0.9);
-  line-height: 1.8;
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  color: #e8f0ff;
+  font-weight: 600;
+  line-height: 1.7;
   margin-bottom: 0.75rem;
 }
 .foot-desc {
-  font-size: 0.95rem;
-  color: rgba(232, 240, 255, 0.85);
-  line-height: 1.8;
-  max-width: 300px;
-  margin-bottom: 1.25rem;
+  font-size: 0.98rem;
+  color: #d0deee;
+  line-height: 1.75;
+  max-width: 320px;
+  margin-bottom: 1.35rem;
 }
-.foot-socials { display: flex; gap: 0.6rem; }
+.foot-socials { display: flex; gap: 0.65rem; }
 .foot-socialLink {
-  width: 36px; height: 36px;
+  width: 38px; height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(0,212,255,0.35);
+  border: 1px solid rgba(0,212,255,0.4);
   border-radius: 50%;
   color: var(--cyan);
-  background: rgba(0,212,255,0.06);
+  background: rgba(0,212,255,0.08);
   transition: all 0.25s;
 }
 .foot-socialLink:hover {
   background: var(--cyan);
   color: #000;
-  box-shadow: 0 0 16px rgba(0,212,255,0.5);
+  box-shadow: 0 0 16px rgba(0,212,255,0.6);
   transform: translateY(-2px);
 }
-.foot-navCol { display: flex; flex-direction: column; gap: 0.5rem; }
+.foot-navCol { display: flex; flex-direction: column; gap: 0.55rem; }
 .foot-colTitle {
   font-family: var(--font-display);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #ffffff;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.3);
-  margin-bottom: 0.4rem;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.35);
+  margin-bottom: 0.45rem;
 }
 .foot-navLink {
   font-family: var(--font-mono);
-  font-size: 0.82rem;
-  color: rgba(232, 240, 255, 0.88);
-  letter-spacing: 0.06em;
+  font-size: 0.86rem;
+  color: #c8d8f0;
+  letter-spacing: 0.05em;
   transition: color 0.2s, text-shadow 0.2s;
-  padding: 2px 0;
+  padding: 3px 0;
 }
 .foot-navLink:hover {
   color: var(--cyan);
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.4);
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.45);
 }
 .foot-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding-top: 1.25rem;
-  padding-bottom: 1.5rem;
+  gap: 0.85rem;
+  padding-top: 1.4rem;
+  padding-bottom: 1.6rem;
 }
-.foot-copy, .foot-credit {
+.foot-copy {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: rgba(232, 240, 255, 0.75);
-  letter-spacing: 0.07em;
+  font-size: 0.76rem;
+  color: #d8e6f8;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+.foot-credit {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: #d8e6f8;
+  letter-spacing: 0.06em;
+  font-weight: 500;
 }
 .foot-credit strong {
   color: var(--cyan);
-  font-weight: 600;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.35);
+  font-weight: 700;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.4);
 }
 @media (max-width: 860px) {
   .foot-inner { grid-template-columns: 1fr 1fr; gap: 2rem; }
@@ -103,7 +112,7 @@ const css = `
 @media (max-width: 540px) {
   .foot-footer { padding-top: 2.5rem; }
   .foot-inner { grid-template-columns: 1fr; gap: 1.75rem; padding-bottom: 2rem; }
-  .foot-bottom { flex-direction: column; align-items: flex-start; gap: 0.4rem; padding-top: 1rem; }
+  .foot-bottom { flex-direction: column; align-items: flex-start; gap: 0.5rem; padding-top: 1.1rem; }
 }
 `;
 
@@ -118,7 +127,7 @@ export default function Footer() {
           <div className={"foot-logo"}>
             <span className={"foot-bracket"}>[</span>TRS<span className={"foot-bracket"}>]</span>
           </div>
-          <p className={"foot-tagline"}>The Robotic Society<br />Sathyabama University, Chennai</p>
+          <p className={"foot-tagline"}>The Robotics Society — Sathyabama<br />Sathyabama Institute of Science and Technology, Chennai</p>
           <p className={"foot-desc"}>Building the next generation of roboticists, one circuit at a time.</p>
           <div className={"foot-socials"}>
             <a href="mailto:theroboticssocietysathyabama@gmail.com" className={"foot-socialLink"} aria-label="Email">
@@ -149,8 +158,8 @@ export default function Footer() {
       </div>
 
       <div className={`container ${"foot-bottom"}`}>
-        <span className={"foot-copy"}>© 2026 The Robotic Society — Sathyabama Institute of Science and Technology</span>
-        <span className={"foot-credit"}>Website by <strong>Technical Team TRS</strong></span>
+        <span className={"foot-copy"}>© 2026 The Robotics Society — Sathyabama. All rights reserved.</span>
+        <span className={"foot-credit"}>Website created and maintained by <strong>TRS Technical Team 2026</strong></span>
       </div>
     </footer>
   );
