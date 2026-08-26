@@ -247,8 +247,8 @@ const css = `
 `;
 
 export default function Login() {
-  const [email, setEmail] = useState('bersinmail@gmail.com');
-  const [password, setPassword] = useState('Bersin@02092004');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -282,8 +282,9 @@ export default function Login() {
         setError('Admin access required. Your account does not have admin privileges.');
         triggerShake();
       }
-    } catch (err) {
-      setError((err as Error).message || 'Invalid credentials. Please try again.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Invalid email or password.';
+      setError(msg.includes('Database') ? msg : 'Invalid email or password.');
       triggerShake();
     } finally { setLoading(false); }
   };

@@ -567,7 +567,7 @@ export default function TeamBackgroundManager() {
                 className="tbm-input"
                 value={config.imageUrl}
                 onChange={e => setConfig(prev => ({ ...prev, imageUrl: e.target.value }))}
-                placeholder="/assets/backgrounds/team-bg.jpg"
+                placeholder="/assets/backgrounds/team-bg.png"
               />
             </div>
           </div>

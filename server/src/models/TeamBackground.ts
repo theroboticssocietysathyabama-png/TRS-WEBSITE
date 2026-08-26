@@ -20,6 +20,10 @@ export interface ITeamBackground extends Document {
   size: 'cover' | 'contain' | 'auto' | string;
   repeat: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y' | string;
   overlayOpacity: number;
+  desktopFocalX?: number;
+  mobileFocalX?: number;
+  desktopHeight?: 'compact' | 'normal' | 'large';
+  mobileHeight?: 'compact' | 'normal' | 'large';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,16 +39,16 @@ const TeamBackgroundSchema = new Schema<ITeamBackground>(
       index: true,
     },
     backgroundImage: {
-      url: { type: String, default: '/assets/backgrounds/team-bg.jpg' },
-      filename: { type: String, default: 'team-bg.jpg' },
+      url: { type: String, default: '/assets/backgrounds/team-bg.png' },
+      filename: { type: String, default: 'team-bg.png' },
       publicId: { type: String, default: '' },
       gridFsFileId: { type: Schema.Types.ObjectId, default: null },
-      contentType: { type: String, default: 'image/jpeg' },
+      contentType: { type: String, default: 'image/png' },
       size: { type: Number, default: 0 },
     },
     imageUrl: {
       type: String,
-      default: '/assets/backgrounds/team-bg.jpg',
+      default: '/assets/backgrounds/team-bg.png',
     },
     enabled: {
       type: Boolean,
@@ -75,6 +79,28 @@ const TeamBackgroundSchema = new Schema<ITeamBackground>(
       default: 0.15,
       min: 0,
       max: 1,
+    },
+    desktopFocalX: {
+      type: Number,
+      default: 50,
+      min: 0,
+      max: 100,
+    },
+    mobileFocalX: {
+      type: Number,
+      default: 50,
+      min: 0,
+      max: 100,
+    },
+    desktopHeight: {
+      type: String,
+      enum: ['compact', 'normal', 'large'],
+      default: 'normal',
+    },
+    mobileHeight: {
+      type: String,
+      enum: ['compact', 'normal', 'large'],
+      default: 'normal',
     },
   },
   { timestamps: true }

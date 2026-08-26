@@ -1,270 +1,475 @@
-# TRS Club Website — Developer Documentation
+# The Robotics Society — Sathyabama (TRS)
+## Complete Website & System Developer Documentation
 
-This document serves as the comprehensive developer guide for the **TRS (The Robotics Society) Sathyabama** website. It outlines the architecture, directory layouts, configuration, database schemas, API routes, frontend components, and scripts required to build, run, and extend this application.
+This document serves as the official and comprehensive developer reference for **The Robotics Society — Sathyabama (TRS)** web application. It documents the end-to-end architecture, monorepo layout, database models, REST APIs, frontend components, state management, animations, administrative tools, security protocols, and deployment procedures.
 
 ---
 
-## 1. High-Level Architecture
+## 1. Executive Summary & Architecture
 
-The project is structured as a decoupled monorepo containing two main folders:
-- **`client/`**: A React 18 Single Page Application (SPA) built with TypeScript and Vite. It utilizes raw Three.js for interactive 3D visualizations.
-- **`server/`**: A Node.js and Express REST API built with TypeScript. It connects to a MongoDB database (via Mongoose), stores images using Cloudinary, and sends email notifications via Nodemailer (SMTP).
+The TRS website is engineered as a high-performance, modern full-stack web application designed with a cyberpunk / robotics dark theme with vibrant cyan highlights (`#00d4ff`), deep space backdrops (`#000005`, `#010208`), frosted glass layers (`backdrop-filter`), hardware-accelerated animations, and responsive layouts across all mobile, tablet, and desktop viewports.
+
+### 1.1 Tech Stack Matrix
+
+| Domain | Technology / Library | Role & Details |
+| :--- | :--- | :--- |
+| **Frontend Framework** | React 18 (TypeScript) | Component-driven Single Page Application (SPA) |
+| **Build & Bundler** | Vite 5 | Lightning-fast HMR, Rollup production bundling |
+| **Routing** | React Router v6 | Declarative client-side routing with scroll restoration |
+| **3D & Canvas Graphics** | Three.js (WebGL) | Interactive 3D Robot container & background particle field |
+| **Motion & Text FX** | GSAP (SplitText & ScrambleText) | Letter hopping mini-robot and cyber text decoding |
+| **HTTP Client** | Axios | Configured API instance with JWT interceptors |
+| **Backend Runtime** | Node.js & Express (TypeScript) | RESTful API server with modular controllers & routes |
+| **Database** | MongoDB & Mongoose | Document database with schema validation & indexing |
+| **Media Storage** | MongoDB GridFS & Cloudinary | Landscape team banners, event photos, and member avatars |
+| **Security & Auth** | JWT, Helmet, bcrypt/HMAC-SHA256 | Admin session auth, rate limiting, and CORS lockdown |
+| **Email Delivery** | Nodemailer (SMTP) | Automated confirmation emails for recruitment applications |
+
+### 1.2 System Architecture Diagram
 
 ```mermaid
 graph TD
-    Client[React SPA Client] -- REST API --> Express[Express API Server]
-    Express -- Read/Write --> MongoDB[(MongoDB Database)]
-    Express -- Upload Media --> Cloudinary[Cloudinary CDN]
-    Express -- Send Confirmation --> SMTP[SMTP Server / Nodemailer]
+    User([User Browser / Mobile])
+    Admin([Administrator])
+
+    subgraph Frontend [React 18 SPA - Vite Client]
+        Splash[Splash Loader - Session Based]
+        Routes[React Router v6]
+        HomeView[Home Page + 3D Robot & Starfield]
+        TeamView[Team Page + Scroll Hero & Member Grid]
+        Pages[About, Events, Gallery, Blog, Join]
+        AdminPanel[Admin Dashboard & Management Suites]
+    end
+
+    subgraph Backend [Express API Server - Node.js]
+        AuthMW[JWT Auth Middleware]
+        RateLimit[Express Rate Limiter & Helmet]
+        Controllers[Member, Event, Blog, Badge, Hero Controllers]
+        GridFS[MongoDB GridFS Storage Engine]
+        MailUtil[SMTP Email Dispatcher]
+    end
+
+    subgraph Persistence [Data Layer]
+        MongoDB[(MongoDB Database)]
+        GridFSBuckets[(GridFS Files & Chunks)]
+        CloudinaryCDN[(Cloudinary Media CDN)]
+    end
+
+    User --> Splash
+    Splash --> Routes
+    Routes --> HomeView & TeamView & Pages
+    Admin --> AdminPanel
+    
+    HomeView & TeamView & Pages -- Public REST API --> RateLimit
+    AdminPanel -- Authenticated REST API (Bearer JWT) --> AuthMW
+    
+    AuthMW --> Controllers
+    RateLimit --> Controllers
+    Controllers --> MongoDB
+    Controllers --> GridFS
+    Controllers --> MailUtil
+    GridFS --> GridFSBuckets
 ```
 
 ---
 
-## 2. Directory Layouts
+## 2. Monorepo Directory Structure
 
-### 2.1 Client Folder Structure
-The [client](file:///c:/Projects/TRS/client) application houses the entire user interface and public assets.
-
-*   [package.json](file:///c:/Projects/TRS/client/package.json) — Core scripts, React 18, and Three.js dependencies.
-*   [vite.config.ts](file:///c:/Projects/TRS/client/vite.config.ts) — Vite configuration for plugins, assets, and server proxy.
-*   `public/` — Assets served statically, such as logos, campus backgrounds, and 3D models.
-    *   `assets/models/RobotExpressive.glb` — The 3D robot model loaded by Three.js.
-*   `src/` — React application source code:
-    *   [App.tsx](file:///c:/Projects/TRS/client/src/App.tsx) — Main layout, router configuration, page routing, and Splash Loader initialization.
-    *   [main.tsx](file:///c:/Projects/TRS/client/src/main.tsx) — The application entry point mounting React to the DOM.
-    *   `components/` — Reusable presentation and interactive components:
-        *   [Robot3D.tsx](file:///c:/Projects/TRS/client/src/components/Robot3D.tsx) — Main interactive 3D robot container.
-        *   [HeroCanvas.tsx](file:///c:/Projects/TRS/client/src/components/HeroCanvas.tsx) — High-performance Three.js background particle animation.
-        *   [Navbar.tsx](file:///c:/Projects/TRS/client/src/components/Navbar.tsx) & [Footer.tsx](file:///c:/Projects/TRS/client/src/components/Footer.tsx) — Structural layout elements.
-        *   [ImageCropper.tsx](file:///c:/Projects/TRS/client/src/components/ImageCropper.tsx) — Utility for cropping user photos during upload.
-        *   [Loader.tsx](file:///c:/Projects/TRS/client/src/components/Loader.tsx) & [SplashLoader.tsx](file:///c:/Projects/TRS/client/src/components/SplashLoader.tsx) — Animated screen loaders.
-    *   `context/` — State providers:
-        *   [AuthContext.tsx](file:///c:/Projects/TRS/client/src/context/AuthContext.tsx) — Manages authentication token and administrator state.
-    *   `pages/` — Top-level views split into public pages and administrative interfaces:
-        *   `website/` — Public views (Home, About, Team, Events, Gallery, Blog, BlogPost, Join, Login).
-        *   `admin/` — Protected dashboards (AdminLayout, Dashboard, TeamManagement, EventsManagement, NewJoiners, Settings).
-    *   `services/` — Axios configurations and API service integration wrappers:
-        *   [axiosInstance.ts](file:///c:/Projects/TRS/client/src/services/axiosInstance.ts) — Default Axios setup appending JWT Bearer tokens to requests.
-    *   `styles/` — Global CSS styling sheets.
-    *   `types/` — Shared TypeScript interface declarations.
-
-### 2.2 Server Folder Structure
-The [server](file:///c:/Projects/TRS/server) application manages requests, handles database models, and provides utility scripts.
-
-*   [package.json](file:///c:/Projects/TRS/server/package.json) — Backend dependencies, ts-node-dev configuration, and seed scripts.
-*   `src/` — Server source code:
-    *   [server.ts](file:///c:/Projects/TRS/server/src/server.ts) — The primary server entry point. Configures Helmet, global CORS, Express rate-limit, body parsing limits, error handling, database connection, and routing.
-    *   `controllers/` — Request handlers mapping inputs to database mutations:
-        *   [authController.ts](file:///c:/Projects/TRS/server/src/controllers/authController.ts) — Administrator login logic.
-        *   [memberController.ts](file:///c:/Projects/TRS/server/src/controllers/memberController.ts) — CRUD operations for member rosters, including Cloudinary upload integrations.
-        *   [joinController.ts](file:///c:/Projects/TRS/server/src/controllers/joinController.ts) — Form validations and handlers for prospective member requests.
-        *   [settingsController.ts](file:///c:/Projects/TRS/server/src/controllers/settingsController.ts) — Admin profile management and credentials updates.
-        *   [dashboardController.ts](file:///c:/Projects/TRS/server/src/controllers/dashboardController.ts) — Aggregates count summaries for administrative statistics.
-    *   `middleware/` — Exress request gatekeepers:
-        *   [requireAuth.ts](file:///c:/Projects/TRS/server/src/middleware/requireAuth.ts) — JSON Web Token validator protecting secure endpoints.
-        *   [generateToken.ts](file:///c:/Projects/TRS/server/src/middleware/generateToken.ts) — Utility for creating sign-in JWTs.
-    *   `models/` — MongoDB Mongoose schema models.
-    *   `routes/` — Endpoint definitions mapping paths to controllers.
-    *   `scripts/` — Database migration, testing, and administration utility scripts.
-    *   `utils/` — Utility files:
-        *   [email.ts](file:///c:/Projects/TRS/server/src/utils/email.ts) — SMTP configuration and HTML email formatting.
-
----
-
-## 3. Database Schema Models
-
-The database models are defined using Mongoose schemas. Below are the key data interfaces.
-
-### 3.1 Admin Schema
-Tracks administrator login profiles. Password verification is performed using a custom HMAC-SHA256 signature with a system-wide static salt key.
-*   **Path**: [Admin.ts](file:///c:/Projects/TRS/server/src/models/Admin.ts)
-*   **Fields**:
-    *   `name` (String, Required): Name of the administrator.
-    *   `email` (String, Required, Unique, Lowercase, Indexed): Login email.
-    *   `passwordHash` (String, Required): HMAC-SHA256 hashed password.
-    *   `isActive` (Boolean, Default: `true`): Determines status.
-    *   `lastLogin` (Date): Records the timestamp of the last login session.
-
-### 3.2 Member Schema
-Manages club members displayed in the public and admin views.
-*   **Path**: [Member.ts](file:///c:/Projects/TRS/server/src/models/Member.ts)
-*   **Fields**:
-    *   `name` (String, Required, Indexed): Full name of the member.
-    *   `dept` (String, Required): Department (e.g., `AIML`, `AIR`, `AIDS`, `CS`).
-    *   `year` (String): Year of study (e.g., `1st Year`, `2nd Year`, `3rd Year`, `4th Year`).
-    *   `division` (String, Required, Enum): Options: `Technical`, `Management`, `Design`, `Logistics`, `Media`.
-    *   `skills` (Array of Strings): Specific technical capabilities.
-    *   `photo` (String): Cloudinary image URL or base64 encoded thumbnail.
-    *   `role` (String): Custom title/role (e.g., `Lead`, `Member`).
-    *   `linkedin` (String): LinkedIn URL.
-    *   `instagram` (String): Instagram URL.
-    *   `isActive` (Boolean, Default: `true`): Status indicator.
-
-### 3.3 Event Schema
-Houses scheduled and archived events.
-*   **Path**: [Event.ts](file:///c:/Projects/TRS/server/src/models/Event.ts)
-*   **Fields**:
-    *   `title` (String, Required): Event title.
-    *   `type` (String): Type (e.g., `Workshop`, `Hackathon`).
-    *   `category` (String): Internal category tags.
-    *   `date` (String): Calendar date representation.
-    *   `time` (String): Timing detail.
-    *   `venue` (String): Location/Platform.
-    *   `description` (String): Event outline details.
-    *   `regLink` (String): Registration link (e.g., Google Form).
-    *   `regClosed` (Boolean, Default: `false`): Closes registration buttons when `true`.
-
-### 3.4 Join Request Schema
-Stores recruitment forms submitted by prospective students.
-*   **Path**: [JoinRequest.ts](file:///c:/Projects/TRS/server/src/models/JoinRequest.ts)
-*   **Fields**:
-    *   `name` (String, Required): Student's full name.
-    *   `email` (String, Required, Lowercase, Indexed): Student email.
-    *   `phone` (String, Required): Student contact phone number.
-    *   `year` (String, Required): Current college year.
-    *   `branch` (String): Branch of study.
-    *   `team` (String): Preferred club division.
-    *   `reason` (String): Pitch for joining the club (max 2000 chars).
+```text
+TRS-WEBSITE/
+├── client/                     # Frontend React 18 + Vite Application
+│   ├── public/                 # Static assets (3D GLB models, logos, backgrounds)
+│   │   └── assets/
+│   │       ├── backgrounds/    # campus-bg.jpg, team-bg.png, etc.
+│   │       ├── logos/          # trs-logo.jpg, favicon.png
+│   │       └── models/         # RobotExpressive.glb (Three.js 3D Robot)
+│   ├── src/
+│   │   ├── components/         # Reusable presentation & visual components
+│   │   │   ├── BadgeTicker.tsx # Achievement badge infinite carousel
+│   │   │   ├── DomeSVG.tsx     # Hero decorative cyber geometry
+│   │   │   ├── Footer.tsx      # Global footer with branding & social links
+│   │   │   ├── HeroCanvas.tsx  # Optimized Three.js particle & starfield background
+│   │   │   ├── HeroTitle.tsx   # GSAP hopping robot & SATHYABAMA decode title
+│   │   │   ├── HeroTopicRotator.tsx # Cycling technical domain tags
+│   │   │   ├── ImageCropper.tsx# Client-side 1:1 image cropping tool
+│   │   │   ├── Loader.tsx      # In-page data fetching spinner
+│   │   │   ├── Navbar.tsx      # Fixed navigation with persistent hamburger
+│   │   │   ├── Robot3D.tsx     # WebGL 3D Robot container (Three.js)
+│   │   │   ├── SplashLoader.tsx# Global first-entry session loader
+│   │   │   ├── TickerBar.tsx   # Live announcement ticker
+│   │   │   └── TRSIntro/       # Canvas logo reveal animations
+│   │   ├── constants/          # Official teams, divisions, and badges
+│   │   ├── context/            # AuthContext (JWT & login state)
+│   │   ├── hooks/              # Custom React hooks (e.g., useScrollAnimations)
+│   │   ├── lib/                # GSAP registration & motion helpers
+│   │   ├── pages/
+│   │   │   ├── admin/          # Protected Admin interfaces
+│   │   │   │   ├── AboutContentManagement.tsx
+│   │   │   │   ├── AdminLayout.tsx
+│   │   │   │   ├── BadgesManagement.tsx
+│   │   │   │   ├── BlogManagement.tsx
+│   │   │   │   ├── Dashboard.tsx
+│   │   │   │   ├── EventsManagement.tsx
+│   │   │   │   ├── GalleryManagement.tsx
+│   │   │   │   ├── NewJoiners.tsx
+│   │   │   │   ├── Settings.tsx
+│   │   │   │   ├── TeamBackgroundManager.tsx
+│   │   │   │   ├── TeamHeroManager.tsx
+│   │   │   │   ├── TeamManagement.tsx
+│   │   │   │   └── TickerManagement.tsx
+│   │   │   └── website/        # Public Views
+│   │   │       ├── About.tsx, Blog.tsx, BlogPost.tsx, Events.tsx
+│   │   │       ├── Gallery.tsx, Home.tsx, Join.tsx, Login.tsx, Team.tsx
+│   │   ├── services/           # Axios service modules
+│   │   ├── styles/             # Global CSS styles & design tokens
+│   │   ├── types/              # TypeScript type definitions
+│   │   ├── App.tsx             # Application router & session loader gateway
+│   │   └── main.tsx            # React DOM mounting entry point
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
+│
+├── server/                     # Backend Node.js + Express + TypeScript API
+│   ├── src/
+│   │   ├── config/             # Database connection & GridFS bucket setup
+│   │   ├── constants/          # Official teams & constants
+│   │   ├── controllers/        # Route controllers handling business logic
+│   │   │   ├── aboutController.ts
+│   │   │   ├── authController.ts
+│   │   │   ├── badgeController.ts
+│   │   │   ├── blogController.ts
+│   │   │   ├── dashboardController.ts
+│   │   │   ├── eventController.ts
+│   │   │   ├── galleryController.ts
+│   │   │   ├── joinController.ts
+│   │   │   ├── memberController.ts
+│   │   │   ├── settingsController.ts
+│   │   │   ├── teamBackgroundController.ts
+│   │   │   └── tickerController.ts
+│   │   ├── middleware/         # requireAuth, rateLimiter, gridfsUpload
+│   │   ├── models/             # Mongoose Schema Definitions
+│   │   │   ├── About.ts, Admin.ts, Badge.ts, Blog.ts, Event.ts
+│   │   │   ├── Gallery.ts, JoinRequest.ts, Member.ts, TeamBackground.ts, Ticker.ts
+│   │   ├── routes/             # Express route declarations
+│   │   ├── scripts/            # Admin seeding & database audit utilities
+│   │   ├── utils/              # Email formatting & SMTP dispatcher
+│   │   └── server.ts           # Express server bootstrap entry point
+│   ├── package.json
+│   └── tsconfig.json
+│
+├── DEVELOPER.md                # System Documentation (This file)
+└── README.md
+```
 
 ---
 
-## 4. API Endpoints Reference
+## 3. Database Schema Models (Mongoose)
 
-All endpoints are prefixed with `/api`. Security rules are enforced via the [requireAuth.ts](file:///c:/Projects/TRS/server/src/middleware/requireAuth.ts) middleware.
+### 3.1 `Member` (`server/src/models/Member.ts`)
+Manages team member records across the 5 official TRS divisions.
+```typescript
+export interface IMember extends Document {
+  name: string;
+  dept: string;             // e.g., AIML, CSE, ECE, Mechanical
+  year: string;             // 1st Year, 2nd Year, 3rd Year, 4th Year
+  division: string;         // 'Admin' | 'Technical' | 'Management' | 'Design & Media' | 'Logistics'
+  team?: string;            // Synchronized with division
+  skills: string[];         // Array of technical capabilities
+  photo: string;            // Base64 data URL or Cloudinary URL
+  role?: string;            // Lead, Vice Chair, Mentor, Core Member, etc.
+  linkedin?: string;        // Optional LinkedIn Profile URL
+  instagram?: string;       // Optional Instagram Profile URL
+  github?: string;          // Optional GitHub Profile URL
+  isActive: boolean;        // Default: true
+  createdAt: Date;
+  updatedAt: Date;
+}
+```
 
-| Route | Method | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `/auth/login` | POST | Public | Authenticates admin credentials, returns JWT. Limit: 5 requests per 15 mins. |
-| `/dashboard/stats` | GET | Protected | Returns aggregate dashboard metrics (Members, Join Requests, Events count). |
-| `/join-requests` | POST | Public | Submits a recruitment form, triggers email. Limit: 3 requests per hour. |
-| `/join-requests` | GET | Protected | Retrieves all recruitment applications. |
-| `/members` | GET | Public | Returns all active member records. |
-| `/members/:id` | GET | Public | Returns a single member's details. |
-| `/members/division/:division` | GET | Public | Returns members filtered by team division. |
-| `/members` | POST | Protected | Creates a new member. Accepts base64 image data (limit 20MB). |
-| `/members/:id` | PUT | Protected | Modifies details of a specific member. |
-| `/members/:id` | DELETE | Protected | Permanently removes a member from the registry. |
-| `/events` | GET | Public | Returns list of events, sorted by creation date. |
-| `/events` | POST | Protected | Creates a new event. |
-| `/events/:id` | PUT | Protected | Updates existing event records. |
-| `/events/:id` | DELETE | Protected | Deletes an event record. |
-| `/settings/profile` | PUT | Protected | Updates current logged-in admin username and email. |
-| `/settings/change-password`| PUT | Protected | Hashes and updates login credentials. |
-| `/health` | GET | Public | Confirms running status and database connection states. |
+### 3.2 `TeamBackground` (`server/src/models/TeamBackground.ts`)
+Controls the responsive landscape hero banner on the Team Page with GridFS file storage and focal point coordinates.
+```typescript
+export interface ITeamBackground extends Document {
+  imageUrl: string;         // GridFS streaming URL (/api/team-background/image/:id) or static asset
+  gridFsFileId?: Schema.Types.ObjectId;
+  desktopFocalX: number;    // 0 to 100 (horizontal focal percentage for desktop)
+  mobileFocalX: number;     // 0 to 100 (horizontal focal percentage for mobile)
+  desktopHeight: string;    // 'compact' | 'normal' | 'large'
+  mobileHeight: string;     // 'compact' | 'normal' | 'large'
+  enabled: boolean;
+  updatedAt: Date;
+}
+```
 
----
+### 3.3 `Admin` (`server/src/models/Admin.ts`)
+Stores administrator accounts with HMAC-SHA256 password hashing with a server-side static salt key.
+```typescript
+export interface IAdmin extends Document {
+  name: string;
+  email: string;            // Unique, lowercase, indexed
+  passwordHash: string;     // HMAC-SHA256 hash
+  role: 'superadmin' | 'admin' | 'editor';
+  isActive: boolean;
+  lastLogin?: Date;
+}
+```
 
-## 5. Frontend Visual Effects (Three.js)
+### 3.4 `Event` (`server/src/models/Event.ts`)
+Houses technical workshops, hackathons, guest lectures, and symposiums.
+```typescript
+export interface IEvent extends Document {
+  title: string;
+  type: string;             // Workshop, Hackathon, Symposium, Webinar
+  category: string;
+  date: string;
+  time: string;
+  venue: string;
+  description: string;
+  regLink: string;          // Registration link
+  regClosed: boolean;       // If true, registration is marked closed
+  photo: string;
+  coordinators: Array<{ name: string; contact?: string; role?: string }>;
+}
+```
 
-The application utilizes Raw Three.js libraries dynamically.
+### 3.5 `Blog` (`server/src/models/Blog.ts`)
+Technical articles, project breakdowns, and club publications.
+```typescript
+export interface IBlog extends Document {
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;          // Markdown or formatted HTML content
+  author?: string;
+  memberId?: Schema.Types.ObjectId; // Reference to Member
+  tags: string[];
+  category: string;
+  photo?: string;
+  published: boolean;
+}
+```
 
-### 5.1 Interactive 3D Robot Component
-The [Robot3D.tsx](file:///c:/Projects/TRS/client/src/components/Robot3D.tsx) component initializes a interactive WebGL context.
-*   **Model Asset**: [RobotExpressive.glb](file:///c:/Projects/TRS/client/public/assets/models/RobotExpressive.glb) is loaded using `GLTFLoader`.
-*   **Lighting Matrix**:
-    *   `AmbientLight`: General soft bluish illumination.
-    *   `DirectionalLight` (Key, Fill, Rim): Highlights model definition, adding depth.
-    *   `PointLight`: Placed at the chest center to simulate a pulsing power reactor core.
-*   **Controls**: Includes `OrbitControls` configured with soft constraints (`dampingFactor: 0.06`, `minDistance`, `maxDistance`) and slow auto-rotation.
-*   **Animations**: Employs an `AnimationMixer` to automatically execute the model's `'Idle'` animations sequence.
-*   **Performance Optimization**: Employs custom material traversing, adjusting metalness, roughness, and emissive parameters based on mesh names, ensuring smooth client processing.
+### 3.6 `Badge` (`server/src/models/Badge.ts`)
+Official achievement badges assigned to standout members.
+```typescript
+export interface IBadge extends Document {
+  memberId?: Schema.Types.ObjectId;
+  memberName: string;
+  badgeType: 'top-performer' | 'event-architect' | 'hall-of-innovators' | 'innovation-builder' | 'future-builder';
+  badgeLabel: string;
+  reason?: string;
+  issuedAt: Date;
+}
+```
 
-### 5.2 Starfield & Particle Canvas
-The [HeroCanvas.tsx](file:///c:/Projects/TRS/client/src/components/HeroCanvas.tsx) provides a full-bleed interactive background on the homepage.
-*   **Performance Tuning**: Runs at a locked frame rate threshold of **40 FPS (25ms)**. Sets `powerPreference` to `'low-power'` and forces device pixel ratios to `1` (avoiding high-DPI overhead).
-*   **Particle Generation**: Generates 280 white stars drifting forward along the Z-axis, resetting position once passed, combined with 80 cyan drifting atmospheric particles.
-*   **Visual Assets**: Adds a wireframe icosahedron sphere and rotating orbits offset on the right-hand panel, alongside an animated scan beam moving vertically across the viewport.
-*   **Parallax**: Translates mouse movements (`mousemove`) into subtle camera tilting angles.
-
----
-
-## 6. Local Setup and Deployment
-
-### 6.1 Requirements
-*   **Node.js**: version `20.x` or newer.
-*   **MongoDB**: local database instance or Mongo Atlas cluster connection.
-*   **Cloudinary Account**: required for profile image storage.
-
-### 6.2 Setup Steps
-
-1.  **Configure Server Environment Variables**
-    Create a `.env` file in the [server](file:///c:/Projects/TRS/server) folder matching the variables in [server/.env.example](file:///c:/Projects/TRS/server/.env.example):
-    ```env
-    PORT=5000
-    MONGO_URI=mongodb+srv://... (or mongodb://localhost:27017/trs)
-    CORS_ORIGIN=http://localhost:5173
-    JWT_SECRET=use_a_strong_random_hash_key
-    PASSWORD_SALT=use_a_strong_random_hash_key
-    CLOUDINARY_CLOUD_NAME=your_cloud_name
-    CLOUDINARY_API_KEY=your_api_key
-    CLOUDINARY_API_SECRET=your_api_secret
-    
-    # SMTP details for candidate application response emails
-    SMTP_HOST=smtp.gmail.com
-    SMTP_PORT=587
-    SMTP_USER=your-email@gmail.com
-    SMTP_PASS=your-google-app-password
-    ```
-
-2.  **Configure Client Environment Variables**
-    Create a `.env` file in the [client](file:///c:/Projects/TRS/client) folder:
-    ```env
-    VITE_API_BASE=http://localhost:5000
-    ```
-
-3.  **Install & Start Server**
-    ```bash
-    cd server
-    npm install
-    # Seed the initial admin account
-    npm run create-admin
-    # Run the server in hot-reload mode
-    npm run dev
-    ```
-
-4.  **Install & Start Client**
-    Open a new terminal window:
-    ```bash
-    cd client
-    npm install
-    # Launch Vite client
-    npm run dev
-    ```
-
----
-
-## 7. Development & Testing Scripts
-
-Several auxiliary script are configured in the server's package config to aid operations:
-
-*   **Initialize Administrator Accounts**:
-    *   Runs the file [createAdmin.ts](file:///c:/Projects/TRS/server/src/scripts/createAdmin.ts) using:
-        ```bash
-        npm run create-admin
-        ```
-        This script removes any preexisting administrators with the default email and inserts a seeded credentials record (`bersinmail@gmail.com` with name `Bersin` and default login credentials). **Note**: Remember to update the defaults or modify the script database inputs prior to staging.
-*   **Check Member Database State**:
-    *   Examines MongoDB collection entities using [checkMembers.ts](file:///c:/Projects/TRS/server/src/scripts/checkMembers.ts):
-        ```bash
-        npx ts-node src/scripts/checkMembers.ts
-        ```
-*   **Validate Endpoint Operations**:
-    *   Triggers mock API updates to double-check local port configurations using [testApiUpdate.ts](file:///c:/Projects/TRS/server/src/scripts/testApiUpdate.ts):
-        ```bash
-        npx ts-node src/scripts/testApiUpdate.ts
-        ```
+### 3.7 `JoinRequest` (`server/src/models/JoinRequest.ts`)
+Recruitment applications submitted by students via the `/join` page.
+```typescript
+export interface IJoinRequest extends Document {
+  name: string;
+  email: string;            // Indexed
+  phone: string;
+  dept: string;
+  year: string;
+  team: string;             // Preferred division
+  skills: string[];
+  reason: string;           // Statement of purpose
+  status: 'pending' | 'reviewed' | 'accepted' | 'rejected';
+}
+```
 
 ---
 
-## 8. Security & Performance Configurations
+## 4. Complete REST API Reference
 
-1.  **Request Protection Mechanisms**:
-    *   **Helmet.js**: Configures Secure HTTP headers protecting against common clickjacking, injection, and scripting attacks.
-    *   **Express Rate Limit**: Imposes a global client limit of 100 requests per 15-minute window for overall backend safety.
-    *   **Authentication Guard**: The login endpoint is protected by a separate limit of 5 requests per 15 minutes. Submission of recruitment registration forms is restricted to 3 requests per hour.
-2.  **Memory & Payload Size Adjustments**:
-    *   Default Express request limits restrict incoming request bodies to 1MB.
-    *   To support members uploading full base64 images, body parsing thresholds for POST/PUT requests on `/api/members` endpoints are extended to **20MB** dynamically in [server.ts](file:///c:/Projects/TRS/server/src/server.ts#L64-L67).
-3.  **Active CORS Matrix**:
-    *   During deployment, endpoints are restricted to domains declared inside `CORS_ORIGIN` and `FRONT_URL` parameters.
-    *   In non-production execution contexts (`process.env.NODE_ENV !== 'production'`), request headers originating from `localhost` or typical private network IP ranges are bypassed automatically to ease localized network debugging.
+All endpoints are prefixed with `/api`. Protected routes require an `Authorization: Bearer <token>` header verified by `requireAuth.ts`.
+
+### 4.1 Authentication & Admin
+- `POST /api/auth/login` — Authenticate admin credentials and receive JWT. (Rate limit: 5 req / 15 min)
+- `GET /api/dashboard/stats` — **[Protected]** Return aggregate counts for Members, Events, Blogs, and Join Requests.
+- `PUT /api/settings/profile` — **[Protected]** Update current administrator name & email.
+- `PUT /api/settings/change-password` — **[Protected]** Update admin password hash.
+
+### 4.2 Members & Team
+- `GET /api/members` — Retrieve all active members sorted by division and hierarchy.
+- `GET /api/members/:id` — Retrieve a single member's profile.
+- `GET /api/members/division/:division` — Retrieve members filtered by canonical division.
+- `POST /api/members` — **[Protected]** Create member (Validates name, department, official team, and optional LinkedIn/Instagram/GitHub URLs).
+- `PUT /api/members/:id` — **[Protected]** Update member record.
+- `DELETE /api/members/:id` — **[Protected]** Delete member record.
+
+### 4.3 Team Page Hero & GridFS
+- `GET /api/team-background` — Retrieve active team hero settings (focal coordinates, heights, image URL).
+- `PUT /api/team-background` — **[Protected]** Update hero banner configuration.
+- `POST /api/team-background/upload` — **[Protected]** Upload custom landscape banner into MongoDB GridFS bucket (supports PNG, JPEG, WebP up to 15MB).
+- `GET /api/team-background/image/:id` — Stream raw binary image data from GridFS with HTTP caching headers.
+
+### 4.4 Events
+- `GET /api/events` — Retrieve all events (upcoming and completed).
+- `GET /api/events/:id` — Retrieve single event details.
+- `POST /api/events` — **[Protected]** Create new event.
+- `PUT /api/events/:id` — **[Protected]** Update event details or toggle registration status.
+- `DELETE /api/events/:id` — **[Protected]** Delete event.
+
+### 4.5 Blogs & Technical Articles
+- `GET /api/blogs` — Retrieve published articles.
+- `GET /api/blogs/:id` — Retrieve single blog by ID or slug.
+- `POST /api/blogs` — **[Protected]** Create article (supports author Member link).
+- `PUT /api/blogs/:id` — **[Protected]** Update article.
+- `DELETE /api/blogs/:id` — **[Protected]** Delete article.
+
+### 4.6 Badges & Achievements
+- `GET /api/badges` — Retrieve all assigned achievement badges.
+- `POST /api/badges` — **[Protected]** Assign badge to a team member.
+- `DELETE /api/badges/:id` — **[Protected]** Revoke/delete badge.
+
+### 4.7 Recruitment (Join Requests)
+- `POST /api/join-requests` — Submit application form. Automatically triggers SMTP email receipt to applicant. (Rate limit: 3 req / hour)
+- `GET /api/join-requests` — **[Protected]** View recruitment submissions.
+- `PUT /api/join-requests/:id` — **[Protected]** Update applicant status (`pending`, `reviewed`, `accepted`, `rejected`).
+
+---
+
+## 5. Core Frontend Architecture & Interactive Workflows
+
+### 5.1 Global Entrance Loader (First-Entry-Only)
+- **Problem Solved**: High-impact brand animations should welcome first-time visitors without becoming an annoying roadblock on page refreshes or route navigation.
+- **Implementation (App.tsx)**:
+  - Initializes state using `sessionStorage.getItem('trs-loader-shown') === 'true'`.
+  - First session visit ➔ `<SplashLoader />` executes canvas logo reveal, hold, zoom, and fade-out ➔ On complete, writes `'true'` to `sessionStorage`.
+  - Page refresh or internal route changes ➔ Loader is skipped immediately with 0 delay.
+
+### 5.2 Home Page Hero & 3D Visuals
+- **Desktop Layout**:
+  - Left side (58% width): `HeroTitle` featuring GSAP SplitText character-hopping mini-robot across `THE ROBOTICS SOCIETY` + ScrambleText decode for `SATHYABAMA`.
+  - `HeroTopicRotator`: Smoothly transitions emerging tech domains (Computer Vision, Autonomous Systems, IoT, etc.).
+  - Right side: `DomeSVG` cyber wireframe and Three.js starfield (`HeroCanvas.tsx`).
+  - Scroll down: Interactive WebGL 3D Robot container (`Robot3D.tsx`) with orbit controls and idle animations.
+- **Mobile-Only Hero Optimization (`<= 860px` down to `320px`)**:
+  - Symmetrical centering of the entire hero composition.
+  - Responsive `clamp()` typography: `clamp(2.5rem, 11.2vw, 4.2rem)` scaling down safely without viewport overflow.
+  - Robot hop trajectory dynamically clamped with `Math.min(targetX, maxRestX)` to prevent horizontal clipping.
+
+### 5.3 Team Page — Two-Stage Scroll Experience
+- **Architecture (Team.tsx)**:
+  1. **Landing State (`scrollY = 0`)**: Clean landscape hero photo only. Text overlay is hidden (`opacity: 0`).
+  2. **Scroll Phase**: A passive scroll listener attaches `.tm-revealed` to the hero container, smoothly sliding and fading the **"OUR TEAM"** frosted glass cyber card directly **on top of the photo**.
+  3. **Continue Scrolling**: Photo + overlaid text scroll together out of view.
+  4. **Content Phase**: `BadgeTicker`, 5 Division tabs (`Admin`, `Technical`, `Management`, `Design & Media`, `Logistics`), and member cards follow.
+- **Social Links Integration**:
+  - Cards conditionally display **LinkedIn + Instagram + GitHub** circular glass buttons (`target="_blank" rel="noopener noreferrer"`).
+  - Backward compatible: Members with only partial or no social links render without empty button placeholders.
+
+### 5.4 Mobile Navigation & Persistent Background
+- **Architecture (Navbar.tsx)**:
+  - The `.nav-ham` button owns its frosted glass background (`background: rgba(4, 8, 24, 0.88)`, `backdrop-filter: blur(12px)`, `border: 1px solid rgba(0, 212, 255, 0.35)`).
+  - Remains consistently visible with high contrast over hero banners, white backgrounds, cards, and the footer.
+  - Layering hierarchy: `.nav-nav: 1050`, `.nav-ham: 1055`, `.nav-overlay: 1090`, `.nav-drawer: 1100`.
+
+### 5.5 Admin Hero Manager (TeamHeroManager.tsx)
+- Integrated inside `TeamManagement.tsx` subtab.
+- Features **Dual Live Previews** (Desktop View + Mobile Phone Simulator) showing the live Image + Text overlay composition.
+- Interactive horizontal focal point sliders (`0% - 100%`) for mobile and desktop cropping control.
+- Height presets (`Compact`, `Normal`, `Large`).
+- MongoDB GridFS direct upload pipeline with instant preview and default restoration.
+
+---
+
+## 6. Security, Hardening & Ergonomics
+
+1. **Hidden Admin Portal Shortcuts**:
+   - Keyboard triggers: `Ctrl + Shift + A`, `Ctrl + Shift + T`, `Ctrl + Shift + L`, or `Ctrl + ~`.
+   - Touch trigger: Triple-tap the TRS logo in the navigation header within 600ms.
+   - Input guard: Shortcuts ignore keypresses if the user is typing inside `<input>`, `<textarea>`, or content-editable elements.
+2. **Password Security**:
+   - Stored passwords utilize HMAC-SHA256 signatures with a static salt secret (`PASSWORD_SALT`).
+3. **Payload & Upload Security**:
+   - Normal JSON requests are restricted to 1MB.
+   - Profile photo and GridFS routes support payloads up to 15–20MB for high-resolution graphics.
+4. **CORS & Environment Boundaries**:
+   - Local development permits private network origins for mobile device testing.
+   - Production restricts origins strictly to registered production domains.
+5. **Accessibility & Motion Preference**:
+   - Every animation respects `prefers-reduced-motion: reduce`, providing immediate rendering without transitional movement for users with vestibular sensitivities.
+
+---
+
+## 7. Local Development & Deployment
+
+### 7.1 Prerequisites
+- **Node.js**: `v20.x` or higher
+- **MongoDB**: Local `mongod` service or MongoDB Atlas cluster URI
+- **Cloudinary / SMTP**: Credentials for media CDN and email notifications
+
+### 7.2 Environment Configuration
+
+#### `server/.env`
+```env
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/trs
+CORS_ORIGIN=http://localhost:5173
+JWT_SECRET=your_jwt_secret_key_here
+PASSWORD_SALT=your_password_salt_key_here
+
+# Cloudinary CDN Configuration
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+# SMTP Email Configuration (Gmail App Password or custom SMTP)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_app_password
+```
+
+#### `client/.env`
+```env
+VITE_API_BASE=http://localhost:5000
+```
+
+### 7.3 Installation & Execution Commands
+
+```bash
+# 1. Start Server
+cd server
+npm install
+npm run create-admin    # Seeds initial administrator account
+npm run dev             # Launches ts-node-dev hot reload at :5000
+
+# 2. Start Client (in a separate terminal)
+cd client
+npm install
+npm run dev             # Launches Vite dev server at :5173
+```
+
+### 7.4 Production Build Verification
+
+```bash
+# Build & verify backend TypeScript compilation
+cd server
+npm run build           # Executes tsc (0 errors)
+
+# Build & verify frontend Vite production bundle
+cd client
+npm run build           # Executes tsc && vite build (0 errors)
+```
+
+---
+
+## 8. Maintainer & Extension Guidelines
+
+1. **Adding a New Team Division**:
+   - Update `OFFICIAL_TEAMS` in both `client/src/constants/teams.ts` and `server/src/constants/teams.ts`.
+   - Update Mongoose enum validation in `server/src/models/Member.ts`.
+2. **Adding New Social Profile Types to Members**:
+   - Add the field to `IMember` and `MemberSchema` in `server/src/models/Member.ts`.
+   - Add controller normalization and URL validation in `server/src/controllers/memberController.ts`.
+   - Add the field to `TeamMember` in `client/src/types/index.ts` and `CreateMemberPayload` in `client/src/services/admin/teamService.ts`.
+   - Update `TeamManagement.tsx` form inputs and `Team.tsx` card social row rendering.
+3. **Updating Hero 3D Models**:
+   - Place optimized `.glb` models inside `client/public/assets/models/`.
+   - Load through Three.js `GLTFLoader` with texture compression in `client/src/components/Robot3D.tsx`.
+
+---
+*Maintained by The Robotics Society — Sathyabama (TRS) Technical Division.*

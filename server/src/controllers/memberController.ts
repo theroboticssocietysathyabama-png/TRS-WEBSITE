@@ -48,14 +48,36 @@ export async function getMemberById(req: Request, res: Response): Promise<void> 
   }
 }
 
+function isValidGitHubUrl(val?: string): boolean {
+  if (!val || !val.trim()) return true;
+  const str = val.trim();
+  try {
+    const withProto = str.startsWith('http://') || str.startsWith('https://') ? str : `https://${str}`;
+    const parsed = new URL(withProto);
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'github.com' && host !== 'www.github.com') return false;
+    const pathname = parsed.pathname.replace(/^\/+|\/+$/g, '');
+    return pathname.length > 0 && /^[a-zA-Z0-9_.-]+(\/[a-zA-Z0-9_.-]+)*$/.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
+function normalizeSocialUrl(val?: string): string {
+  if (!val || !val.trim()) return '';
+  const str = val.trim();
+  if (str.startsWith('http://') || str.startsWith('https://')) return str;
+  return `https://${str}`;
+}
+
 /* ── POST /api/members ────────────────────────────────
    Admin — create a new member                         */
 export async function createMember(req: Request, res: Response): Promise<void> {
   try {
-    const { name, dept, year, division, team, skills, photo, role, linkedin, instagram } = req.body as {
+    const { name, dept, year, division, team, skills, photo, role, linkedin, instagram, github } = req.body as {
       name: string; dept: string; year: string; division?: string; team?: string;
       skills?: string[]; photo?: string; role?: string;
-      linkedin?: string; instagram?: string;
+      linkedin?: string; instagram?: string; github?: string;
     };
 
     if (!name?.trim()) {
@@ -79,6 +101,11 @@ export async function createMember(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    if (github && !isValidGitHubUrl(github)) {
+      res.status(400).json({ message: 'GitHub URL is invalid. Please enter a valid GitHub profile URL.' });
+      return;
+    }
+
     const member = await Member.create({
       name:      name.trim(),
       dept:      dept.trim(),
@@ -88,8 +115,9 @@ export async function createMember(req: Request, res: Response): Promise<void> {
       skills:    Array.isArray(skills) ? skills.map(s => s.trim()).filter(Boolean) : [],
       photo:     photo ?? '',
       role:      role?.trim()      ?? '',
-      linkedin:  linkedin?.trim()  ?? '',
-      instagram: instagram?.trim() ?? '',
+      linkedin:  normalizeSocialUrl(linkedin),
+      instagram: normalizeSocialUrl(instagram),
+      github:    normalizeSocialUrl(github),
     });
 
     res.status(201).json(member);
@@ -103,11 +131,16 @@ export async function createMember(req: Request, res: Response): Promise<void> {
    Admin — update an existing member                   */
 export async function updateMember(req: Request, res: Response): Promise<void> {
   try {
-    const { name, dept, year, division, team, skills, photo, role, isActive, linkedin, instagram } = req.body as {
+    const { name, dept, year, division, team, skills, photo, role, isActive, linkedin, instagram, github } = req.body as {
       name?: string; dept?: string; year?: string; division?: string; team?: string;
       skills?: string[]; photo?: string; role?: string;
-      isActive?: boolean; linkedin?: string; instagram?: string;
+      isActive?: boolean; linkedin?: string; instagram?: string; github?: string;
     };
+
+    if (github !== undefined && github.trim() !== '' && !isValidGitHubUrl(github)) {
+      res.status(400).json({ message: 'GitHub URL is invalid. Please enter a valid GitHub profile URL.' });
+      return;
+    }
 
     const updates: Record<string, unknown> = {};
     if (name     !== undefined) updates.name      = name.trim();
@@ -115,8 +148,9 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
     if (year     !== undefined) updates.year      = year.trim();
     if (photo    !== undefined) updates.photo     = photo;
     if (role     !== undefined) updates.role      = role.trim();
-    if (linkedin !== undefined) updates.linkedin  = linkedin.trim();
-    if (instagram!== undefined) updates.instagram = instagram.trim();
+    if (linkedin !== undefined) updates.linkedin  = normalizeSocialUrl(linkedin);
+    if (instagram!== undefined) updates.instagram = normalizeSocialUrl(instagram);
+    if (github   !== undefined) updates.github    = normalizeSocialUrl(github);
     if (isActive !== undefined) updates.isActive  = isActive;
     if (Array.isArray(skills))  updates.skills    = skills.map(s => s.trim()).filter(Boolean);
 

@@ -1,187 +1,236 @@
 const css = `
 .tm-page { padding-top: 70px; }
 
-/* ── Hero Section (Normal Website Background & Scroll-Driven Header) ── */
-.tm-hero-scroll-container {
-  position: relative;
-  width: 100%;
-}
+/* ── Hero Section ── */
 .tm-hero {
   position: relative;
   overflow: hidden;
-  min-height: calc(100vh - 70px);
-  min-height: calc(100dvh - 70px);
   background: var(--bg1);
   border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem 0;
+  padding: 3rem 0 2.5rem;
   box-sizing: border-box;
+  text-align: center;
 }
 
-/* ── Photo Showcase (Photo Appears First Alone) ── */
-.tm-hero-showcase {
-  position: relative;
+/* ── Landscape Hero Banner Container ── */
+.tm-landscape-wrap {
   width: 100%;
-  max-width: 1020px;
-  min-height: 520px;
+  max-width: 1180px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.tm-landscape-frame {
+  width: 100%;
   border-radius: 20px;
   overflow: hidden;
+  position: relative;
+  background: #010208;
   border: 1px solid rgba(0, 212, 255, 0.35);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 212, 255, 0.15);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 212, 255, 0.15);
+  transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   display: flex;
   align-items: center;
   justify-content: center;
-  will-change: transform, opacity;
-  margin: 0 auto;
+  min-height: 380px;
 }
-.tm-hero-photo-bg {
+
+/* Desktop Banner Heights */
+.tm-desk-compact .tm-landscape-frame { height: clamp(340px, 36vw, 460px); }
+.tm-desk-normal  .tm-landscape-frame { height: clamp(420px, 46vw, 600px); }
+.tm-desk-large   .tm-landscape-frame { height: clamp(500px, 55vw, 720px); }
+
+.tm-landscape-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 25%;
+  object-position: var(--desk-focal, 50%) center;
   display: block;
-  filter: contrast(1.05) brightness(0.98);
+  filter: contrast(1.04) brightness(0.98);
+  transition: object-position 0.3s ease;
 }
-.tm-hero-photo-glow {
+
+/* Scrim overlay that fades in smoothly when text reveals on scroll */
+.tm-landscape-scrim {
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 30px rgba(0, 212, 255, 0.2);
+  background: linear-gradient(
+    180deg,
+    rgba(1, 2, 8, 0.2) 0%,
+    rgba(2, 6, 20, 0.6) 50%,
+    rgba(1, 2, 8, 0.85) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
   z-index: 1;
 }
 
-/* ── Text Laid on Photo with a Small Background (Appears Second) ── */
-.tm-hero-text-overlay {
-  position: relative;
+.tm-hero.tm-revealed .tm-landscape-scrim {
+  opacity: 1;
+}
+
+.tm-landscape-glow {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 35px rgba(0, 212, 255, 0.25);
+  pointer-events: none;
+  border-radius: inherit;
   z-index: 2;
+}
+
+/* Scroll-Driven Text Overlay Over Photo (Hidden initially, reveals on scroll) */
+.tm-hero-overlay-content {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   width: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 1.8rem;
-  will-change: transform, opacity;
-}
-.tm-hero-text-card {
-  background: rgba(2, 6, 22, 0.84);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(0, 212, 255, 0.3);
-  border-radius: 16px;
-  padding: 2.2rem 2.4rem;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(0, 212, 255, 0.15);
-  max-width: 860px;
-  margin: 0 auto;
+  padding: 2.2rem 1.8rem;
+  box-sizing: border-box;
   text-align: center;
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
 }
+
+.tm-hero.tm-revealed .tm-hero-overlay-content {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tm-hero-text-backdrop {
+  background: rgba(2, 6, 22, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 212, 255, 0.32);
+  border-radius: 16px;
+  padding: 2rem 2.4rem;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 25px rgba(0, 212, 255, 0.15);
+  max-width: 820px;
+  width: 100%;
+}
+
 .tm-heroTitle {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
   font-weight: 900;
   text-transform: uppercase;
   color: #ffffff;
-  margin: 0 0 1rem 0;
-  text-shadow: 0 0 30px rgba(0, 212, 255, 0.45);
+  margin: 0 0 0.75rem 0;
+  text-shadow: 0 0 25px rgba(0, 212, 255, 0.5), 0 2px 10px rgba(0, 0, 0, 0.9);
   line-height: 1.15;
   text-align: center;
 }
+
 .tm-heroDesc {
   font-family: var(--font-body);
-  font-size: clamp(0.94rem, 1.45vw, 1.08rem);
-  font-weight: 700;
-  color: #e8f0ff;
-  line-height: 1.82;
+  font-size: clamp(0.95rem, 1.35vw, 1.08rem);
+  font-weight: 600;
+  color: #f0f6ff;
+  line-height: 1.72;
   letter-spacing: 0.015em;
   margin: 0 auto;
   text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 .tm-heroDesc p {
-  margin: 0 0 0.85rem 0;
+  margin: 0 0 0.6rem 0;
 }
 .tm-heroDesc p:last-child {
   margin-bottom: 0;
 }
 
-/* ── Scroll Hint ── */
-.tm-hero-scroll-hint {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  color: #00d4ff;
-  text-shadow: 0 0 12px rgba(0, 212, 255, 0.8);
-  pointer-events: none;
-  z-index: 10;
-  animation: tm-bounce 2s infinite ease-in-out;
+/* Tablet Responsive Breakpoints (768px - 1024px) */
+@media(max-width: 1024px) {
+  .tm-hero-text-backdrop {
+    padding: 1.6rem 1.8rem;
+  }
 }
-@keyframes tm-bounce {
-  0%, 100% { transform: translate(-50%, 0); }
-  50% { transform: translate(-50%, 6px); }
-}
-
 @media(max-width: 768px) {
   .tm-hero {
-    padding: 1.5rem 0;
+    padding: 1.75rem 0 2rem;
   }
-  .tm-hero-showcase {
-    min-height: 500px;
+  .tm-landscape-frame {
     border-radius: 16px;
+    min-height: 280px;
   }
-  .tm-hero-photo-bg {
-    object-position: center 20% !important;
-    filter: contrast(1.1) brightness(1.06) saturate(1.12);
+  /* Mobile Banner Heights & Mobile Focal Point */
+  .tm-mob-compact .tm-landscape-frame { height: 280px !important; }
+  .tm-mob-normal  .tm-landscape-frame { height: 340px !important; }
+  .tm-mob-large   .tm-landscape-frame { height: 400px !important; }
+
+  .tm-landscape-img {
+    object-position: var(--mob-focal, 50%) center !important;
   }
-  .tm-hero-text-card {
-    padding: 1.4rem 1.1rem;
+
+  .tm-hero-overlay-content {
+    padding: 1rem 0.85rem;
+  }
+  .tm-hero-text-backdrop {
+    padding: 1.2rem 1.1rem;
     border-radius: 14px;
-    background: rgba(2, 6, 22, 0.72);
+    background: rgba(2, 6, 22, 0.8);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(0, 212, 255, 0.28);
-    max-width: 90%;
   }
   .tm-heroTitle {
-    font-size: 1.75rem;
-    margin-bottom: 0.65rem;
-  }
-  .tm-heroDesc {
-    font-size: 0.88rem;
-    line-height: 1.62;
-  }
-  .tm-heroDesc p {
-    margin-bottom: 0.65rem;
-  }
-}
-@media(max-width: 480px) {
-  .tm-hero-showcase {
-    min-height: 530px;
-  }
-  .tm-hero-text-overlay {
-    padding: 0.75rem;
-  }
-  .tm-hero-text-card {
-    padding: 1.2rem 0.95rem;
-    max-width: 94%;
-    background: rgba(2, 6, 22, 0.68);
-  }
-  .tm-heroTitle {
-    font-size: 1.55rem;
+    font-size: 1.65rem;
     margin-bottom: 0.5rem;
   }
   .tm-heroDesc {
-    font-size: 0.82rem;
+    font-size: 0.86rem;
     line-height: 1.55;
+  }
+  .tm-heroDesc p {
+    margin-bottom: 0.4rem;
+  }
+}
+
+/* Mobile Breakpoints (320px - 480px) */
+@media(max-width: 480px) {
+  .tm-hero {
+    padding: 1.25rem 0 1.75rem;
+  }
+  .tm-landscape-frame {
+    border-radius: 12px;
+    min-height: 270px;
+  }
+  .tm-mob-compact .tm-landscape-frame { height: 270px !important; }
+  .tm-mob-normal  .tm-landscape-frame { height: 330px !important; }
+  .tm-mob-large   .tm-landscape-frame { height: 390px !important; }
+
+  .tm-hero-overlay-content {
+    padding: 0.75rem 0.5rem;
+  }
+  .tm-hero-text-backdrop {
+    padding: 1rem 0.85rem;
+    border-radius: 10px;
+    background: rgba(2, 6, 22, 0.85);
+  }
+  .tm-heroTitle {
+    font-size: 1.45rem;
+    margin-bottom: 0.35rem;
+  }
+  .tm-heroDesc {
+    font-size: 0.82rem;
+    line-height: 1.48;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-hero-overlay-content,
+  .tm-landscape-scrim {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 
@@ -603,7 +652,7 @@ const css = `
 }
 `;
 
-import { useEffect, useState, useRef, useLayoutEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import BadgeTicker from '../../components/BadgeTicker';
@@ -614,7 +663,6 @@ import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
-import { gsap, prefersReducedMotion } from '../../lib/gsapSetup';
 import type { TeamMember, TeamBackgroundConfig } from '../../types';
 import type { Badge } from '../../types/badge';
 
@@ -627,67 +675,26 @@ export default function Team() {
   const [selectedDivision, setSelectedDivision] = useState<string>('Admin');
   const [tappedCardId, setTappedCardId] = useState<string | null>(null);
 
+  const heroRef = useRef<HTMLElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
-  const heroRef = useRef<HTMLDivElement>(null);
-  const photoRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-  const hintRef = useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
-    const hero = heroRef.current;
-    const photo = photoRef.current;
-    const text = textRef.current;
-    const hint = hintRef.current;
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return;
 
-    if (!hero || !photo || !text) return;
-
-    if (prefersReducedMotion()) {
-      gsap.set([photo, text], { opacity: 1, y: 0, scale: 1 });
-      if (hint) gsap.set(hint, { opacity: 0 });
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      // First impression: Photo is IMMEDIATELY FULLY VISIBLE from the start (no empty screen)
-      gsap.set(photo, { opacity: 1, scale: 1, y: 0 });
-      // Text starts hidden and will smoothly lay over the photo as user scrolls
-      gsap.set(text, { opacity: 0, y: 35, scale: 0.96 });
-      if (hint) gsap.set(hint, { opacity: 1 });
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: hero,
-          start: 'top top',
-          end: '+=70%',
-          pin: true,
-          scrub: 0.5,
-          anticipatePin: 1,
-        },
-      });
-
-      // 0% -> 20%: Hint fades out as scrolling begins
-      if (hint) {
-        tl.to(hint, { opacity: 0, duration: 0.2, ease: 'power1.out' }, 0);
+    const handleScroll = () => {
+      const y = window.scrollY || document.documentElement.scrollTop;
+      if (y > 25) {
+        heroEl.classList.add('tm-revealed');
+      } else {
+        heroEl.classList.remove('tm-revealed');
       }
+    };
 
-      // 10% -> 70%: Text card smoothly overlays on top of the photo
-      tl.to(
-        text,
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.6,
-          ease: 'power2.out',
-        },
-        0.1
-      );
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
 
-      // 70% -> 100%: Settle before continuing to next section
-      tl.to({}, { duration: 0.3 });
-    }, hero);
-
-    return () => ctx.revert();
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   useEffect(() => {
@@ -775,73 +782,55 @@ export default function Team() {
     return [];
   };
 
-  useScrollAnimations(pageRef, [filteredMembers.length, selectedDivision]);
+  useScrollAnimations(pageRef, [filteredMembers.length, selectedDivision, bgConfig.imageUrl]);
 
   return (
     <div className={"tm-page"} ref={pageRef}>
       <style>{css}</style>
-      <div className="tm-hero-scroll-container" ref={heroRef}>
-        <section className="tm-hero">
-          <HeroCanvas />
-          <div className="cyber-grid" />
-          <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-            {/* Photo showcase (reveals first) */}
-            <div className="tm-hero-showcase" ref={photoRef}>
+      <section className="tm-hero" ref={heroRef}>
+        <HeroCanvas />
+        <div className="cyber-grid" />
+        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
+          {/* Responsive Landscape Hero with Scroll-Revealed Text Overlay Over Photo */}
+          <div
+            className={`tm-landscape-wrap tm-desk-${bgConfig.desktopHeight || 'normal'} tm-mob-${bgConfig.mobileHeight || 'normal'}`}
+          >
+            <div className="tm-landscape-frame">
               {bgConfig.enabled && !bgImageError ? (
                 <>
                   <img
-                    src={bgConfig.imageUrl || '/assets/backgrounds/team-bg.jpg'}
+                    src={bgConfig.imageUrl || '/assets/backgrounds/team-bg.png'}
                     alt="The Robotics Society Team"
-                    className="tm-hero-photo-bg"
+                    className="tm-landscape-img"
                     style={{
-                      objectFit: bgConfig.size === 'auto' ? 'none' : (bgConfig.size as any),
-                      objectPosition: bgConfig.position || `${bgConfig.positionHorizontal || 'center'} ${bgConfig.positionVertical || '25%'}`,
+                      ['--desk-focal' as any]: `${bgConfig.desktopFocalX ?? 50}%`,
+                      ['--mob-focal' as any]: `${bgConfig.mobileFocalX ?? 50}%`,
                     }}
                     onError={() => setBgImageError(true)}
                   />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      backgroundColor: `rgba(1, 2, 8, ${bgConfig.overlayOpacity ?? 0.15})`,
-                      pointerEvents: 'none',
-                      zIndex: 1,
-                    }}
-                  />
+                  <div className="tm-landscape-scrim" />
                 </>
               ) : null}
-              <div className="tm-hero-photo-glow" />
+              <div className="tm-landscape-glow" />
 
-              {/* Text content laid on the photo with a small background (reveals second on scroll) */}
-              <div className="tm-hero-text-overlay" ref={textRef}>
-                <div className="tm-hero-text-card">
-                  <h1 className="tm-heroTitle">The <span className="accent">Team</span></h1>
+              {/* Scroll-Driven Text Overlay Over Photo (Hidden at scrollY=0, smoothly fades in on scroll) */}
+              <div className="tm-hero-overlay-content">
+                <div className="tm-hero-text-backdrop">
+                  <h1 className="tm-heroTitle">OUR <span className="accent">TEAM</span></h1>
                   <div className="tm-heroDesc">
-                    <p>
-                      Our team is a collective of driven minds united by a shared pursuit of technological excellence and meaningful innovation. Each division brings together individuals with distinct strengths, perspectives, and expertise, creating a collaborative environment where ideas can evolve into purposeful outcomes.
+                    <p style={{ color: 'var(--cyan)', fontWeight: 700, marginBottom: '0.45rem' }}>
+                      Meet the people behind The Robotics Society
                     </p>
                     <p>
-                      Through continuous experimentation, knowledge sharing, and hands-on involvement, our members challenge themselves to move beyond conventional approaches and explore emerging possibilities in technology. We believe that exceptional work is shaped not only by technical capability, but also by curiosity, collaboration, discipline, and the willingness to learn.
-                    </p>
-                    <p>
-                      Together, we strive to cultivate a culture where ambitious ideas are encouraged, practical solutions are engineered, and every member has the opportunity to contribute to the larger vision of The Robotics Society — Sathyabama.
+                      Our team is a collective of driven minds united by a shared pursuit of technological excellence and meaningful innovation. Each division brings together individuals with distinct strengths, perspectives, and expertise, creating a collaborative environment where ideas evolve into purposeful outcomes.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-
-          {/* Scroll hint when at top */}
-          <div className="tm-hero-scroll-hint" ref={hintRef}>
-            <span>SCROLL TO EXPLORE</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <polyline points="7 13 12 18 17 13" />
-              <polyline points="7 6 12 11 17 6" />
-            </svg>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
       {/* ── ACHIEVEMENT BADGE TICKER ── */}
       <BadgeTicker />

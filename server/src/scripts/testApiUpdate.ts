@@ -1,9 +1,11 @@
 async function testLogin(url: string) {
   try {
+    const email = process.env.ADMIN_EMAIL || 'admin1@trs.com';
+    const password = process.env.ADMIN_PASSWORD || 'Optimusprime@2026';
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'bersinmail@gmail.com', password: 'RoboticAdmin@2026' })
+      body: JSON.stringify({ email, password })
     });
     console.log(`URL: ${url} -> Status: ${res.status}`);
     if (res.ok) {

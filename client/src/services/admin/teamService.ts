@@ -13,6 +13,7 @@ export interface CreateMemberPayload {
   bio?:      string;
   linkedin?:  string;
   instagram?: string;
+  github?:    string;
 }
 
 export interface UpdateMemberPayload extends Partial<CreateMemberPayload> {}

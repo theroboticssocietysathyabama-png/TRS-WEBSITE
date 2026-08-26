@@ -16,6 +16,7 @@ export interface IMember extends Document {
   role?:     string;
   linkedin?:  string;
   instagram?: string;
+  github?:    string;
   isActive:  boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -42,6 +43,7 @@ const MemberSchema = new Schema<IMember>(
     role:     { type: String, default: '' },
     linkedin: { type: String, default: '' },
     instagram:{ type: String, default: '' },
+    github:   { type: String, default: '' },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

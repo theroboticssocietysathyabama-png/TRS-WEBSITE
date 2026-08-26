@@ -180,6 +180,10 @@ export interface TeamBackgroundConfig {
   size: 'cover' | 'contain' | 'auto' | string;
   repeat: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y' | string;
   overlayOpacity: number;
+  desktopFocalX?: number;
+  mobileFocalX?: number;
+  desktopHeight?: 'compact' | 'normal' | 'large';
+  mobileHeight?: 'compact' | 'normal' | 'large';
   updatedAt?: string;
 }
 

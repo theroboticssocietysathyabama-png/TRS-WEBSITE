@@ -41,11 +41,11 @@ export default function HeroTitle({ active }: { active: boolean }) {
     const run = () => {
       if (cancelled) return;
 
-      const isMobile = window.innerWidth <= 540;
-      const robotSize = isMobile ? 24 : 34;
-      const startOffsetX = isMobile ? 20 : 40;
-      const startOffsetY = isMobile ? 16 : 24;
-      const restOffsetX = isMobile ? 20 : 32;
+      const isMobile = window.innerWidth <= 860;
+      const robotSize = isMobile ? 26 : 34;
+      const startOffsetX = isMobile ? 18 : 40;
+      const startOffsetY = isMobile ? 14 : 24;
+      const restOffsetX = isMobile ? 12 : 32;
 
       const reduced = prefersReducedMotion();
 
@@ -68,9 +68,11 @@ export default function HeroTitle({ active }: { active: boolean }) {
         const lastChar = split.chars[split.chars.length - 1];
         if (wrapRect && lastChar) {
           const r = lastChar.getBoundingClientRect();
+          const maxRestX = wrapRect.width - robotSize - 4;
+          const targetX = r.left + r.width / 2 - wrapRect.left - robotSize / 2 + restOffsetX;
           gsap.set(robotEl, {
             opacity: 1,
-            x: r.left + r.width / 2 - wrapRect.left - robotSize / 2 + restOffsetX,
+            x: Math.min(targetX, maxRestX),
             y: r.top - wrapRect.top - robotSize - 4,
             rotate: 0,
           });
@@ -182,7 +184,8 @@ export default function HeroTitle({ active }: { active: boolean }) {
 
         // Settle robot next to SOCIETY and begin idle bob
         const last = charSpots[charSpots.length - 1];
-        const restX = last.x - robotSize / 2 + restOffsetX;
+        const maxRestX = wrapRect.width - robotSize - 4;
+        const restX = Math.min(last.x - robotSize / 2 + restOffsetX, maxRestX);
         const restY = last.top - robotSize - 4;
 
         tl.to(

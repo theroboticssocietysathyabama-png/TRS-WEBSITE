@@ -6,14 +6,14 @@ import TeamBackground from '../models/TeamBackground';
 const DEFAULT_CONFIG = {
   page: 'team',
   backgroundImage: {
-    url: '/assets/backgrounds/team-bg.jpg',
-    filename: 'team-bg.jpg',
+    url: '/assets/backgrounds/team-bg.png',
+    filename: 'team-bg.png',
     publicId: '',
     gridFsFileId: null,
-    contentType: 'image/jpeg',
+    contentType: 'image/png',
     size: 0,
   },
-  imageUrl: '/assets/backgrounds/team-bg.jpg',
+  imageUrl: '/assets/backgrounds/team-bg.png',
   enabled: true,
   position: 'center 25%',
   positionHorizontal: 'center',
@@ -21,6 +21,10 @@ const DEFAULT_CONFIG = {
   size: 'cover',
   repeat: 'no-repeat',
   overlayOpacity: 0.15,
+  desktopFocalX: 50,
+  mobileFocalX: 50,
+  desktopHeight: 'normal' as 'compact' | 'normal' | 'large',
+  mobileHeight: 'normal' as 'compact' | 'normal' | 'large',
 };
 
 function getGridFSBucket(): mongoose.mongo.GridFSBucket {
@@ -67,7 +71,7 @@ export const streamTeamBackgroundImage = async (_req: Request, res: Response): P
         res.redirect(doc.imageUrl);
         return;
       }
-      res.redirect('/assets/backgrounds/team-bg.jpg');
+      res.redirect('/assets/backgrounds/team-bg.png');
       return;
     }
 
@@ -76,12 +80,12 @@ export const streamTeamBackgroundImage = async (_req: Request, res: Response): P
 
     const files = await bucket.find({ _id: fileId }).toArray();
     if (!files.length) {
-      res.redirect('/assets/backgrounds/team-bg.jpg');
+      res.redirect('/assets/backgrounds/team-bg.png');
       return;
     }
 
     const file = files[0];
-    const mimeType = (file as any).contentType || file.metadata?.contentType || doc.backgroundImage?.contentType || 'image/jpeg';
+    const mimeType = (file as any).contentType || file.metadata?.contentType || doc.backgroundImage?.contentType || 'image/png';
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Content-Length', String(file.length));
     res.setHeader('Cache-Control', 'public, max-age=86400');
@@ -211,6 +215,10 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
       repeat,
       overlayOpacity,
       backgroundImage,
+      desktopFocalX,
+      mobileFocalX,
+      desktopHeight,
+      mobileHeight,
     } = req.body;
 
     let doc = await TeamBackground.findOne({ page: 'team' });
@@ -227,6 +235,18 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
     if (typeof repeat === 'string') doc.repeat = repeat;
     if (typeof overlayOpacity === 'number') {
       doc.overlayOpacity = Math.max(0, Math.min(1, overlayOpacity));
+    }
+    if (typeof desktopFocalX === 'number') {
+      doc.desktopFocalX = Math.max(0, Math.min(100, Math.round(desktopFocalX)));
+    }
+    if (typeof mobileFocalX === 'number') {
+      doc.mobileFocalX = Math.max(0, Math.min(100, Math.round(mobileFocalX)));
+    }
+    if (desktopHeight === 'compact' || desktopHeight === 'normal' || desktopHeight === 'large') {
+      doc.desktopHeight = desktopHeight;
+    }
+    if (mobileHeight === 'compact' || mobileHeight === 'normal' || mobileHeight === 'large') {
+      doc.mobileHeight = mobileHeight;
     }
     if (backgroundImage && typeof backgroundImage === 'object') {
       doc.backgroundImage = {

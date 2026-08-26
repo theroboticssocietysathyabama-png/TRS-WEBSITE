@@ -28,12 +28,12 @@ export async function login(req: Request, res: Response): Promise<void> {
     const admin = await Admin.findOne({ email: loginEmail, isActive: true });
 
     if (!admin) {
-      res.status(401).json({ message: 'Invalid credentials.' });
+      res.status(401).json({ message: 'Invalid email or password.' });
       return;
     }
 
     if (!admin.comparePassword(password)) {
-      res.status(401).json({ message: 'Invalid credentials.' });
+      res.status(401).json({ message: 'Invalid email or password.' });
       return;
     }
 

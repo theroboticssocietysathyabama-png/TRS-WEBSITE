@@ -6,7 +6,7 @@ import {
 import ImageCropper from '../../components/ImageCropper';
 import type { TeamMember } from '../../types';
 import Loader from '../../components/Loader';
-import TeamBackgroundManager from './TeamBackgroundManager';
+import TeamHeroManager from './TeamHeroManager';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
 
 /* ── Divisions (Official Five TRS Teams) ── */
@@ -38,7 +38,7 @@ const DIVISION_BORDERS: Record<string, string> = {
 const emptyForm = {
   name: '', dept: '', year: '', division: 'Technical', team: 'Technical',
   skills: '', photo: '', role: '',
-  linkedin: '', instagram: '',
+  linkedin: '', instagram: '', github: '',
 };
 
 const css = `
@@ -481,7 +481,7 @@ const css = `
 `;
 
 export default function TeamManagement() {
-  const [activeTab, setActiveTab] = useState<'members' | 'background'>('members');
+  const [adminTab, setAdminTab] = useState<'members' | 'hero'>('members');
   const [members,  setMembers]  = useState<TeamMember[]>([]);
   const [query,    setQuery]    = useState('');
   const [modal,    setModal]    = useState(false);
@@ -538,6 +538,7 @@ export default function TeamManagement() {
       photo: m.photo ?? '', role: m.role ?? '',
       linkedin:  m.linkedin ?? '',
       instagram: m.instagram ?? '',
+      github:    m.github ?? '',
     });
     setPreview(m.photo ? parsePhotoSrc(m.photo) : '');
     setEditId(m._id); setFormError(null); setModal(true);
@@ -571,6 +572,25 @@ export default function TeamManagement() {
       setFormError('Please fill all required fields.');
       return;
     }
+
+    // Client-side validation for GitHub URL if provided
+    if (form.github && form.github.trim()) {
+      const str = form.github.trim();
+      try {
+        const withProto = str.startsWith('http://') || str.startsWith('https://') ? str : `https://${str}`;
+        const parsed = new URL(withProto);
+        const host = parsed.hostname.toLowerCase();
+        const pathname = parsed.pathname.replace(/^\/+|\/+$/g, '');
+        if ((host !== 'github.com' && host !== 'www.github.com') || !pathname) {
+          setFormError('GitHub URL is invalid. Please enter a valid GitHub profile URL.');
+          return;
+        }
+      } catch {
+        setFormError('GitHub URL is invalid. Please enter a valid GitHub profile URL.');
+        return;
+      }
+    }
+
     const canonicalTeam = normalizeTeam(form.division || form.team);
     setFormError(null);
     setPageLoading(true);
@@ -586,13 +606,15 @@ export default function TeamManagement() {
         role:      form.role.trim()      || undefined,
         linkedin:  form.linkedin.trim()  || undefined,
         instagram: form.instagram.trim() || undefined,
+        github:    form.github.trim()    || undefined,
       };
       if (editId) await updateTeamMember(editId, payload);
       else        await createTeamMember(payload);
       await load();
       setModal(false);
-    } catch (err) {
-      setFormError('Server error while saving.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Server error while saving.';
+      setFormError(msg);
     } finally { setPageLoading(false); }
   };
 
@@ -626,9 +648,9 @@ export default function TeamManagement() {
         <div className="tm-header">
           <div>
             <div className="tm-title">Team Management</div>
-            <div className="tm-sub">Manage TRS team members, divisions, and page background</div>
+            <div className="tm-sub">Manage TRS team members, divisions, and hero banner</div>
           </div>
-          {activeTab === 'members' && (
+          {adminTab === 'members' && (
             <div className="tm-header-actions">
               <div className="tm-search-wrap">
                 <input className="tm-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search members..." />
@@ -640,13 +662,27 @@ export default function TeamManagement() {
         </div>
 
         <div className="tm-subtabs">
-          <button type="button" className={`tm-subtab ${activeTab === 'members' ? 'active' : ''}`} onClick={() => setActiveTab('members')}>👥 Team Members ({members.length})</button>
-          <button type="button" className={`tm-subtab ${activeTab === 'background' ? 'active' : ''}`} onClick={() => setActiveTab('background')}>🖼️ Team Page Background</button>
+          <button
+            type="button"
+            className={`tm-subtab ${adminTab === 'members' ? 'active' : ''}`}
+            onClick={() => setAdminTab('members')}
+          >
+            👥 Team Members ({members.length})
+          </button>
+          <button
+            type="button"
+            className={`tm-subtab ${adminTab === 'hero' ? 'active' : ''}`}
+            onClick={() => setAdminTab('hero')}
+          >
+            🖼️ Team Page Hero
+          </button>
         </div>
 
-        {activeTab === 'background' ? <TeamBackgroundManager /> : (
+        {adminTab === 'hero' ? (
+          <TeamHeroManager />
+        ) : (
           <>
-            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
               <button
                 type="button"
                 className={`tm-subtab ${divisionFilter === 'All' ? 'active' : ''}`}
@@ -840,12 +876,32 @@ export default function TeamManagement() {
 
                 <div className="tm-form-field">
                   <label className="tm-form-label">LinkedIn URL (optional)</label>
-                  <input className="tm-form-input" value={form.linkedin} onChange={e => setForm(f => ({ ...f, linkedin: e.target.value }))} />
+                  <input
+                    className="tm-form-input"
+                    placeholder="https://linkedin.com/in/username"
+                    value={form.linkedin}
+                    onChange={e => setForm(f => ({ ...f, linkedin: e.target.value }))}
+                  />
                 </div>
 
                 <div className="tm-form-field">
                   <label className="tm-form-label">Instagram URL (optional)</label>
-                  <input className="tm-form-input" value={form.instagram} onChange={e => setForm(f => ({ ...f, instagram: e.target.value }))} />
+                  <input
+                    className="tm-form-input"
+                    placeholder="https://instagram.com/username"
+                    value={form.instagram}
+                    onChange={e => setForm(f => ({ ...f, instagram: e.target.value }))}
+                  />
+                </div>
+
+                <div className="tm-form-field">
+                  <label className="tm-form-label">GitHub URL (optional)</label>
+                  <input
+                    className="tm-form-input"
+                    placeholder="https://github.com/username"
+                    value={form.github}
+                    onChange={e => setForm(f => ({ ...f, github: e.target.value }))}
+                  />
                 </div>
               </div>
 

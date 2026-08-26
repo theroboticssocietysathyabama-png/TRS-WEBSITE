@@ -159,8 +159,22 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
 }
 
 export default function App() {
-  const [splashDone, setSplashDone] = useState(false);
-  const handleSplashDone = useCallback(() => setSplashDone(true), []);
+  const [splashDone, setSplashDone] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('trs-loader-shown') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleSplashDone = useCallback(() => {
+    try {
+      sessionStorage.setItem('trs-loader-shown', 'true');
+    } catch {
+      // Ignore sessionStorage exceptions in restricted sandbox environments
+    }
+    setSplashDone(true);
+  }, []);
 
   return (
     <AuthProvider>
