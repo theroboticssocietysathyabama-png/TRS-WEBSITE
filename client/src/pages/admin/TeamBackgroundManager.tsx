@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   fetchTeamBackground,
   saveTeamBackground,
+  uploadTeamBackgroundImage,
   removeTeamBackground,
   restoreDefaultTeamBackground,
 } from '../../services/admin/teamBackgroundService';
-import { uploadMediaFiles } from '../../services/admin/mediaService';
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import type { TeamBackgroundConfig } from '../../types';
 import Loader from '../../components/Loader';
@@ -423,18 +423,10 @@ export default function TeamBackgroundManager() {
 
     setUploading(true);
     try {
-      const uploaded = await uploadMediaFiles([file]);
-      if (uploaded && uploaded.length > 0) {
-        const url = uploaded[0].src;
-        setConfig(prev => ({
-          ...prev,
-          imageUrl: url,
-          enabled: true,
-        }));
-        showToast('Image uploaded successfully. Click "Save Changes" to apply.', 'success');
-      } else {
-        showToast('Image upload failed.', 'error');
-      }
+      const uploadedConfig = await uploadTeamBackgroundImage(file);
+      setConfig(uploadedConfig);
+      setOriginalConfig(uploadedConfig);
+      showToast('Image uploaded and stored in MongoDB GridFS successfully!', 'success');
     } catch (err) {
       showToast((err as Error).message || 'Failed to upload image.', 'error');
     } finally {
@@ -476,9 +468,9 @@ export default function TeamBackgroundManager() {
     if (!window.confirm('Are you sure you want to disable and remove the custom background?')) return;
     setSaving(true);
     try {
-      await removeTeamBackground();
-      setConfig(prev => ({ ...prev, enabled: false }));
-      setOriginalConfig(prev => ({ ...prev, enabled: false }));
+      const updated = await removeTeamBackground();
+      setConfig(updated);
+      setOriginalConfig(updated);
       showToast('Custom background disabled.');
     } catch {
       showToast('Failed to remove custom background.', 'error');

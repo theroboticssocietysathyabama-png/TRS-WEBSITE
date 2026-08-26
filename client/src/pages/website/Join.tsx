@@ -296,6 +296,7 @@ const css = `
   .jn-card { padding: 1.5rem 1.15rem; border-radius: 14px; }
 }
 @media (max-width: 480px) {
+  .jn-heroTitle { font-size: clamp(1.8rem, 8.5vw, 2.4rem); margin-bottom: 1rem; }
   .jn-card { padding: 1.25rem 0.95rem; }
   .jn-input { padding: 10px 12px; font-size: 0.92rem; min-height: 44px; }
   .jn-textarea { min-height: 100px; }

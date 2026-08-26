@@ -133,12 +133,46 @@ const css = `
   margin-top: auto;
 }
 
-/* Multi Co-Author Stack */
-.bl-authors-row {
+/* Multi Author & Co-Author Stack */
+.bl-authors-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.bl-author-line {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.bl-author-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--cyan);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.bl-coauthor-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: rgba(232, 240, 255, 0.65);
+  font-family: var(--font-body);
+}
+
+.bl-coauthor-label {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: rgba(0, 212, 255, 0.7);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .bl-author-pill {
@@ -148,24 +182,24 @@ const css = `
 }
 
 .bl-avatar-img {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid rgba(0, 212, 255, 0.4);
+  border: 1px solid rgba(0, 212, 255, 0.5);
   box-shadow: 0 0 8px rgba(0, 212, 255, 0.2);
 }
 
 .bl-avatar-fallback {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: rgba(0, 212, 255, 0.15);
   border: 1px solid rgba(0, 212, 255, 0.4);
   color: var(--cyan);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,10 +214,12 @@ const css = `
 @media (max-width: 768px) {
   .bl-hero { padding: 3.5rem 0 2.5rem; }
 }
-@media (max-width: 600px) {
-  .bl-grid { grid-template-columns: 1fr; gap: 1.25rem; }
-  .bl-card { padding: 1.35rem 1.15rem; border-radius: 14px; }
-  .bl-card-cover { height: 160px; margin-bottom: 1rem; }
+@media (max-width: 640px) {
+  .bl-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; gap: 1.5rem; }
+  .bl-card { padding: 1.4rem 1.2rem; border-radius: 16px; }
+  .bl-card-cover { height: 180px; margin-bottom: 1.15rem; }
+  .bl-cardTitle { font-size: 1.15rem; }
+  .bl-cardExcerpt { font-size: 0.9rem; line-height: 1.65; }
 }
 `;
 
@@ -196,6 +232,71 @@ import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
 import type { TeamMember } from '../../types';
+
+interface ParsedAuthor {
+  name: string;
+  role: string;
+  photo: string;
+  isTeam: boolean;
+  division?: string;
+  dept?: string;
+}
+
+function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: ParsedAuthor[] } {
+  const getAuthorObj = (auth: BlogAuthor): ParsedAuthor => {
+    let name = 'TRS Author';
+    let role = 'Contributor';
+    let photo = '';
+    let isTeam = false;
+    let division = '';
+    let dept = '';
+
+    if (auth.authorType === 'team' && auth.memberId && typeof auth.memberId === 'object') {
+      const m = auth.memberId as TeamMember;
+      name = m.name || name;
+      role = m.role || 'Member';
+      photo = m.photo || '';
+      division = (m as any).division || (m as any).team || '';
+      dept = m.dept || '';
+      isTeam = true;
+    } else {
+      name = auth.authorName || name;
+      role = auth.authorRole || role;
+      photo = auth.authorPhoto || '';
+      isTeam = false;
+    }
+
+    return { name, role, photo, isTeam, division, dept };
+  };
+
+  if (blog.authors && blog.authors.length > 0) {
+    const primary = getAuthorObj(blog.authors[0]);
+    const coAuthors = blog.authors.slice(1).map(getAuthorObj);
+    return { primary, coAuthors };
+  }
+
+  let primaryName = blog.authorName || 'TRS Author';
+  let primaryRole = blog.authorRole || 'Contributor';
+  let primaryPhoto = blog.authorPhoto || '';
+  let isTeam = blog.authorType === 'team';
+  let division = '';
+  let dept = '';
+
+  if (blog.authorType === 'team' && blog.memberId && typeof blog.memberId === 'object') {
+    const m = blog.memberId as TeamMember;
+    primaryName = m.name || primaryName;
+    primaryRole = m.role || 'Member';
+    primaryPhoto = m.photo || '';
+    division = (m as any).division || (m as any).team || '';
+    dept = m.dept || '';
+    isTeam = true;
+  }
+
+  return {
+    primary: { name: primaryName, role: primaryRole, photo: primaryPhoto, isTeam, division, dept },
+    coAuthors: [],
+  };
+}
 
 export default function Blog() {
   const [posts, setPosts] = useState<BlogItem[]>([]);
@@ -211,63 +312,44 @@ export default function Blog() {
       .finally(() => setLoading(false));
   }, []);
 
-  const renderAuthors = (p: BlogItem) => {
-    let authorList: BlogAuthor[] = [];
-    if (p.authors && p.authors.length > 0) {
-      authorList = p.authors;
-    } else if (p.authorName) {
-      authorList = [{
-        authorType: p.authorType || 'manual',
-        memberId: p.memberId,
-        authorName: p.authorName,
-        authorRole: p.authorRole,
-        authorPhoto: p.authorPhoto,
-      }];
+  const renderAuthorInfo = (p: BlogItem) => {
+    const { primary, coAuthors } = parseAuthors(p);
+    const primaryInitial = primary.name[0]?.toUpperCase() ?? 'T';
+
+    let coAuthorsText = '';
+    if (coAuthors.length === 1) {
+      coAuthorsText = coAuthors[0].name;
+    } else if (coAuthors.length === 2) {
+      coAuthorsText = `${coAuthors[0].name} and ${coAuthors[1].name}`;
+    } else if (coAuthors.length > 2) {
+      const allExceptLast = coAuthors.slice(0, -1).map(c => c.name).join(', ');
+      coAuthorsText = `${allExceptLast} and ${coAuthors[coAuthors.length - 1].name}`;
     }
 
     return (
-      <div className="bl-authors-row">
-        {authorList.map((auth, idx) => {
-          let name = 'TRS Author';
-          let role = 'Contributor';
-          let photo = '';
-          let isTeam = auth.authorType === 'team';
-
-          if (auth.authorType === 'team' && auth.memberId && typeof auth.memberId === 'object') {
-            const m = auth.memberId as TeamMember;
-            name = m.name || name;
-            role = m.role || m.division || role;
-            photo = m.photo || '';
-          } else {
-            name = auth.authorName || name;
-            role = auth.authorRole || role;
-            photo = auth.authorPhoto || '';
-          }
-
-          const initial = name[0]?.toUpperCase() ?? 'T';
-
-          const content = (
-            <div key={idx} className="bl-author-pill">
-              {photo ? (
-                <img src={photo} alt={name} className="bl-avatar-img" />
-              ) : (
-                <div className="bl-avatar-fallback">{initial}</div>
-              )}
-              <div>
-                <div className="bl-author-name">{name}</div>
-                <div className="bl-author-role">{role}</div>
-              </div>
+      <div className="bl-authors-section">
+        {/* Primary Author */}
+        <div className="bl-author-line">
+          <div className="bl-author-pill">
+            {primary.photo ? (
+              <img src={primary.photo} alt={primary.name} className="bl-avatar-img" />
+            ) : (
+              <div className="bl-avatar-fallback">{primaryInitial}</div>
+            )}
+            <div>
+              <div className="bl-author-name">{primary.name}</div>
+              <div className="bl-author-role">Author {primary.role ? `• ${primary.role}` : ''}</div>
             </div>
-          );
+          </div>
+        </div>
 
-          return isTeam ? (
-            <Link key={idx} to="/team" style={{ textDecoration: 'none' }} onClick={e => e.stopPropagation()}>
-              {content}
-            </Link>
-          ) : (
-            content
-          );
-        })}
+        {/* Co-Authors (only if present) */}
+        {coAuthors.length > 0 && (
+          <div className="bl-coauthor-line">
+            <span className="bl-coauthor-label">Co-authored by:</span>
+            <span style={{ color: '#e8f0ff', fontWeight: 600 }}>{coAuthorsText}</span>
+          </div>
+        )}
       </div>
     );
   };
@@ -307,8 +389,8 @@ export default function Blog() {
                   <h3 className={"bl-cardTitle"}>{p.title}</h3>
                   <p className={"bl-cardExcerpt"}>{p.description}</p>
                   <div className={"bl-cardMeta"}>
-                    {renderAuthors(p)}
-                    <span>{new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>
+                    {renderAuthorInfo(p)}
+                    <span style={{ flexShrink: 0 }}>{new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>
                   </div>
                 </Link>
               ))}

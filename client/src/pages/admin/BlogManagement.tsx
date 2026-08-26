@@ -1,285 +1,698 @@
+import { useEffect, useState, useRef, useMemo } from 'react';
+import ReactMarkdown from 'react-markdown';
+import Loader from '../../components/Loader';
+import { fetchTeam } from '../../services/website/websiteService';
+import {
+  fetchBlogs,
+  createBlog,
+  updateBlog,
+  deleteBlog,
+} from '../../services/blogService';
+import type { TeamMember } from '../../types';
+import type { BlogItem, BlogAuthor, BlogPayload } from '../../types/blog';
+
 const css = `
-.bm-container {
+.bm {
   display: flex;
   flex-direction: column;
   gap: 2rem;
 }
 
-/* Header & Control Bar */
-.bm-header-title {
+/* ── Header ── */
+.bm-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.bm-title {
   font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 900;
-  color: #ffffff;
-  letter-spacing: 0.05em;
+  color: #fff;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.25);
+}
+.bm-sub {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin-top: 0.3rem;
 }
 
-.bm-action-bar {
+/* ── Buttons ── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.7rem 1.4rem;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  color: #010208;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 12px rgba(0, 212, 255, 0.2);
+}
+.btn-primary:hover:not(:disabled) {
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(255, 255, 255, 0.3);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.65rem 1.2rem;
+  background: transparent;
+  border: 1px solid rgba(232, 240, 255, 0.15);
+  border-radius: 10px;
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-secondary:hover {
+  background: rgba(232, 240, 255, 0.05);
+  border-color: rgba(232, 240, 255, 0.3);
+  color: #fff;
+}
+
+.btn-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.45rem 0.85rem;
+  background: transparent;
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  border-radius: 8px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-edit:hover {
+  background: rgba(0, 212, 255, 0.1);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.45rem 0.85rem;
+  background: transparent;
+  border: 1px solid rgba(255, 80, 80, 0.25);
+  border-radius: 8px;
+  color: #ff5050;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-danger:hover {
+  background: rgba(255, 80, 80, 0.1);
+  border-color: #ff5050;
+  box-shadow: 0 0 10px rgba(255, 80, 80, 0.15);
+}
+
+/* ── Stats Summary Grid ── */
+.bm-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.25rem;
+}
+.bm-stat-card {
+  background: rgba(3, 8, 28, 0.65);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 14px;
+  padding: 1.25rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+}
+.bm-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.4), transparent);
+}
+.bm-stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.bm-stat-val {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+}
+
+/* ── Filter / Control Bar ── */
+.bm-controls-card {
+  background: rgba(3, 8, 28, 0.65);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 212, 255, 0.16);
+  border-radius: 14px;
+  padding: 1.2rem 1.4rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1rem;
-  background: rgba(2, 5, 20, 0.6);
-  border: 1px solid rgba(0, 212, 255, 0.15);
-  border-radius: 14px;
-  padding: 1rem 1.25rem;
 }
-
-.bm-btn {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 8px 18px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: all 0.22s ease;
-  display: inline-flex;
+.bm-filter-left {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  flex: 1;
 }
 
-.bm-btn-cyan {
-  background: var(--accent);
-  color: #010208;
+.bm-search-wrap {
+  position: relative;
+  min-width: 220px;
+  flex: 1;
+  max-width: 320px;
+}
+.bm-search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: rgba(0, 212, 255, 0.45);
+  pointer-events: none;
+}
+.bm-input {
+  background: rgba(1, 2, 8, 0.65);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  border-radius: 10px;
+  padding: 0.65rem 0.95rem;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  outline: none;
+  transition: all 0.25s ease;
+  width: 100%;
+}
+.bm-input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 16px rgba(0, 212, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12), 0 0 12px rgba(0, 212, 255, 0.15);
 }
-.bm-btn-cyan:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 24px rgba(0, 212, 255, 0.6);
+.bm-input option {
+  background: #03081c;
+  color: #fff;
+}
+.bm-search-input {
+  padding-left: 2.25rem;
 }
 
-.bm-btn-ghost {
-  background: rgba(0, 212, 255, 0.08);
+.bm-select {
+  background: rgba(1, 2, 8, 0.65);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  min-width: 140px;
+}
+.bm-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
+}
+.bm-select option {
+  background: #03081c;
+  color: #fff;
+}
+
+/* ── Blog Grid ── */
+.bm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.5rem;
+}
+.bm-card {
+  background: rgba(3, 8, 28, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 212, 255, 0.16);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+}
+.bm-card:hover {
+  border-color: rgba(0, 212, 255, 0.38);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 20px rgba(0, 212, 255, 0.12);
+  transform: translateY(-4px);
+}
+.bm-card-cover {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  background: rgba(2, 6, 22, 0.9);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.12);
+}
+.bm-card-cover-fallback {
+  width: 100%;
+  height: 160px;
+  background: linear-gradient(135deg, rgba(2, 6, 22, 0.95), rgba(0, 212, 255, 0.08));
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--accent);
-  border-color: rgba(0, 212, 255, 0.25);
-}
-.bm-btn-ghost:hover {
-  background: rgba(0, 212, 255, 0.2);
-  border-color: var(--accent);
+  font-size: 2.2rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.12);
 }
 
-.bm-btn-danger {
-  background: rgba(255, 80, 80, 0.15);
-  color: #ff6060;
-  border-color: rgba(255, 80, 80, 0.35);
+.bm-card-body {
+  padding: 1.35rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.9rem;
 }
-.bm-btn-danger:hover {
-  background: #ff5050;
-  color: #ffffff;
+.bm-card-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-/* Status Badges */
-.bm-status-badge {
+.bm-badge {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   padding: 3px 10px;
   border-radius: 20px;
   text-transform: uppercase;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
-.bm-status-badge.published {
+.bm-badge-category {
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--accent);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+}
+.bm-badge-published {
+  background: rgba(0, 255, 160, 0.1);
   color: #00ffa0;
-  background: rgba(0, 255, 160, 0.12);
   border: 1px solid rgba(0, 255, 160, 0.3);
 }
-.bm-status-badge.draft {
+.bm-badge-draft {
+  background: rgba(255, 210, 0, 0.1);
   color: #ffd200;
-  background: rgba(255, 210, 0, 0.12);
   border: 1px solid rgba(255, 210, 0, 0.3);
 }
 
-/* Dashboard Table */
-.bm-table-wrap {
-  background: rgba(3, 8, 28, 0.85);
-  border: 1px solid rgba(0, 212, 255, 0.18);
-  border-radius: 16px;
+.bm-card-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.35;
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+.bm-card-excerpt {
+  font-size: 0.86rem;
+  color: rgba(232, 240, 255, 0.65);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  margin: 0;
 }
 
-.bm-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.bm-table th, .bm-table td {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(0, 212, 255, 0.08);
-}
-
-.bm-table th {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--accent);
-  text-transform: uppercase;
+.bm-card-authors {
   background: rgba(2, 6, 22, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.1);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-
-.bm-blog-thumb {
-  width: 56px;
-  height: 40px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid rgba(0, 212, 255, 0.2);
-}
-
-.bm-author-cell {
+.bm-author-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
-.bm-author-img {
-  width: 32px;
-  height: 32px;
+.bm-avatar-sm {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid rgba(0, 212, 255, 0.3);
+  border: 1px solid var(--accent);
+  background: #010208;
+  flex-shrink: 0;
 }
-.bm-author-initial {
-  width: 32px;
-  height: 32px;
+.bm-avatar-fallback {
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: rgba(0, 212, 255, 0.15);
-  border: 1px solid rgba(0, 212, 255, 0.3);
+  border: 1px solid var(--accent);
   color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
+  flex-shrink: 0;
 }
 
-.bm-authors-stack {
+.bm-card-footer {
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(0, 212, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+.bm-date-text {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+/* ── Modal Dialogs ── */
+.bm-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(1, 2, 8, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  animation: bm-fade 0.22s ease-out;
+}
+@keyframes bm-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.bm-modal {
+  background: rgba(3, 8, 28, 0.98);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  border-radius: 18px;
+  width: 100%;
+  max-width: 960px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 2rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(0, 212, 255, 0.15);
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 1.5rem;
+}
+.bm-modal::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 16px; height: 16px;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--accent);
 }
 
-.bm-coauthor-card {
-  background: rgba(0, 212, 255, 0.03);
-  border: 1px solid rgba(0, 212, 255, 0.18);
+.bm-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+}
+.bm-modal-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.bm-modal-close {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bm-modal-close:hover {
+  color: #ff5050;
+  background: rgba(255, 80, 80, 0.08);
+}
+
+/* ── Editor Sections ── */
+.bm-section {
+  background: rgba(1, 4, 16, 0.65);
+  border: 1px solid rgba(0, 212, 255, 0.15);
+  border-radius: 12px;
+  padding: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.bm-section-heading {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bm-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.bm-field-full {
+  grid-column: 1 / -1;
+}
+.bm-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.bm-form-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(232, 240, 255, 0.6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bm-field-error {
+  border-color: #ff5050 !important;
+  box-shadow: 0 0 10px rgba(255, 80, 80, 0.25) !important;
+}
+.bm-error-msg {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #ff5050;
+}
+
+/* ── Author Cards inside Modal ── */
+.bm-author-box {
+  background: rgba(2, 6, 24, 0.7);
+  border: 1px solid rgba(0, 212, 255, 0.25);
   border-radius: 10px;
-  padding: 0.85rem;
-  margin-bottom: 0.75rem;
-  position: relative;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-/* Rich Text Toolbar */
-.bm-rt-toolbar {
+.bm-coauthor-box {
+  background: rgba(2, 6, 24, 0.45);
+  border: 1px solid rgba(232, 240, 255, 0.12);
+  border-radius: 10px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* ── Markdown Editor Workspace ── */
+.bm-editor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bm-mode-pills {
+  display: flex;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 212, 255, 0.2);
+}
+.bm-mode-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: transparent;
+  border: none;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.bm-mode-pill.active {
+  background: rgba(0, 212, 255, 0.2);
+  color: #ffffff;
+}
+
+.bm-rt-bar {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
   background: rgba(1, 4, 15, 0.9);
-  border: 1px solid rgba(0, 212, 255, 0.25);
+  border: 1px solid rgba(0, 212, 255, 0.2);
   border-bottom: none;
   border-radius: 8px 8px 0 0;
-  padding: 6px;
+  padding: 6px 8px;
 }
-
 .bm-rt-btn {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-dim);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 4px 8px;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .bm-rt-btn:hover {
-  color: #ffffff;
-  background: rgba(0, 212, 255, 0.2);
+  color: #fff;
+  background: rgba(0, 212, 255, 0.25);
   border-color: var(--accent);
 }
 
-.bm-textarea-rt {
+.bm-editor-textarea {
   border-radius: 0 0 8px 8px !important;
-  min-height: 220px;
+  min-height: 260px;
   font-family: monospace, var(--font-body) !important;
+  font-size: 0.92rem !important;
+  line-height: 1.6 !important;
 }
 
-/* Drag & Drop Featured Image Zone */
-.bm-img-dropzone {
-  border: 2px dashed rgba(0, 212, 255, 0.35);
-  background: rgba(0, 212, 255, 0.03);
-  border-radius: 12px;
-  padding: 1.5rem;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.25s ease;
+.bm-preview-box {
+  background: rgba(2, 6, 22, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 8px;
+  padding: 1.25rem;
+  max-height: 380px;
+  overflow-y: auto;
+  font-size: 0.92rem;
+  color: rgba(232, 240, 255, 0.85);
+  line-height: 1.8;
 }
-.bm-img-dropzone:hover {
-  border-color: var(--accent);
-  background: rgba(0, 212, 255, 0.08);
+.bm-preview-box h1, .bm-preview-box h2, .bm-preview-box h3 {
+  color: #ffffff;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+.bm-preview-box code {
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--accent);
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-family: monospace;
+}
+.bm-preview-box blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+  color: rgba(232, 240, 255, 0.7);
+  font-style: italic;
 }
 
-/* Modal Popup */
-.bm-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(10px);
+/* ── Modal Footer ── */
+.bm-modal-footer {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(0, 212, 255, 0.15);
 }
 
-.bm-modal-box {
-  background: rgba(3, 8, 28, 0.96);
-  border: 1px solid rgba(0, 212, 255, 0.3);
+/* Empty State */
+.bm-empty {
+  padding: 4.5rem 2rem;
+  text-align: center;
+  background: rgba(3, 8, 28, 0.45);
+  border: 1px dashed rgba(0, 212, 255, 0.25);
   border-radius: 16px;
-  padding: 1.75rem;
-  width: 100%;
-  max-width: 720px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95);
 }
-
-.bm-input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 1rem;
-}
-
-.bm-input-label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--accent);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.bm-input {
-  font-family: var(--font-body);
-  font-size: 0.9rem;
-  color: #ffffff;
-  background: rgba(1, 4, 15, 0.8);
-  border: 1px solid rgba(0, 212, 255, 0.25);
-  padding: 8px 12px;
-  border-radius: 8px;
-  outline: none;
-}
-.bm-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+.bm-empty-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 1.25rem;
+  color: rgba(0, 212, 255, 0.35);
 }
 
 .bm-toast {
@@ -290,25 +703,21 @@ const css = `
   background: var(--accent);
   color: #010208;
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
   padding: 10px 20px;
   border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  animation: bm-fade 0.2s ease;
+}
+
+@media (max-width: 768px) {
+  .bm-form-grid { grid-template-columns: 1fr; }
+  .bm-controls-card { flex-direction: column; align-items: stretch; }
+  .bm-filter-left { flex-direction: column; align-items: stretch; }
+  .bm-search-wrap { max-width: 100%; }
 }
 `;
-
-import { useEffect, useState, useRef } from 'react';
-import Loader from '../../components/Loader';
-import { fetchTeam } from '../../services/website/websiteService';
-import {
-  fetchBlogs,
-  createBlog,
-  updateBlog,
-  deleteBlog,
-} from '../../services/blogService';
-import type { TeamMember } from '../../types';
-import type { BlogItem, BlogAuthor } from '../../types/blog';
 
 interface FormAuthorItem {
   authorType: 'team' | 'manual';
@@ -318,6 +727,17 @@ interface FormAuthorItem {
   authorPhoto: string;
 }
 
+const DEFAULT_CATEGORIES = [
+  'Robotics & AI',
+  'Competitions',
+  'Build Logs',
+  'Tutorials',
+  'Research & Papers',
+  'Hardware & Electronics',
+  'Software & Autonomous Systems',
+  'General',
+];
+
 export default function BlogManagement() {
   const [blogs, setBlogs] = useState<BlogItem[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -326,14 +746,20 @@ export default function BlogManagement() {
   // Filters & Search
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [authorFilter, setAuthorFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
 
   // Modals & Toast State
   const [showEditorModal, setShowEditorModal] = useState<boolean>(false);
+  const [previewModalBlog, setPreviewModalBlog] = useState<BlogItem | null>(null);
   const [editingBlog, setEditingBlog] = useState<BlogItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [showUnsavedGuard, setShowUnsavedGuard] = useState<boolean>(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Editor View Mode
+  const [editorMode, setEditorMode] = useState<'write' | 'split' | 'preview'>('write');
 
   // Form State
   const [formTitle, setFormTitle] = useState<string>('');
@@ -343,10 +769,19 @@ export default function BlogManagement() {
   const [formCategory, setFormCategory] = useState<string>('Robotics & AI');
   const [formStatus, setFormStatus] = useState<'Published' | 'Draft'>('Published');
 
-  // Multi Co-Authors Form List
-  const [formAuthors, setFormAuthors] = useState<FormAuthorItem[]>([
-    { authorType: 'team', memberId: '', authorName: '', authorRole: '', authorPhoto: '' },
-  ]);
+  // Primary Author + Co-Authors
+  const [primaryAuthor, setPrimaryAuthor] = useState<FormAuthorItem>({
+    authorType: 'team',
+    memberId: '',
+    authorName: '',
+    authorRole: '',
+    authorPhoto: '',
+  });
+  const [coAuthors, setCoAuthors] = useState<FormAuthorItem[]>([]);
+
+  // Validation Errors
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isDirty, setIsDirty] = useState<boolean>(false);
 
   const contentTextAreaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -360,10 +795,14 @@ export default function BlogManagement() {
       ]);
       setBlogs(blogData);
       setMembers(teamData);
-      if (teamData[0]?._id && formAuthors[0] && !formAuthors[0].memberId) {
-        setFormAuthors([
-          { authorType: 'team', memberId: teamData[0]._id, authorName: '', authorRole: '', authorPhoto: '' },
-        ]);
+      if (teamData[0]?._id && !primaryAuthor.memberId) {
+        setPrimaryAuthor({
+          authorType: 'team',
+          memberId: teamData[0]._id,
+          authorName: '',
+          authorRole: '',
+          authorPhoto: '',
+        });
       }
     } finally {
       setLoading(false);
@@ -379,6 +818,7 @@ export default function BlogManagement() {
     setTimeout(() => setToastMsg(null), 3500);
   };
 
+  // Open Create Modal
   const openCreateModal = () => {
     setEditingBlog(null);
     setFormTitle('');
@@ -387,70 +827,108 @@ export default function BlogManagement() {
     setFormImage('');
     setFormCategory('Robotics & AI');
     setFormStatus('Published');
-    setFormAuthors([
-      { authorType: 'team', memberId: members[0]?._id || '', authorName: '', authorRole: '', authorPhoto: '' },
-    ]);
+    setPrimaryAuthor({
+      authorType: 'team',
+      memberId: members[0]?._id || '',
+      authorName: '',
+      authorRole: '',
+      authorPhoto: '',
+    });
+    setCoAuthors([]);
+    setErrors({});
+    setIsDirty(false);
+    setEditorMode('write');
     setShowEditorModal(true);
   };
 
+  // Open Edit Modal
   const openEditModal = (blog: BlogItem) => {
     setEditingBlog(blog);
-    setFormTitle(blog.title);
+    setFormTitle(blog.title || '');
     setFormDesc(blog.description || '');
-    setFormContent(blog.content);
+    setFormContent(blog.content || '');
     setFormImage(blog.featuredImage || '');
-    setFormCategory(blog.category || 'General');
-    setFormStatus(blog.status);
+    setFormCategory(blog.category || 'Robotics & AI');
+    setFormStatus(blog.status || 'Published');
 
-    // Map authors list
+    // Parse authors
     if (blog.authors && blog.authors.length > 0) {
-      const mapped = blog.authors.map(a => ({
+      const first = blog.authors[0];
+      setPrimaryAuthor({
+        authorType: first.authorType || 'manual',
+        memberId: typeof first.memberId === 'object' ? (first.memberId as any)._id : first.memberId || '',
+        authorName: first.authorName || '',
+        authorRole: first.authorRole || '',
+        authorPhoto: first.authorPhoto || '',
+      });
+
+      const rest = blog.authors.slice(1).map(a => ({
         authorType: a.authorType || 'manual',
         memberId: typeof a.memberId === 'object' ? (a.memberId as any)._id : a.memberId || '',
         authorName: a.authorName || '',
         authorRole: a.authorRole || '',
         authorPhoto: a.authorPhoto || '',
       }));
-      setFormAuthors(mapped);
+      setCoAuthors(rest);
     } else {
-      // Fallback from legacy fields
       const mId = typeof blog.memberId === 'object' ? (blog.memberId as any)._id : blog.memberId || '';
-      setFormAuthors([
-        {
-          authorType: blog.authorType || 'manual',
-          memberId: mId || members[0]?._id || '',
-          authorName: blog.authorName || '',
-          authorRole: blog.authorRole || '',
-          authorPhoto: blog.authorPhoto || '',
-        },
-      ]);
+      setPrimaryAuthor({
+        authorType: blog.authorType || 'manual',
+        memberId: mId || members[0]?._id || '',
+        authorName: blog.authorName || '',
+        authorRole: blog.authorRole || '',
+        authorPhoto: blog.authorPhoto || '',
+      });
+      setCoAuthors([]);
     }
 
+    setErrors({});
+    setIsDirty(false);
+    setEditorMode('write');
     setShowEditorModal(true);
   };
 
+  const requestCloseEditor = () => {
+    if (isDirty) {
+      setShowUnsavedGuard(true);
+    } else {
+      setShowEditorModal(false);
+    }
+  };
+
   const addCoAuthor = () => {
-    setFormAuthors(prev => [
+    setIsDirty(true);
+    setCoAuthors(prev => [
       ...prev,
       { authorType: 'team', memberId: members[0]?._id || '', authorName: '', authorRole: '', authorPhoto: '' },
     ]);
   };
 
-  const removeAuthor = (index: number) => {
-    if (formAuthors.length <= 1) return;
-    setFormAuthors(prev => prev.filter((_, i) => i !== index));
+  const removeCoAuthor = (idx: number) => {
+    setIsDirty(true);
+    setCoAuthors(prev => prev.filter((_, i) => i !== idx));
   };
 
-  const updateAuthorField = (index: number, field: keyof FormAuthorItem, val: string) => {
-    setFormAuthors(prev => {
+  const updateCoAuthor = (idx: number, field: keyof FormAuthorItem, val: string) => {
+    setIsDirty(true);
+    setCoAuthors(prev => {
       const copy = [...prev];
-      copy[index] = { ...copy[index], [field]: val };
+      copy[idx] = { ...copy[idx], [field]: val };
       return copy;
     });
   };
 
-  // Image File Compression Canvas
+  // Image Upload Compression
   const handleImageFile = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      triggerToast('⚠️ Please select a valid image file (JPG, PNG, WEBP)');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      triggerToast('⚠️ Image size must be under 5MB');
+      return;
+    }
+    setIsDirty(true);
     const reader = new FileReader();
     reader.onload = e => {
       const img = new Image();
@@ -471,7 +949,7 @@ export default function BlogManagement() {
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(img, 0, 0, w, h);
-          setFormImage(canvas.toDataURL('image/jpeg', 0.78));
+          setFormImage(canvas.toDataURL('image/jpeg', 0.82));
         } else {
           setFormImage(e.target?.result as string);
         }
@@ -483,6 +961,7 @@ export default function BlogManagement() {
 
   // Rich Text Insertion Helper
   const insertRichText = (tagBefore: string, tagAfter: string = '') => {
+    setIsDirty(true);
     const textarea = contentTextAreaRef.current;
     if (!textarea) return;
     const start = textarea.selectionStart;
@@ -490,34 +969,73 @@ export default function BlogManagement() {
     const selText = formContent.substring(start, end) || 'text';
     const newText = formContent.substring(0, start) + tagBefore + selText + tagAfter + formContent.substring(end);
     setFormContent(newText);
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + tagBefore.length, start + tagBefore.length + selText.length);
+    }, 50);
   };
 
+  // Save Blog
   const handleSaveBlog = async (statusOverride?: 'Published' | 'Draft') => {
-    if (!formTitle.trim() || !formContent.trim()) {
-      triggerToast('⚠️ Title and Content are required!');
+    const errs: Record<string, string> = {};
+    if (!formTitle.trim()) errs.title = 'Title is required';
+    if (!formContent.trim()) errs.content = 'Content is required';
+    if (primaryAuthor.authorType === 'manual' && !primaryAuthor.authorName.trim()) {
+      errs.primaryAuthor = 'Author Name is required for manual author';
+    }
+
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      triggerToast('⚠️ Please fix the highlighted errors');
       return;
     }
 
-    const payload = {
+    const payload: BlogPayload = {
       title: formTitle.trim(),
       description: formDesc.trim(),
       content: formContent,
       featuredImage: formImage,
       category: formCategory,
       status: statusOverride || formStatus,
-      authors: formAuthors.map(a => ({
-        authorType: a.authorType,
-        memberId: a.authorType === 'team' ? a.memberId : null,
-        authorName: a.authorType === 'manual' ? a.authorName : '',
-        authorRole: a.authorType === 'manual' ? a.authorRole : '',
-        authorPhoto: a.authorType === 'manual' ? a.authorPhoto : '',
+      primaryAuthor: {
+        authorType: primaryAuthor.authorType,
+        memberId: primaryAuthor.authorType === 'team' ? primaryAuthor.memberId : null,
+        authorName: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorName : '',
+        authorRole: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorRole : '',
+        authorPhoto: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorPhoto : '',
+        roleInPost: 'primary',
+      },
+      coAuthors: coAuthors.map(c => ({
+        authorType: c.authorType,
+        memberId: c.authorType === 'team' ? c.memberId : null,
+        authorName: c.authorType === 'manual' ? c.authorName : '',
+        authorRole: c.authorType === 'manual' ? c.authorRole : '',
+        authorPhoto: c.authorType === 'manual' ? c.authorPhoto : '',
+        roleInPost: 'co-author',
       })),
-      // Legacy fields set to primary author
-      authorType: formAuthors[0]?.authorType || 'manual',
-      memberId: formAuthors[0]?.authorType === 'team' ? formAuthors[0].memberId : null,
-      authorName: formAuthors[0]?.authorType === 'manual' ? formAuthors[0].authorName : '',
-      authorRole: formAuthors[0]?.authorType === 'manual' ? formAuthors[0].authorRole : '',
-      authorPhoto: formAuthors[0]?.authorType === 'manual' ? formAuthors[0].authorPhoto : '',
+      authors: [
+        {
+          authorType: primaryAuthor.authorType,
+          memberId: primaryAuthor.authorType === 'team' ? primaryAuthor.memberId : null,
+          authorName: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorName : '',
+          authorRole: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorRole : '',
+          authorPhoto: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorPhoto : '',
+          roleInPost: 'primary',
+        },
+        ...coAuthors.map(c => ({
+          authorType: c.authorType,
+          memberId: c.authorType === 'team' ? c.memberId : null,
+          authorName: c.authorType === 'manual' ? c.authorName : '',
+          authorRole: c.authorType === 'manual' ? c.authorRole : '',
+          authorPhoto: c.authorType === 'manual' ? c.authorPhoto : '',
+          roleInPost: 'co-author' as const,
+        })),
+      ],
+      authorType: primaryAuthor.authorType,
+      memberId: primaryAuthor.authorType === 'team' ? primaryAuthor.memberId : null,
+      authorName: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorName : '',
+      authorRole: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorRole : '',
+      authorPhoto: primaryAuthor.authorType === 'manual' ? primaryAuthor.authorPhoto : '',
     };
 
     try {
@@ -526,12 +1044,13 @@ export default function BlogManagement() {
         triggerToast('✏️ Blog post updated successfully!');
       } else {
         await createBlog(payload);
-        triggerToast('🎉 Blog post published successfully!');
+        triggerToast('🎉 Blog post saved successfully!');
       }
+      setIsDirty(false);
       setShowEditorModal(false);
       loadData();
-    } catch {
-      triggerToast('❌ Failed to save blog post');
+    } catch (err: any) {
+      triggerToast(err.message || '❌ Failed to save blog post');
     }
   };
 
@@ -546,114 +1065,142 @@ export default function BlogManagement() {
     }
   };
 
-  // Filter & Sort Roster
-  const filteredBlogs = blogs
-    .filter(b => {
-      if (statusFilter !== 'All' && b.status !== statusFilter) return false;
-      if (categoryFilter !== 'All' && b.category !== categoryFilter) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        let authorStr = b.authorName || '';
-        if (b.authors && b.authors.length > 0) {
-          authorStr = b.authors.map(a => {
-            if (a.authorType === 'team' && a.memberId && typeof a.memberId === 'object') {
-              return (a.memberId as TeamMember).name || '';
-            }
-            return a.authorName || '';
-          }).join(' ');
-        }
-        return (
-          b.title?.toLowerCase().includes(q) ||
-          b.category?.toLowerCase().includes(q) ||
-          authorStr.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      const timeA = new Date(a.createdAt || 0).getTime();
-      const timeB = new Date(b.createdAt || 0).getTime();
-      return sortOrder === 'newest' ? timeB - timeA : timeA - timeB;
-    });
+  const filteredBlogs = useMemo(() => {
+    return blogs
+      .filter(b => {
+        if (statusFilter !== 'All' && b.status !== statusFilter) return false;
+        if (categoryFilter !== 'All' && b.category !== categoryFilter) return false;
 
-  const getAuthorsDisplay = (b: BlogItem) => {
-    let authorList: BlogAuthor[] = [];
-    if (b.authors && b.authors.length > 0) {
-      authorList = b.authors;
-    } else {
-      authorList = [{
+        if (authorFilter !== 'All') {
+          const authIds = (b.authors || []).map(a => typeof a.memberId === 'object' ? (a.memberId as any)?._id : a.memberId);
+          if (b.memberId) authIds.push(typeof b.memberId === 'object' ? (b.memberId as any)?._id : b.memberId);
+          if (!authIds.includes(authorFilter)) return false;
+        }
+
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          let authorStr = b.authorName || '';
+          if (b.authors && b.authors.length > 0) {
+            authorStr = b.authors.map(a => {
+              if (a.authorType === 'team' && a.memberId && typeof a.memberId === 'object') {
+                return (a.memberId as TeamMember).name || '';
+              }
+              return a.authorName || '';
+            }).join(' ');
+          }
+          return (
+            b.title?.toLowerCase().includes(q) ||
+            b.category?.toLowerCase().includes(q) ||
+            b.description?.toLowerCase().includes(q) ||
+            authorStr.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const timeA = new Date(a.createdAt || 0).getTime();
+        const timeB = new Date(b.createdAt || 0).getTime();
+        return sortOrder === 'newest' ? timeB - timeA : timeA - timeB;
+      });
+  }, [blogs, statusFilter, categoryFilter, authorFilter, searchQuery, sortOrder]);
+
+  const stats = useMemo(() => {
+    const total = blogs.length;
+    const published = blogs.filter(b => b.status === 'Published').length;
+    const drafts = blogs.filter(b => b.status === 'Draft').length;
+    return { total, published, drafts };
+  }, [blogs]);
+
+  const getPrimaryAuthorInfo = (b: BlogItem) => {
+    let primary: BlogAuthor | undefined = b.authors?.[0];
+    if (!primary) {
+      primary = {
         authorType: b.authorType || 'manual',
         memberId: b.memberId,
         authorName: b.authorName,
         authorRole: b.authorRole,
         authorPhoto: b.authorPhoto,
-      }];
+      };
     }
 
-    return (
-      <div className="bm-authors-stack">
-        {authorList.map((a, idx) => {
-          let name = 'TRS Author';
-          let role = 'Contributor';
-          let photo = '';
+    let pName = 'TRS Author';
+    let pRole = 'Contributor';
+    let pPhoto = '';
 
-          if (a.authorType === 'team' && a.memberId && typeof a.memberId === 'object') {
-            const m = a.memberId as TeamMember;
-            name = m.name || name;
-            role = m.role || m.division || role;
-            photo = m.photo || '';
-          } else {
-            name = a.authorName || name;
-            role = a.authorRole || role;
-            photo = a.authorPhoto || '';
-          }
+    if (primary?.authorType === 'team' && primary.memberId && typeof primary.memberId === 'object') {
+      const m = primary.memberId as TeamMember;
+      pName = m.name || pName;
+      pRole = m.role || (m as any).division || (m as any).team || pRole;
+      pPhoto = m.photo || '';
+    } else if (primary) {
+      pName = primary.authorName || pName;
+      pRole = primary.authorRole || pRole;
+      pPhoto = primary.authorPhoto || '';
+    }
 
-          const initial = name[0]?.toUpperCase() ?? 'T';
-
-          return (
-            <div key={idx} className="bm-author-cell">
-              {photo ? (
-                <img src={photo} alt={name} className="bm-author-img" />
-              ) : (
-                <div className="bm-author-initial">{initial}</div>
-              )}
-              <div>
-                <div style={{ color: '#fff', fontWeight: 600, fontSize: '0.84rem' }}>{name}</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.64rem', color: 'var(--accent)' }}>{role}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
+    const coCount = b.authors && b.authors.length > 1 ? b.authors.length - 1 : 0;
+    return { pName, pRole, pPhoto, pInitial: pName[0]?.toUpperCase() ?? 'T', coCount };
   };
 
   return (
-    <div className="bm-container">
+    <div className="bm">
       <style>{css}</style>
 
-      {/* Header Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+      {/* ── Header ── */}
+      <div className="bm-header">
         <div>
-          <h1 className="bm-header-title">Blog Management</h1>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-dim)', marginTop: 2 }}>
-            PUBLIC TRANSMISSION LOG & EDITORIAL SYSTEM
+          <div className="bm-title">Blog Management</div>
+          <div className="bm-sub">
+            {blogs.length} article{blogs.length !== 1 ? 's' : ''} in repository • {stats.published} published • {stats.drafts} drafts
           </div>
         </div>
 
-        <button className="bm-btn bm-btn-cyan" onClick={openCreateModal}>
-          ✍️ Create New Blog
+        <button className="btn-primary" onClick={openCreateModal}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Create New Blog
         </button>
       </div>
 
-      {/* Filter & Search Control Bar */}
-      <div className="bm-action-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+      {/* ── Stats Summary Grid ── */}
+      <div className="bm-stats-grid">
+        <div className="bm-stat-card">
+          <span className="bm-stat-label">Total Articles</span>
+          <span className="bm-stat-val">{stats.total}</span>
+        </div>
+        <div className="bm-stat-card">
+          <span className="bm-stat-label" style={{ color: '#00ffa0' }}>Published</span>
+          <span className="bm-stat-val" style={{ color: '#00ffa0' }}>{stats.published}</span>
+        </div>
+        <div className="bm-stat-card">
+          <span className="bm-stat-label" style={{ color: '#ffd200' }}>Drafts</span>
+          <span className="bm-stat-val" style={{ color: '#ffd200' }}>{stats.drafts}</span>
+        </div>
+      </div>
+
+      {/* ── Filter & Search Bar ── */}
+      <div className="bm-controls-card">
+        <div className="bm-filter-left">
+          <div className="bm-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search title, excerpt, author..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="bm-input bm-search-input"
+            />
+          </div>
+
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
-            className="bm-input"
-            style={{ width: '130px' }}
+            className="bm-select"
           >
             <option value="All">All Status</option>
             <option value="Published">Published</option>
@@ -663,32 +1210,33 @@ export default function BlogManagement() {
           <select
             value={categoryFilter}
             onChange={e => setCategoryFilter(e.target.value)}
-            className="bm-input"
-            style={{ width: '160px' }}
+            className="bm-select"
           >
             <option value="All">All Categories</option>
-            <option value="Robotics & AI">Robotics & AI</option>
-            <option value="Competitions">Competitions</option>
-            <option value="Build Logs">Build Logs</option>
-            <option value="Tutorials">Tutorials</option>
-            <option value="General">General</option>
+            {DEFAULT_CATEGORIES.map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
           </select>
 
-          <input
-            type="text"
-            placeholder="🔍 Search title/category/author..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="bm-input"
-            style={{ width: '220px' }}
-          />
+          <select
+            value={authorFilter}
+            onChange={e => setAuthorFilter(e.target.value)}
+            className="bm-select"
+          >
+            <option value="All">All Authors</option>
+            {members.map(m => (
+              <option key={m._id} value={m._id}>
+                {m.name} ({m.role || (m as any).division || (m as any).team || 'Member'})
+              </option>
+            ))}
+          </select>
         </div>
 
         <select
           value={sortOrder}
           onChange={e => setSortOrder(e.target.value as 'newest' | 'oldest')}
-          className="bm-input"
-          style={{ width: '140px' }}
+          className="bm-select"
+          style={{ minWidth: 130 }}
         >
           <option value="newest">Newest First</option>
           <option value="oldest">Oldest First</option>
@@ -697,134 +1245,276 @@ export default function BlogManagement() {
 
       {loading && <Loader fullScreen={false} />}
 
-      {/* Blogs Roster Table */}
-      {!loading && (
-        <div className="bm-table-wrap">
-          <table className="bm-table">
-            <thead>
-              <tr>
-                <th>Cover</th>
-                <th>Blog Details</th>
-                <th>Category</th>
-                <th>Author(s) & Co-Authors</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredBlogs.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-dim)' }}>
-                    📝 No blog posts found. Click "Create New Blog" to write a dispatch!
-                  </td>
-                </tr>
-              ) : (
-                filteredBlogs.map(b => (
-                  <tr key={b.blogId || b._id}>
-                    <td>
-                      {b.featuredImage ? (
-                        <img src={b.featuredImage} alt="" className="bm-blog-thumb" />
-                      ) : (
-                        <div className="bm-blog-thumb" style={{ background: '#020512', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>📝</div>
-                      )}
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 800, color: '#fff', fontSize: '0.95rem' }}>{b.title}</div>
-                      {b.description && (
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', maxWidth: '320px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {b.description}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--accent)' }}>
-                        {b.category || 'General'}
-                      </span>
-                    </td>
-                    <td>{getAuthorsDisplay(b)}</td>
-                    <td>
-                      <span className={`bm-status-badge ${b.status.toLowerCase()}`}>
-                        {b.status}
-                      </span>
-                    </td>
-                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                      {new Date(b.createdAt).toLocaleDateString('en-GB')}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: '6px' }}>
-                        <a
-                          href={`/blog/${b.blogId || b._id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="bm-btn gm-btn-ghost"
-                          style={{ padding: '4px 10px', fontSize: '0.7rem' }}
-                        >
-                          👁️ View
-                        </a>
-                        <button
-                          className="bm-btn gm-btn-ghost"
-                          style={{ padding: '4px 10px', fontSize: '0.7rem' }}
-                          onClick={() => openEditModal(b)}
-                        >
-                          ✏️ Edit
-                        </button>
-                        <button
-                          className="bm-btn gm-btn-danger"
-                          style={{ padding: '4px 10px', fontSize: '0.7rem' }}
-                          onClick={() => setConfirmDeleteId(b.blogId || (b as any)._id)}
-                        >
-                          🗑️ Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {/* ── Blog Cards Grid ── */}
+      {!loading && filteredBlogs.length === 0 && (
+        <div className="bm-empty">
+          <div className="bm-empty-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </div>
+          <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', fontSize: '1.05rem', margin: '0 0 0.4rem 0' }}>
+            No Articles Found
+          </h3>
+          <p style={{ color: 'var(--text-dim)', fontSize: '0.86rem', margin: 0 }}>
+            {searchQuery || statusFilter !== 'All' || categoryFilter !== 'All' || authorFilter !== 'All'
+              ? 'No blog posts match your search filters.'
+              : 'Start by creating your first blog article!'}
+          </p>
         </div>
       )}
 
-      {/* Create / Edit Modal Editor Panel */}
-      {showEditorModal && (
-        <div className="bm-modal-overlay" onClick={() => setShowEditorModal(false)}>
-          <div className="bm-modal-box" onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '1.2rem' }}>
-              {editingBlog ? '✏️ Edit Blog Post' : '✍️ Create New Blog Post'}
-            </h3>
+      {!loading && filteredBlogs.length > 0 && (
+        <div className="bm-grid">
+          {filteredBlogs.map(b => {
+            const { pName, pRole, pPhoto, pInitial, coCount } = getPrimaryAuthorInfo(b);
+            const isPub = b.status === 'Published';
 
-            {/* Featured Image Drag & Drop */}
-            <div className="bm-input-group">
-              <label className="bm-input-label">Featured Image</label>
+            return (
+              <div key={b.blogId || b._id} className="bm-card">
+                {b.featuredImage ? (
+                  <img src={b.featuredImage} alt={b.title} className="bm-card-cover" />
+                ) : (
+                  <div className="bm-card-cover-fallback">📝</div>
+                )}
+
+                <div className="bm-card-body">
+                  <div className="bm-card-meta-top">
+                    <span className="bm-badge bm-badge-category">
+                      {b.category || 'Robotics'}
+                    </span>
+                    <span className={`bm-badge ${isPub ? 'bm-badge-published' : 'bm-badge-draft'}`}>
+                      {isPub ? '● Published' : '○ Draft'}
+                    </span>
+                  </div>
+
+                  <h3 className="bm-card-title">{b.title}</h3>
+                  {b.description && <p className="bm-card-excerpt">{b.description}</p>}
+
+                  {/* Primary Author + Co-Authors */}
+                  <div className="bm-card-authors">
+                    <div className="bm-author-row">
+                      {pPhoto ? (
+                        <img src={pPhoto} alt={pName} className="bm-avatar-sm" />
+                      ) : (
+                        <div className="bm-avatar-fallback">{pInitial}</div>
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.82rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {pName}
+                        </div>
+                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.64rem', color: 'var(--accent)' }}>
+                          Author {pRole ? `• ${pRole}` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    {coCount > 0 && (
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', color: 'rgba(232, 240, 255, 0.75)', paddingLeft: 36 }}>
+                        🤝 +{coCount} Co-Author{coCount > 1 ? 's' : ''}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="bm-card-footer">
+                    <span className="bm-date-text">
+                      {new Date(b.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        type="button"
+                        className="btn-edit"
+                        style={{ padding: '0.35rem 0.65rem' }}
+                        onClick={() => setPreviewModalBlog(b)}
+                        title="Preview Article"
+                      >
+                        👁️
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-edit"
+                        style={{ padding: '0.35rem 0.65rem' }}
+                        onClick={() => openEditModal(b)}
+                        title="Edit Article"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        style={{ padding: '0.35rem 0.65rem' }}
+                        onClick={() => setConfirmDeleteId(b.blogId || (b as any)._id)}
+                        title="Delete Article"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ── Editor Modal (Create / Edit) ── */}
+      {showEditorModal && (
+        <div className="bm-modal-bg" onClick={requestCloseEditor}>
+          <div className="bm-modal" onClick={e => e.stopPropagation()}>
+            <div className="bm-modal-header">
+              <h2 className="bm-modal-title">
+                {editingBlog ? '✏️ Edit Blog Article' : '✍️ Create New Blog Article'}
+              </h2>
+              <button type="button" className="bm-modal-close" onClick={requestCloseEditor}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            {/* 1. Basic Information Section */}
+            <div className="bm-section">
+              <div className="bm-section-heading">📌 1. Article Details</div>
+
+              <div className="bm-form-grid">
+                <div className="bm-form-field bm-field-full">
+                  <label className="bm-form-label">
+                    <span>Article Title *</span>
+                    {errors.title && <span className="bm-error-msg">{errors.title}</span>}
+                  </label>
+                  <input
+                    type="text"
+                    value={formTitle}
+                    onChange={e => {
+                      setFormTitle(e.target.value);
+                      setIsDirty(true);
+                      if (errors.title) setErrors(prev => ({ ...prev, title: '' }));
+                    }}
+                    placeholder="Enter an engaging article title..."
+                    className={`bm-input ${errors.title ? 'bm-field-error' : ''}`}
+                    style={{ fontSize: '1.05rem', fontWeight: 700 }}
+                  />
+                </div>
+
+                <div className="bm-form-field bm-field-full">
+                  <label className="bm-form-label">
+                    <span>Short Excerpt / Summary</span>
+                    <span>{formDesc.length}/280</span>
+                  </label>
+                  <textarea
+                    value={formDesc}
+                    onChange={e => {
+                      setFormDesc(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    maxLength={280}
+                    rows={2}
+                    placeholder="Brief description displayed on cards and previews..."
+                    className="bm-input"
+                  />
+                </div>
+
+                <div className="bm-form-field">
+                  <label className="bm-form-label">Category</label>
+                  <select
+                    value={formCategory}
+                    onChange={e => {
+                      setFormCategory(e.target.value);
+                      setIsDirty(true);
+                    }}
+                    className="bm-input"
+                  >
+                    {DEFAULT_CATEGORIES.map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="bm-form-field">
+                  <label className="bm-form-label">Publication Status</label>
+                  <select
+                    value={formStatus}
+                    onChange={e => {
+                      setFormStatus(e.target.value as 'Published' | 'Draft');
+                      setIsDirty(true);
+                    }}
+                    className="bm-input"
+                  >
+                    <option value="Published">Published (Public)</option>
+                    <option value="Draft">Draft (Internal)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Featured Cover Image Section */}
+            <div className="bm-section">
+              <div className="bm-section-heading">🖼️ 2. Featured Cover Image</div>
+
+              <div className="bm-form-field">
+                <label className="bm-form-label">Image URL or Upload Below</label>
+                <input
+                  type="text"
+                  value={formImage}
+                  onChange={e => {
+                    setFormImage(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  placeholder="https://... or click below to upload"
+                  className="bm-input"
+                />
+              </div>
+
               {formImage ? (
                 <div style={{ position: 'relative' }}>
-                  <img src={formImage} alt="" style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '10px', border: '1px solid var(--accent)' }} />
+                  <img
+                    src={formImage}
+                    alt="Cover Preview"
+                    style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '10px', border: '1px solid rgba(0, 212, 255, 0.3)' }}
+                  />
                   <div style={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: '6px' }}>
                     <button
-                      className="bm-btn gm-btn-ghost"
-                      style={{ padding: '4px 10px', fontSize: '0.7rem', background: 'rgba(0,0,0,0.8)' }}
+                      type="button"
+                      className="btn-edit"
+                      style={{ background: 'rgba(0,0,0,0.85)', padding: '4px 10px' }}
                       onClick={() => fileInputRef.current?.click()}
                     >
-                      🔄 Replace
+                      Replace
                     </button>
                     <button
-                      className="bm-btn gm-btn-danger"
-                      style={{ padding: '4px 10px', fontSize: '0.7rem' }}
-                      onClick={() => setFormImage('')}
+                      type="button"
+                      className="btn-danger"
+                      style={{ background: 'rgba(0,0,0,0.85)', padding: '4px 10px' }}
+                      onClick={() => {
+                        setFormImage('');
+                        setIsDirty(true);
+                      }}
                     >
-                      ❌ Remove
+                      Remove
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="bm-img-dropzone" onClick={() => fileInputRef.current?.click()}>
-                  <div style={{ fontSize: '2rem', color: 'var(--accent)' }}>🖼️</div>
-                  <div style={{ fontFamily: 'var(--font-display)', color: '#fff', fontSize: '0.9rem', fontWeight: 700 }}>
-                    Drag & Drop Featured Image or Click to Browse
+                <div
+                  style={{
+                    border: '2px dashed rgba(0, 212, 255, 0.25)',
+                    background: 'rgba(0, 212, 255, 0.03)',
+                    borderRadius: '10px',
+                    padding: '1.5rem',
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <div style={{ fontSize: '1.6rem', color: 'var(--accent)' }}>🖼️</div>
+                  <div style={{ color: '#fff', fontSize: '0.88rem', fontWeight: 700, marginTop: 4 }}>
+                    Click to browse or drop cover image
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: 2 }}>
-                    JPG, PNG, WEBP allowed (Auto-compressed)
+                  <div style={{ color: 'var(--text-dim)', fontSize: '0.7rem', marginTop: 2 }}>
+                    JPG, PNG, WEBP allowed (Auto-compressed to under 5MB)
                   </div>
                 </div>
               )}
@@ -837,193 +1527,301 @@ export default function BlogManagement() {
               />
             </div>
 
-            {/* Blog Title & Category */}
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
-              <div className="bm-input-group">
-                <label className="bm-input-label">Blog Title *</label>
-                <input
-                  type="text"
-                  value={formTitle}
-                  onChange={e => setFormTitle(e.target.value)}
-                  placeholder="e.g. Building Next-Gen Autonomous Rovers"
-                  className="bm-input"
-                />
+            {/* 3. Authorship Section */}
+            <div className="bm-section">
+              <div className="bm-section-heading">👥 3. Authorship & Collaborators</div>
+
+              {/* Primary Author */}
+              <div className="bm-author-box">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent)' }}>
+                    👑 PRIMARY AUTHOR (Required)
+                  </span>
+                  <div style={{ display: 'flex', gap: '1rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#fff', cursor: 'pointer', fontSize: '0.76rem' }}>
+                      <input
+                        type="radio"
+                        name="primaryAuthorType"
+                        checked={primaryAuthor.authorType === 'team'}
+                        onChange={() => {
+                          setPrimaryAuthor(prev => ({ ...prev, authorType: 'team', memberId: prev.memberId || members[0]?._id || '' }));
+                          setIsDirty(true);
+                        }}
+                      />
+                      TRS Member
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#fff', cursor: 'pointer', fontSize: '0.76rem' }}>
+                      <input
+                        type="radio"
+                        name="primaryAuthorType"
+                        checked={primaryAuthor.authorType === 'manual'}
+                        onChange={() => {
+                          setPrimaryAuthor(prev => ({ ...prev, authorType: 'manual' }));
+                          setIsDirty(true);
+                        }}
+                      />
+                      External / Manual
+                    </label>
+                  </div>
+                </div>
+
+                {primaryAuthor.authorType === 'team' ? (
+                  <select
+                    value={primaryAuthor.memberId}
+                    onChange={e => {
+                      setPrimaryAuthor(prev => ({ ...prev, memberId: e.target.value }));
+                      setIsDirty(true);
+                    }}
+                    className="bm-input"
+                  >
+                    {members.map(m => (
+                      <option key={m._id} value={m._id}>
+                        {m.name} — {(m as any).division || (m as any).team || 'General'} ({m.dept || m.role || 'Member'})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="bm-form-grid">
+                    <input
+                      type="text"
+                      value={primaryAuthor.authorName}
+                      onChange={e => {
+                        setPrimaryAuthor(prev => ({ ...prev, authorName: e.target.value }));
+                        setIsDirty(true);
+                      }}
+                      placeholder="Author Full Name *"
+                      className={`bm-input ${errors.primaryAuthor ? 'bm-field-error' : ''}`}
+                    />
+                    <input
+                      type="text"
+                      value={primaryAuthor.authorRole}
+                      onChange={e => {
+                        setPrimaryAuthor(prev => ({ ...prev, authorRole: e.target.value }));
+                        setIsDirty(true);
+                      }}
+                      placeholder="Designation (e.g. Lead Researcher)"
+                      className="bm-input"
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="bm-input-group">
-                <label className="bm-input-label">Category</label>
-                <select
-                  value={formCategory}
-                  onChange={e => setFormCategory(e.target.value)}
-                  className="bm-input"
-                >
-                  <option value="Robotics & AI">Robotics & AI</option>
-                  <option value="Competitions">Competitions</option>
-                  <option value="Build Logs">Build Logs</option>
-                  <option value="Tutorials">Tutorials</option>
-                  <option value="General">General</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Short Description */}
-            <div className="bm-input-group">
-              <label className="bm-input-label">Short Description / Excerpt</label>
-              <textarea
-                value={formDesc}
-                onChange={e => setFormDesc(e.target.value)}
-                placeholder="Brief summary displayed on blog roster cards..."
-                className="bm-input"
-                rows={2}
-              />
-            </div>
-
-            {/* Multi Co-Authors Management Section */}
-            <div className="bm-input-group">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <label className="bm-input-label">Authors & Co-Authors System</label>
-                <button type="button" className="bm-btn gm-btn-ghost" style={{ padding: '4px 10px', fontSize: '0.7rem' }} onClick={addCoAuthor}>
+              {/* Co-Authors List */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.4rem' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'rgba(232, 240, 255, 0.85)' }}>
+                  🤝 CO-AUTHOR(S) (Optional)
+                </span>
+                <button type="button" className="btn-edit" onClick={addCoAuthor}>
                   + Add Co-Author
                 </button>
               </div>
 
-              {formAuthors.map((auth, idx) => (
-                <div key={idx} className="bm-coauthor-card">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent)' }}>
-                      {idx === 0 ? '👑 Primary Author' : `🤝 Co-Author #${idx + 1}`}
-                    </span>
-                    {formAuthors.length > 1 && (
-                      <button
-                        type="button"
-                        className="bm-btn bm-btn-danger"
-                        style={{ padding: '2px 8px', fontSize: '0.65rem' }}
-                        onClick={() => removeAuthor(idx)}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
+              {coAuthors.length === 0 ? (
+                <div style={{ padding: '0.75rem', textAlign: 'center', background: 'rgba(0,0,0,0.25)', borderRadius: '8px', border: '1px dashed rgba(255,255,255,0.1)', color: 'var(--text-dim)', fontSize: '0.78rem' }}>
+                  No co-authors added yet. Click "+ Add Co-Author" to add collaborators.
+                </div>
+              ) : (
+                coAuthors.map((co, idx) => (
+                  <div key={idx} className="bm-coauthor-box">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)' }}>
+                        Co-Author #{idx + 1}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#fff', cursor: 'pointer', fontSize: '0.72rem' }}>
+                          <input
+                            type="radio"
+                            name={`coAuthorType_${idx}`}
+                            checked={co.authorType === 'team'}
+                            onChange={() => updateCoAuthor(idx, 'authorType', 'team')}
+                          />
+                          Member
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#fff', cursor: 'pointer', fontSize: '0.72rem' }}>
+                          <input
+                            type="radio"
+                            name={`coAuthorType_${idx}`}
+                            checked={co.authorType === 'manual'}
+                            onChange={() => updateCoAuthor(idx, 'authorType', 'manual')}
+                          />
+                          Manual
+                        </label>
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          style={{ padding: '2px 8px', fontSize: '0.65rem' }}
+                          onClick={() => removeCoAuthor(idx)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
 
-                  <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.5rem' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-                      <input
-                        type="radio"
-                        name={`authorType_${idx}`}
-                        value="team"
-                        checked={auth.authorType === 'team'}
-                        onChange={() => updateAuthorField(idx, 'authorType', 'team')}
-                      />
-                      Select Team Member
-                    </label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#fff', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-                      <input
-                        type="radio"
-                        name={`authorType_${idx}`}
-                        value="manual"
-                        checked={auth.authorType === 'manual'}
-                        onChange={() => updateAuthorField(idx, 'authorType', 'manual')}
-                      />
-                      Manual Author
-                    </label>
-                  </div>
-
-                  {auth.authorType === 'team' ? (
-                    <div>
+                    {co.authorType === 'team' ? (
                       <select
-                        value={auth.memberId}
-                        onChange={e => updateAuthorField(idx, 'memberId', e.target.value)}
+                        value={co.memberId}
+                        onChange={e => updateCoAuthor(idx, 'memberId', e.target.value)}
                         className="bm-input"
-                        style={{ width: '100%' }}
                       >
                         {members.map(m => (
                           <option key={m._id} value={m._id}>
-                            {m.name} ({m.role || m.division || 'Member'})
+                            {m.name} — {(m as any).division || (m as any).team || 'General'} ({m.dept || m.role || 'Member'})
                           </option>
                         ))}
                       </select>
-                    </div>
+                    ) : (
+                      <div className="bm-form-grid">
+                        <input
+                          type="text"
+                          value={co.authorName}
+                          onChange={e => updateCoAuthor(idx, 'authorName', e.target.value)}
+                          placeholder="Co-Author Name"
+                          className="bm-input"
+                        />
+                        <input
+                          type="text"
+                          value={co.authorRole}
+                          onChange={e => updateCoAuthor(idx, 'authorRole', e.target.value)}
+                          placeholder="Co-Author Role / Dept"
+                          className="bm-input"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* 4. Content & Markdown Editor */}
+            <div className="bm-section">
+              <div className="bm-editor-top">
+                <div className="bm-section-heading">
+                  <span>📝 4. Content & Formatting *</span>
+                  {errors.content && <span className="bm-error-msg">{errors.content}</span>}
+                </div>
+
+                <div className="bm-mode-pills">
+                  <button
+                    type="button"
+                    className={`bm-mode-pill ${editorMode === 'write' ? 'active' : ''}`}
+                    onClick={() => setEditorMode('write')}
+                  >
+                    ✍️ Write
+                  </button>
+                  <button
+                    type="button"
+                    className={`bm-mode-pill ${editorMode === 'split' ? 'active' : ''}`}
+                    onClick={() => setEditorMode('split')}
+                  >
+                    ◫ Split
+                  </button>
+                  <button
+                    type="button"
+                    className={`bm-mode-pill ${editorMode === 'preview' ? 'active' : ''}`}
+                    onClick={() => setEditorMode('preview')}
+                  >
+                    👁️ Preview
+                  </button>
+                </div>
+              </div>
+
+              {editorMode !== 'preview' && (
+                <div className="bm-rt-bar">
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('# ')} title="Heading 1">H1</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('## ')} title="Heading 2">H2</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('### ')} title="Heading 3">H3</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('**', '**')} title="Bold"><b>B</b></button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('*', '*')} title="Italic"><i>I</i></button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('<u>', '</u>')} title="Underline"><u>U</u></button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('~~', '~~')} title="Strikethrough"><s>S</s></button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('- ')} title="Bullet List">• List</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('1. ')} title="Numbered List">1. List</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('> ')} title="Quote">“ Quote</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('`', '`')} title="Inline Code">Code</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('```\n', '\n```')} title="Code Block">Block</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('[Link Text](', ')')} title="Link">🔗 Link</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('![Image Alt](', ')')} title="Image">🖼️ Image</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('\n| Column 1 | Column 2 |\n| --- | --- |\n| Data 1 | Data 2 |\n')} title="Table">📊 Table</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('\n---\n')} title="Divider">─ HR</button>
+                </div>
+              )}
+
+              {editorMode === 'write' && (
+                <textarea
+                  ref={contentTextAreaRef}
+                  value={formContent}
+                  onChange={e => {
+                    setFormContent(e.target.value);
+                    setIsDirty(true);
+                    if (errors.content) setErrors(prev => ({ ...prev, content: '' }));
+                  }}
+                  placeholder="Write your article content here in markdown..."
+                  className={`bm-input bm-editor-textarea ${errors.content ? 'bm-field-error' : ''}`}
+                  rows={14}
+                />
+              )}
+
+              {editorMode === 'split' && (
+                <div className="bm-form-grid">
+                  <textarea
+                    ref={contentTextAreaRef}
+                    value={formContent}
+                    onChange={e => {
+                      setFormContent(e.target.value);
+                      setIsDirty(true);
+                      if (errors.content) setErrors(prev => ({ ...prev, content: '' }));
+                    }}
+                    placeholder="Write markdown..."
+                    className={`bm-input bm-editor-textarea ${errors.content ? 'bm-field-error' : ''}`}
+                    rows={14}
+                  />
+                  <div className="bm-preview-box">
+                    {formContent ? (
+                      <ReactMarkdown>{formContent}</ReactMarkdown>
+                    ) : (
+                      <div style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Live preview renders here...</div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {editorMode === 'preview' && (
+                <div className="bm-preview-box" style={{ maxHeight: '480px' }}>
+                  {formContent ? (
+                    <ReactMarkdown>{formContent}</ReactMarkdown>
                   ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                      <input
-                        type="text"
-                        value={auth.authorName}
-                        onChange={e => updateAuthorField(idx, 'authorName', e.target.value)}
-                        placeholder="Author Full Name"
-                        className="bm-input"
-                      />
-                      <input
-                        type="text"
-                        value={auth.authorRole}
-                        onChange={e => updateAuthorField(idx, 'authorRole', e.target.value)}
-                        placeholder="Author Designation/Role"
-                        className="bm-input"
-                      />
-                    </div>
+                    <div style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Nothing to preview. Write something in the editor!</div>
                   )}
                 </div>
-              ))}
-            </div>
+              )}
 
-            {/* Rich Text Editor & Formatting Toolbar */}
-            <div className="bm-input-group">
-              <label className="bm-input-label">Blog Content (Markdown & Rich Format) *</label>
-
-              {/* Rich Text Formatting Bar */}
-              <div className="bm-rt-toolbar">
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('# ')} title="Heading 1">H1</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('## ')} title="Heading 2">H2</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('### ')} title="Heading 3">H3</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('**', '**')} title="Bold"><b>B</b></button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('*', '*')} title="Italic"><i>I</i></button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('<u>', '</u>')} title="Underline"><u>U</u></button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('- ')} title="Bullet List">• List</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('1. ')} title="Numbered List">1. List</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('> ')} title="Quote">“ Quote</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('```\n', '\n```')} title="Code Block">{"</>"}</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('[link text](', ')')} title="Link">🔗 Link</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('![alt text](', ')')} title="Image">🖼️ Image</button>
-                <button type="button" className="bm-rt-btn" onClick={() => insertRichText('\n| Header 1 | Header 2 |\n| --- | --- |\n| Cell 1 | Cell 2 |\n')} title="Table">📊 Table</button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', fontFamily: 'var(--font-mono)', fontSize: '0.68rem', color: 'var(--text-dim)' }}>
+                <span>Words: {formContent.trim() ? formContent.trim().split(/\s+/).length : 0}</span>
+                <span>Characters: {formContent.length}</span>
               </div>
-
-              <textarea
-                ref={contentTextAreaRef}
-                value={formContent}
-                onChange={e => setFormContent(e.target.value)}
-                placeholder="Write your blog post content here in markdown..."
-                className="bm-input bm-textarea-rt"
-                rows={10}
-              />
             </div>
 
-            {/* Modal Footer Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+            {/* ── Modal Footer / Actions ── */}
+            <div className="bm-modal-footer">
+              <button type="button" className="btn-secondary" onClick={requestCloseEditor}>
+                Discard / Cancel
+              </button>
+
               <div style={{ display: 'flex', gap: '0.75rem' }}>
                 <button
                   type="button"
-                  className={`bm-btn ${formStatus === 'Published' ? 'bm-btn-cyan' : 'bm-btn-ghost'}`}
-                  onClick={() => setFormStatus('Published')}
+                  className="btn-secondary"
+                  style={{ color: '#ffd200', borderColor: 'rgba(255, 210, 0, 0.4)' }}
+                  onClick={() => handleSaveBlog('Draft')}
                 >
-                  Published
+                  💾 Save Draft
                 </button>
                 <button
                   type="button"
-                  className={`bm-btn ${formStatus === 'Draft' ? 'bm-btn-cyan' : 'bm-btn-ghost'}`}
-                  onClick={() => setFormStatus('Draft')}
+                  className="btn-primary"
+                  onClick={() => handleSaveBlog('Published')}
                 >
-                  Draft
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button type="button" className="bm-btn gm-btn-ghost" onClick={() => setShowEditorModal(false)}>
-                  Cancel
-                </button>
-                <button type="button" className="bm-btn gm-btn-ghost" onClick={() => handleSaveBlog('Draft')}>
-                  Save Draft
-                </button>
-                <button type="button" className="bm-btn bm-btn-cyan" onClick={() => handleSaveBlog('Published')}>
-                  Publish Post
+                  🚀 {editingBlog ? 'Save Changes' : 'Publish Article'}
                 </button>
               </div>
             </div>
@@ -1031,29 +1829,122 @@ export default function BlogManagement() {
         </div>
       )}
 
-      {/* Confirmation Dialog before Delete */}
-      {confirmDeleteId && (
-        <div className="bm-modal-overlay" onClick={() => setConfirmDeleteId(null)}>
-          <div className="bm-modal-box" style={{ maxWidth: 400 }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ff6060', marginBottom: '0.5rem' }}>
-              ⚠️ Confirm Delete Blog
+      {/* ── Standalone Live Preview Modal ── */}
+      {previewModalBlog && (
+        <div className="bm-modal-bg" onClick={() => setPreviewModalBlog(null)}>
+          <div className="bm-modal" style={{ maxWidth: 840 }} onClick={e => e.stopPropagation()}>
+            <div className="bm-modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className={`bm-badge ${(previewModalBlog.status || 'Published') === 'Published' ? 'bm-badge-published' : 'bm-badge-draft'}`}>
+                  {previewModalBlog.status || 'Published'}
+                </span>
+                <span className="bm-badge bm-badge-category">
+                  {previewModalBlog.category || 'General'}
+                </span>
+              </div>
+              <button type="button" className="bm-modal-close" onClick={() => setPreviewModalBlog(null)}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            {previewModalBlog.featuredImage && (
+              <img
+                src={previewModalBlog.featuredImage}
+                alt=""
+                style={{ width: '100%', maxHeight: '280px', objectFit: 'cover', borderRadius: '12px', border: '1px solid rgba(0, 212, 255, 0.2)' }}
+              />
+            )}
+
+            <h1 style={{ fontFamily: 'var(--font-display)', color: '#fff', fontSize: '1.6rem', lineHeight: 1.25, margin: 0 }}>
+              {previewModalBlog.title}
+            </h1>
+
+            {previewModalBlog.description && (
+              <p style={{ fontSize: '0.98rem', color: 'rgba(232, 240, 255, 0.75)', fontStyle: 'italic', lineHeight: 1.7, margin: 0 }}>
+                {previewModalBlog.description}
+              </p>
+            )}
+
+            <div className="bm-preview-box" style={{ maxHeight: '400px' }}>
+              <ReactMarkdown>{previewModalBlog.content}</ReactMarkdown>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  const b = previewModalBlog;
+                  setPreviewModalBlog(null);
+                  openEditModal(b);
+                }}
+              >
+                ✏️ Edit This Article
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Unsaved Changes Confirmation ── */}
+      {showUnsavedGuard && (
+        <div className="bm-modal-bg" style={{ zIndex: 10002 }} onClick={() => setShowUnsavedGuard(false)}>
+          <div className="bm-modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
+            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ffd200', margin: 0 }}>
+              ⚠️ Unsaved Changes
             </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-dim)', marginBottom: '1.5rem' }}>
+            <p style={{ fontSize: '0.88rem', color: 'rgba(232, 240, 255, 0.8)', lineHeight: 1.6, margin: 0 }}>
+              You have unsaved changes in this article. Are you sure you want to discard your work and close the editor?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button type="button" className="btn-secondary" onClick={() => setShowUnsavedGuard(false)}>
+                Keep Editing
+              </button>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => {
+                  setShowUnsavedGuard(false);
+                  setIsDirty(false);
+                  setShowEditorModal(false);
+                }}
+              >
+                Discard & Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Delete Confirmation Dialog ── */}
+      {confirmDeleteId && (
+        <div className="bm-modal-bg" onClick={() => setConfirmDeleteId(null)}>
+          <div className="bm-modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
+            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ff5050', margin: 0 }}>
+              ⚠️ Confirm Delete
+            </h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-dim)', lineHeight: 1.6, margin: 0 }}>
               Are you sure you want to permanently delete this blog post? This action cannot be undone.
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <button className="bm-btn gm-btn-ghost" onClick={() => setConfirmDeleteId(null)}>
+              <button type="button" className="btn-secondary" onClick={() => setConfirmDeleteId(null)}>
                 Cancel
               </button>
-              <button className="bm-btn bm-btn-danger" onClick={() => handleDelete(confirmDeleteId)}>
-                Delete Blog
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => handleDelete(confirmDeleteId)}
+              >
+                Delete Permanently
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Toast Notification */}
       {toastMsg && <div className="bm-toast">{toastMsg}</div>}
     </div>
   );

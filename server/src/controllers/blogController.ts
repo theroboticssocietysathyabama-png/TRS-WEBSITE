@@ -21,8 +21,8 @@ export const getBlogs = async (req: Request, res: Response): Promise<void> => {
     }
 
     const blogs = await Blog.find(filter)
-      .populate('memberId', 'name role photo division dept')
-      .populate('authors.memberId', 'name role photo division dept')
+      .populate('memberId', 'name role photo division dept team')
+      .populate('authors.memberId', 'name role photo division dept team')
       .sort({ createdAt: -1 });
 
     res.json(blogs);
@@ -37,13 +37,13 @@ export const getBlogById = async (req: Request, res: Response): Promise<void> =>
     const { id } = req.params;
 
     let blog = await Blog.findOne({ blogId: id as string })
-      .populate('memberId', 'name role photo division dept')
-      .populate('authors.memberId', 'name role photo division dept');
+      .populate('memberId', 'name role photo division dept team')
+      .populate('authors.memberId', 'name role photo division dept team');
 
     if (!blog && mongoose.Types.ObjectId.isValid(id as string)) {
       blog = await Blog.findById(id as string)
-        .populate('memberId', 'name role photo division dept')
-        .populate('authors.memberId', 'name role photo division dept');
+        .populate('memberId', 'name role photo division dept team')
+        .populate('authors.memberId', 'name role photo division dept team');
     }
 
     if (!blog) {
@@ -57,6 +57,47 @@ export const getBlogById = async (req: Request, res: Response): Promise<void> =>
   }
 };
 
+// Helper to normalize authors list
+function processAuthorsInput(authors?: any[], primaryAuthor?: any, coAuthors?: any[]): any[] {
+  let list: any[] = [];
+
+  if (primaryAuthor) {
+    list.push({
+      authorType: primaryAuthor.authorType || 'manual',
+      memberId: primaryAuthor.authorType === 'team' && primaryAuthor.memberId ? primaryAuthor.memberId : null,
+      authorName: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorName || 'TRS Author') : '',
+      authorRole: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorRole || '') : '',
+      authorPhoto: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorPhoto || '') : '',
+      roleInPost: 'primary',
+    });
+    if (Array.isArray(coAuthors)) {
+      coAuthors.forEach(ca => {
+        if (ca && (ca.memberId || ca.authorName)) {
+          list.push({
+            authorType: ca.authorType || 'manual',
+            memberId: ca.authorType === 'team' && ca.memberId ? ca.memberId : null,
+            authorName: ca.authorType === 'manual' ? (ca.authorName || 'Co-Author') : '',
+            authorRole: ca.authorType === 'manual' ? (ca.authorRole || '') : '',
+            authorPhoto: ca.authorType === 'manual' ? (ca.authorPhoto || '') : '',
+            roleInPost: 'co-author',
+          });
+        }
+      });
+    }
+  } else if (Array.isArray(authors) && authors.length > 0) {
+    list = authors.map((a: any, idx: number) => ({
+      authorType: a.authorType || 'manual',
+      memberId: a.authorType === 'team' && a.memberId ? a.memberId : null,
+      authorName: a.authorType === 'manual' ? (a.authorName || (idx === 0 ? 'TRS Author' : 'Co-Author')) : '',
+      authorRole: a.authorType === 'manual' ? (a.authorRole || '') : '',
+      authorPhoto: a.authorType === 'manual' ? (a.authorPhoto || '') : '',
+      roleInPost: idx === 0 ? 'primary' : 'co-author',
+    }));
+  }
+
+  return list;
+}
+
 // POST /api/blogs - Create new blog post
 export const createBlog = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -68,6 +109,8 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
       category,
       status,
       authors,
+      primaryAuthor,
+      coAuthors,
       authorType,
       memberId,
       authorName,
@@ -80,16 +123,7 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    // Process authors array
-    let processedAuthors = Array.isArray(authors) && authors.length > 0
-      ? authors.map((a: any) => ({
-          authorType: a.authorType || 'manual',
-          memberId: a.authorType === 'team' && a.memberId ? a.memberId : null,
-          authorName: a.authorType === 'manual' ? (a.authorName || 'TRS Author') : '',
-          authorRole: a.authorType === 'manual' ? (a.authorRole || '') : '',
-          authorPhoto: a.authorType === 'manual' ? (a.authorPhoto || '') : '',
-        }))
-      : [];
+    let processedAuthors = processAuthorsInput(authors, primaryAuthor, coAuthors);
 
     // Fallback if no authors array provided
     if (processedAuthors.length === 0) {
@@ -99,6 +133,7 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
         authorName: authorType === 'manual' ? (authorName || 'TRS Contributor') : '',
         authorRole: authorType === 'manual' ? (authorRole || '') : '',
         authorPhoto: authorType === 'manual' ? (authorPhoto || '') : '',
+        roleInPost: 'primary',
       }];
     }
 
@@ -123,8 +158,8 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
     });
 
     const populated = await Blog.findById(newBlog._id)
-      .populate('memberId', 'name role photo division dept')
-      .populate('authors.memberId', 'name role photo division dept');
+      .populate('memberId', 'name role photo division dept team')
+      .populate('authors.memberId', 'name role photo division dept team');
 
     res.status(201).json(populated);
   } catch (error) {
@@ -144,6 +179,8 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
       category,
       status,
       authors,
+      primaryAuthor,
+      coAuthors,
       authorType,
       memberId,
       authorName,
@@ -156,14 +193,20 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
       : { blogId: id as string };
 
     let processedAuthors: any[] | undefined = undefined;
-    if (Array.isArray(authors) && authors.length > 0) {
-      processedAuthors = authors.map((a: any) => ({
-        authorType: a.authorType || 'manual',
-        memberId: a.authorType === 'team' && a.memberId ? a.memberId : null,
-        authorName: a.authorType === 'manual' ? (a.authorName || '') : '',
-        authorRole: a.authorType === 'manual' ? (a.authorRole || '') : '',
-        authorPhoto: a.authorType === 'manual' ? (a.authorPhoto || '') : '',
-      }));
+    if (primaryAuthor || (Array.isArray(authors) && authors.length > 0)) {
+      processedAuthors = processAuthorsInput(authors, primaryAuthor, coAuthors);
+    } else if (Array.isArray(coAuthors)) {
+      const existing = await Blog.findOne(query).lean();
+      if (existing) {
+        const existingPrimary = existing.authors?.[0] || {
+          authorType: existing.authorType || 'manual',
+          memberId: existing.memberId,
+          authorName: existing.authorName,
+          authorRole: existing.authorRole,
+          authorPhoto: existing.authorPhoto,
+        };
+        processedAuthors = processAuthorsInput(undefined, existingPrimary, coAuthors);
+      }
     }
 
     const primary = processedAuthors?.[0];
@@ -193,10 +236,10 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
           authorPhoto: authorType === 'manual' ? (authorPhoto || '') : '',
         }),
       },
-      { new: true }
+      { returnDocument: 'after' }
     )
-      .populate('memberId', 'name role photo division dept')
-      .populate('authors.memberId', 'name role photo division dept');
+      .populate('memberId', 'name role photo division dept team')
+      .populate('authors.memberId', 'name role photo division dept team');
 
     if (!updated) {
       res.status(404).json({ error: 'Blog post not found' });
@@ -229,3 +272,4 @@ export const deleteBlog = async (req: Request, res: Response): Promise<void> => 
     res.status(500).json({ error: 'Failed to delete blog post', details: String(error) });
   }
 };
+

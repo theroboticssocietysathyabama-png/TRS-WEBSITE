@@ -18,14 +18,28 @@ export function normalizeTeamBackground(raw: unknown): TeamBackgroundConfig {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_TEAM_BACKGROUND };
   }
-  const r = raw as Partial<TeamBackgroundConfig>;
+  const r = raw as Partial<TeamBackgroundConfig> & Record<string, any>;
   const posH = r.positionHorizontal || 'center';
   const posV = r.positionVertical || '25%';
   const pos = r.position || `${posH} ${posV}`;
 
+  const resolvedImageUrl =
+    typeof r.imageUrl === 'string' && r.imageUrl.trim()
+      ? r.imageUrl.trim()
+      : typeof r.backgroundImage?.url === 'string' && r.backgroundImage.url.trim()
+      ? r.backgroundImage.url.trim()
+      : DEFAULT_TEAM_BACKGROUND.imageUrl;
+
   return {
+    page: r.page || 'team',
+    backgroundImage: r.backgroundImage || {
+      url: resolvedImageUrl,
+      filename: 'team-bg.jpg',
+      publicId: '',
+      gridFsFileId: null,
+    },
     enabled: typeof r.enabled === 'boolean' ? r.enabled : DEFAULT_TEAM_BACKGROUND.enabled,
-    imageUrl: typeof r.imageUrl === 'string' && r.imageUrl.trim() ? r.imageUrl.trim() : DEFAULT_TEAM_BACKGROUND.imageUrl,
+    imageUrl: resolvedImageUrl,
     positionHorizontal: posH as TeamBackgroundConfig['positionHorizontal'],
     positionVertical: posV as TeamBackgroundConfig['positionVertical'],
     position: pos,

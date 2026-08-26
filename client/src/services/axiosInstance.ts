@@ -1,6 +1,11 @@
 import axios from 'axios';
 
 function getBaseUrl(): string {
+  // If running on localhost or 127.0.0.1 in browser, use local proxy to avoid hitting stale cloud deploys
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return '/api';
+  }
+
   const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
   if (!envUrl) return '/api';
   // Remove trailing slashes and any trailing /api to avoid /api/api duplication
@@ -20,6 +25,9 @@ axiosInstance.interceptors.request.use(
     const token = sessionStorage.getItem('trs_jwt');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    if (config.data instanceof FormData && config.headers) {
+      delete config.headers['Content-Type'];
     }
     return config;
   },

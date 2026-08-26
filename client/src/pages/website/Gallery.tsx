@@ -633,26 +633,28 @@ const css = `
 
 @media (max-width: 768px) {
   .ga-hero { padding: 3.5rem 0 2.5rem; }
-  .ga-events-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; }
+  .ga-events-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto 3rem auto; gap: 1.5rem; }
 }
 
 @media (max-width: 640px) {
   .ga-month-tabs { gap: 0.45rem; margin-bottom: 1.75rem; }
-  .ga-month-btn { padding: 6px 14px; font-size: 0.72rem; }
+  .ga-month-btn { padding: 8px 16px; font-size: 0.74rem; min-height: 44px; }
   .ga-search-wrap { width: 100%; }
-  .ga-search-input { width: 100%; flex: 1; min-width: 140px; }
+  .ga-search-input { width: 100%; flex: 1; min-width: 140px; min-height: 44px; }
+  .ga-select-sort { min-height: 44px; }
   .ga-lightbox-overlay { padding: 1rem 0.5rem; }
-  .ga-lightbox-img { max-width: 96vw; max-height: 68vh; }
-  .ga-nav-btn { width: 38px; height: 38px; }
+  .ga-lightbox-img { max-width: 96vw; max-height: 72vh; object-fit: contain; }
+  .ga-nav-btn { width: 44px; height: 44px; }
   .ga-nav-prev { left: 0.25rem; }
   .ga-nav-next { right: 0.25rem; }
-  .ga-action-btn { width: 34px; height: 34px; font-size: 0.82rem; }
+  .ga-action-btn { width: 40px; height: 40px; font-size: 0.85rem; }
 }
 
-@media (max-width: 480px) {
-  .ga-event-card { border-radius: 14px; }
+@media (max-width: 520px) {
+  .ga-masonry-grid { column-count: 1; }
+  .ga-event-card { border-radius: 14px; max-width: 100%; }
   .ga-event-card-body { padding: 1.25rem 1rem; }
-  .ga-event-title { font-size: 1.15rem; }
+  .ga-event-title { font-size: 1.2rem; }
   .ga-toast { bottom: 1rem; right: 1rem; left: 1rem; text-align: center; }
 }
 `;

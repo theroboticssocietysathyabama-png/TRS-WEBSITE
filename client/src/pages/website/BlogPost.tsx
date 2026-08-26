@@ -50,6 +50,36 @@ const css = `
 .bp-authorName { font-size: 0.95rem; color: var(--white); font-weight: 700; }
 .bp-authorRole { font-family: var(--font-mono); font-size: 0.68rem; color: var(--cyan); margin-top: 2px; }
 
+.bp-author-badge-primary {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 212, 255, 0.15);
+  color: var(--cyan);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  margin-top: 3px;
+}
+
+.bp-author-badge-co {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(232, 240, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  margin-top: 3px;
+}
+
 .bp-moreLink { display: block; font-size: 0.88rem; color: rgba(232,240,255,0.6); padding: 8px 0; border-bottom: 1px solid rgba(0,212,255,0.06); transition: color 0.2s; line-height: 1.4; text-decoration: none; }
 .bp-moreLink:last-of-type { border-bottom: none; }
 .bp-moreLink:hover { color: var(--cyan); }
@@ -63,9 +93,10 @@ const css = `
 @media (max-width: 640px) {
   .bp-hero { padding: 3rem 0 2rem; }
   .bp-body { padding: 2rem 0 3.5rem; }
-  .bp-featured-img { max-height: 260px; margin-bottom: 1.25rem; border-radius: 10px; }
-  .bp-prose { font-size: 0.98rem; line-height: 1.85; }
+  .bp-featured-img { max-height: 280px; margin-bottom: 1.5rem; border-radius: 12px; }
+  .bp-prose { font-size: 1rem; line-height: 1.85; }
   .bp-prose pre { padding: 1rem; font-size: 0.82rem; }
+  .bp-meta { gap: 1rem; }
 }
 `;
 
@@ -79,6 +110,71 @@ import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
 import type { TeamMember } from '../../types';
+
+interface ParsedAuthor {
+  name: string;
+  role: string;
+  photo: string;
+  isTeam: boolean;
+  division?: string;
+  dept?: string;
+}
+
+function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: ParsedAuthor[] } {
+  const getAuthorObj = (auth: BlogAuthor): ParsedAuthor => {
+    let name = 'TRS Author';
+    let role = 'Contributor';
+    let photo = '';
+    let isTeam = false;
+    let division = '';
+    let dept = '';
+
+    if (auth.authorType === 'team' && auth.memberId && typeof auth.memberId === 'object') {
+      const m = auth.memberId as TeamMember;
+      name = m.name || name;
+      role = m.role || 'Member';
+      photo = m.photo || '';
+      division = (m as any).division || (m as any).team || '';
+      dept = m.dept || '';
+      isTeam = true;
+    } else {
+      name = auth.authorName || name;
+      role = auth.authorRole || role;
+      photo = auth.authorPhoto || '';
+      isTeam = false;
+    }
+
+    return { name, role, photo, isTeam, division, dept };
+  };
+
+  if (blog.authors && blog.authors.length > 0) {
+    const primary = getAuthorObj(blog.authors[0]);
+    const coAuthors = blog.authors.slice(1).map(getAuthorObj);
+    return { primary, coAuthors };
+  }
+
+  let primaryName = blog.authorName || 'TRS Author';
+  let primaryRole = blog.authorRole || 'Contributor';
+  let primaryPhoto = blog.authorPhoto || '';
+  let isTeam = blog.authorType === 'team';
+  let division = '';
+  let dept = '';
+
+  if (blog.authorType === 'team' && blog.memberId && typeof blog.memberId === 'object') {
+    const m = blog.memberId as TeamMember;
+    primaryName = m.name || primaryName;
+    primaryRole = m.role || 'Member';
+    primaryPhoto = m.photo || '';
+    division = (m as any).division || (m as any).team || '';
+    dept = m.dept || '';
+    isTeam = true;
+  }
+
+  return {
+    primary: { name: primaryName, role: primaryRole, photo: primaryPhoto, isTeam, division, dept },
+    coAuthors: [],
+  };
+}
 
 export default function BlogPost() {
   const { id } = useParams<{ id: string }>();
@@ -113,27 +209,8 @@ export default function BlogPost() {
     );
   }
 
-  // Author details extraction
-  let authorList: BlogAuthor[] = [];
-  if (post.authors && post.authors.length > 0) {
-    authorList = post.authors;
-  } else {
-    authorList = [{
-      authorType: post.authorType || 'manual',
-      memberId: post.memberId,
-      authorName: post.authorName,
-      authorRole: post.authorRole,
-      authorPhoto: post.authorPhoto,
-    }];
-  }
-
-  const primaryAuthorName = (() => {
-    const first = authorList[0];
-    if (first?.authorType === 'team' && first.memberId && typeof first.memberId === 'object') {
-      return (first.memberId as TeamMember).name || 'TRS Author';
-    }
-    return first?.authorName || post.authorName || 'TRS Author';
-  })();
+  const { primary, coAuthors } = parseAuthors(post);
+  const primaryInitial = primary.name[0]?.toUpperCase() ?? 'T';
 
   return (
     <div className={"bp-page"} ref={pageRef}>
@@ -150,17 +227,27 @@ export default function BlogPost() {
             <h1 className={"bp-title"}>{post.title}</h1>
 
             <div className={"bp-meta"}>
+              {/* Primary Author */}
               <div className={"bp-metaItem"}>
-                <span className={"bp-metaLabel"}>Author(s)</span>
-                <span style={{ color: '#fff', fontWeight: 600 }}>
-                  {authorList.map(a => {
-                    if (a.authorType === 'team' && a.memberId && typeof a.memberId === 'object') {
-                      return (a.memberId as TeamMember).name;
-                    }
-                    return a.authorName || primaryAuthorName;
-                  }).join(', ')}
+                <span className={"bp-metaLabel"}>Author</span>
+                <span style={{ color: '#fff', fontWeight: 700 }}>
+                  {primary.name}
                 </span>
               </div>
+
+              {/* Co-Authors (only if present) */}
+              {coAuthors.length > 0 && (
+                <>
+                  <div className={"bp-metaSep"} />
+                  <div className={"bp-metaItem"}>
+                    <span className={"bp-metaLabel"}>{coAuthors.length > 1 ? 'Co-Authors' : 'Co-Author'}</span>
+                    <span style={{ color: 'rgba(232, 240, 255, 0.85)', fontWeight: 600 }}>
+                      {coAuthors.map(c => c.name).join(', ')}
+                    </span>
+                  </div>
+                </>
+              )}
+
               <div className={"bp-metaSep"} />
               <div className={"bp-metaItem"}>
                 <span className={"bp-metaLabel"}>Published</span>
@@ -191,58 +278,76 @@ export default function BlogPost() {
             {/* Sidebar */}
             <aside className={"bp-sidebar"}>
 
-              {/* Author & Co-Authors Info Card */}
+              {/* Primary Author Card */}
               <div className={"bp-sideCard"}>
-                <div className={"bp-sideTitle"}>
-                  {authorList.length > 1 ? 'Authors & Co-Authors' : 'Author'}
-                </div>
-
-                {authorList.map((auth, idx) => {
-                  let name = 'TRS Author';
-                  let role = 'Contributor';
-                  let photo = '';
-                  let isTeam = auth.authorType === 'team';
-
-                  if (auth.authorType === 'team' && auth.memberId && typeof auth.memberId === 'object') {
-                    const m = auth.memberId as TeamMember;
-                    name = m.name || name;
-                    role = m.role || m.division || role;
-                    photo = m.photo || '';
-                  } else {
-                    name = auth.authorName || name;
-                    role = auth.authorRole || role;
-                    photo = auth.authorPhoto || '';
-                  }
-
-                  const initial = name[0]?.toUpperCase() ?? 'T';
-
-                  return isTeam ? (
-                    <Link key={idx} to="/team" className="bp-authorRow">
-                      {photo ? (
-                        <img src={photo} alt={name} className="bp-avatar" />
-                      ) : (
-                        <div className="bp-avatar">{initial}</div>
-                      )}
-                      <div>
-                        <div className="bp-authorName">🟢 {name}</div>
-                        <div className="bp-authorRole">{role}</div>
-                      </div>
-                    </Link>
-                  ) : (
-                    <div key={idx} className="bp-authorRow">
-                      {photo ? (
-                        <img src={photo} alt={name} className="bp-avatar" />
-                      ) : (
-                        <div className="bp-avatar">{initial}</div>
-                      )}
-                      <div>
-                        <div className="bp-authorName">{name}</div>
-                        <div className="bp-authorRole">{role}</div>
-                      </div>
+                <div className={"bp-sideTitle"}>Primary Author</div>
+                {primary.isTeam ? (
+                  <Link to="/team" className="bp-authorRow" style={{ textDecoration: 'none' }}>
+                    {primary.photo ? (
+                      <img src={primary.photo} alt={primary.name} className="bp-avatar" />
+                    ) : (
+                      <div className="bp-avatar">{primaryInitial}</div>
+                    )}
+                    <div>
+                      <div className="bp-authorName">{primary.name}</div>
+                      <div className="bp-authorRole">{primary.role} {primary.division ? `• ${primary.division}` : ''}</div>
+                      <span className="bp-author-badge-primary">Author</span>
                     </div>
-                  );
-                })}
+                  </Link>
+                ) : (
+                  <div className="bp-authorRow">
+                    {primary.photo ? (
+                      <img src={primary.photo} alt={primary.name} className="bp-avatar" />
+                    ) : (
+                      <div className="bp-avatar">{primaryInitial}</div>
+                    )}
+                    <div>
+                      <div className="bp-authorName">{primary.name}</div>
+                      <div className="bp-authorRole">{primary.role}</div>
+                      <span className="bp-author-badge-primary">Author</span>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Co-Authors Card (only if co-authors exist) */}
+              {coAuthors.length > 0 && (
+                <div className={"bp-sideCard"}>
+                  <div className={"bp-sideTitle"}>{coAuthors.length > 1 ? 'Co-Authors' : 'Co-Author'}</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                    {coAuthors.map((co, idx) => {
+                      const coInitial = co.name[0]?.toUpperCase() ?? 'C';
+                      return co.isTeam ? (
+                        <Link key={idx} to="/team" className="bp-authorRow" style={{ textDecoration: 'none' }}>
+                          {co.photo ? (
+                            <img src={co.photo} alt={co.name} className="bp-avatar" />
+                          ) : (
+                            <div className="bp-avatar">{coInitial}</div>
+                          )}
+                          <div>
+                            <div className="bp-authorName">{co.name}</div>
+                            <div className="bp-authorRole">{co.role} {co.division ? `• ${co.division}` : ''}</div>
+                            <span className="bp-author-badge-co">Co-Author</span>
+                          </div>
+                        </Link>
+                      ) : (
+                        <div key={idx} className="bp-authorRow">
+                          {co.photo ? (
+                            <img src={co.photo} alt={co.name} className="bp-avatar" />
+                          ) : (
+                            <div className="bp-avatar">{coInitial}</div>
+                          )}
+                          <div>
+                            <div className="bp-authorName">{co.name}</div>
+                            <div className="bp-authorRole">{co.role}</div>
+                            <span className="bp-author-badge-co">Co-Author</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* More Posts */}
               {more.length > 0 && (

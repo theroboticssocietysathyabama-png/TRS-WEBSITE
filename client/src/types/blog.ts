@@ -6,6 +6,7 @@ export interface BlogAuthor {
   authorName?: string;
   authorRole?: string;
   authorPhoto?: string;
+  roleInPost?: 'primary' | 'co-author';
 }
 
 export interface BlogItem {
@@ -35,9 +36,12 @@ export interface BlogPayload {
   category?: string;
   status?: 'Draft' | 'Published';
   authors?: BlogAuthor[];
+  primaryAuthor?: BlogAuthor;
+  coAuthors?: BlogAuthor[];
   authorType?: 'team' | 'manual';
   memberId?: string | null;
   authorName?: string;
   authorRole?: string;
   authorPhoto?: string;
 }
+

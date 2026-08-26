@@ -27,7 +27,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api': {
-          target: apiTarget,
+          target: mode === 'development' ? (env.VITE_API_LOCAL || 'http://localhost:5000') : apiTarget,
           changeOrigin: true,
         },
       },

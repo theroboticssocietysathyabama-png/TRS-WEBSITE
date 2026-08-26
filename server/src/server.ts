@@ -23,6 +23,7 @@ import badgeRoutes from './routes/badgeRoutes';
 import tickerRoutes from './routes/tickerRoutes';
 import galleryRoutes from './routes/galleryRoutes';
 import blogRoutes from './routes/blogRoutes';
+import teamBackgroundRoutes from './routes/teamBackgroundRoutes';
 
 const app = express();
 mongoose.set('bufferCommands', false);
@@ -129,6 +130,12 @@ app.get('/api/health', (_req: Request, res: Response) => {
 
 // ── API Routes (with aliases for full compatibility) ──
 app.use('/api/auth', authRoutes);
+
+// Team Background (MongoDB GridFS & Config Source of Truth) - mounted before /api/team to avoid route collision
+app.use('/api/team-background', teamBackgroundRoutes);
+app.use('/api/team/background', teamBackgroundRoutes);
+app.use('/api/team-page-background', teamBackgroundRoutes);
+app.use('/api/teambackground', teamBackgroundRoutes);
 
 // Members & Team
 app.use('/api/members', memberRoutes);

@@ -45,6 +45,7 @@ export interface ClubEvent {
   regLink?: string;
   regClosed?: boolean;
   photo?: string;
+  coordinators?: any[];
 }
 
 export interface GalleryPhoto {
@@ -159,14 +160,25 @@ export interface AboutHeroMediaItem {
   zoom?: number;
 }
 
+export interface TeamBackgroundImage {
+  url?: string;
+  filename?: string;
+  publicId?: string;
+  gridFsFileId?: string | null;
+  contentType?: string;
+  size?: number;
+}
+
 export interface TeamBackgroundConfig {
+  page?: string;
+  backgroundImage?: TeamBackgroundImage;
   enabled: boolean;
   imageUrl: string;
-  positionHorizontal: 'center' | 'left' | 'right' | '25%' | '50%' | '75%';
-  positionVertical: 'center' | 'top' | 'bottom' | '15%' | '25%' | '35%' | '50%';
+  positionHorizontal: 'center' | 'left' | 'right' | '25%' | '50%' | '75%' | string;
+  positionVertical: 'center' | 'top' | 'bottom' | '15%' | '25%' | '35%' | '50%' | string;
   position?: string;
-  size: 'cover' | 'contain' | 'auto';
-  repeat: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
+  size: 'cover' | 'contain' | 'auto' | string;
+  repeat: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y' | string;
   overlayOpacity: number;
   updatedAt?: string;
 }

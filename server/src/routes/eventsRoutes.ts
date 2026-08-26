@@ -28,9 +28,21 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
 
 router.post('/', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { title, type, category, date, time, venue, description, regLink, regClosed } = req.body;
+    const { title, type, category, date, time, venue, description, desc, regLink, regClosed, coordinators } = req.body;
     if (!title) { res.status(400).json({ message: 'title is required' }); return; }
-    const item = await Event.create({ title, type, category, date, time, venue, description, regLink, regClosed });
+    const finalDesc = description !== undefined ? description : desc;
+    const item = await Event.create({
+      title,
+      type,
+      category,
+      date,
+      time,
+      venue,
+      description: finalDesc,
+      regLink,
+      regClosed,
+      coordinators: Array.isArray(coordinators) ? coordinators : []
+    });
     res.status(201).json(item);
   } catch (err) {
     res.status(500).json({ message: 'Server error creating event' });
@@ -39,7 +51,7 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 
 router.put('/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
-    const { title, type, category, date, time, venue, description, regLink, regClosed } = req.body;
+    const { title, type, category, date, time, venue, description, desc, regLink, regClosed, coordinators } = req.body;
     
     // Only set fields that are provided
     const updates: Record<string, any> = {};
@@ -50,8 +62,10 @@ router.put('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
     if (time !== undefined) updates.time = time;
     if (venue !== undefined) updates.venue = venue;
     if (description !== undefined) updates.description = description;
+    else if (desc !== undefined) updates.description = desc;
     if (regLink !== undefined) updates.regLink = regLink;
     if (regClosed !== undefined) updates.regClosed = regClosed;
+    if (coordinators !== undefined) updates.coordinators = Array.isArray(coordinators) ? coordinators : [];
 
     const updated = await Event.findByIdAndUpdate(req.params.id, { $set: updates }, { returnDocument: "after" });
     if (!updated) { res.status(404).json({ message: 'not found' }); return; }

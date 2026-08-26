@@ -135,20 +135,29 @@ const css = `
     padding: 1.5rem 0;
   }
   .tm-hero-showcase {
-    min-height: 440px;
-    border-radius: 14px;
+    min-height: 500px;
+    border-radius: 16px;
+  }
+  .tm-hero-photo-bg {
+    object-position: center 20% !important;
+    filter: contrast(1.1) brightness(1.06) saturate(1.12);
   }
   .tm-hero-text-card {
     padding: 1.4rem 1.1rem;
-    border-radius: 12px;
+    border-radius: 14px;
+    background: rgba(2, 6, 22, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(0, 212, 255, 0.28);
+    max-width: 90%;
   }
   .tm-heroTitle {
-    font-size: 1.7rem;
+    font-size: 1.75rem;
     margin-bottom: 0.65rem;
   }
   .tm-heroDesc {
-    font-size: 0.85rem;
-    line-height: 1.58;
+    font-size: 0.88rem;
+    line-height: 1.62;
   }
   .tm-heroDesc p {
     margin-bottom: 0.65rem;
@@ -156,21 +165,23 @@ const css = `
 }
 @media(max-width: 480px) {
   .tm-hero-showcase {
-    min-height: 480px;
+    min-height: 530px;
   }
   .tm-hero-text-overlay {
-    padding: 0.8rem;
+    padding: 0.75rem;
   }
   .tm-hero-text-card {
-    padding: 1.1rem 0.85rem;
+    padding: 1.2rem 0.95rem;
+    max-width: 94%;
+    background: rgba(2, 6, 22, 0.68);
   }
   .tm-heroTitle {
-    font-size: 1.5rem;
+    font-size: 1.55rem;
     margin-bottom: 0.5rem;
   }
   .tm-heroDesc {
-    font-size: 0.8rem;
-    line-height: 1.5;
+    font-size: 0.82rem;
+    line-height: 1.55;
   }
 }
 
@@ -562,16 +573,26 @@ const css = `
 
 @media (max-width: 640px) {
   .tm-grid {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+    justify-content: center;
   }
 }
 @media (max-width: 480px) {
+  .tm-grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+    margin: 0 auto;
+  }
   .tm-card {
     border-radius: 16px;
+    min-height: 380px;
+  }
+  .tm-card-photo {
+    object-position: center 15%;
   }
   .tm-member-name {
-    font-size: 1.25rem;
+    font-size: 1.3rem;
   }
   .tm-default-strip {
     padding: 2rem 1.15rem 1rem;

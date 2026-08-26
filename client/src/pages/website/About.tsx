@@ -433,12 +433,12 @@ const css = `
 
 @media (max-width: 1024px) {
   .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 32%;
+    object-position: center 30%;
   }
   .ab-heroMediaShade {
     background:
-      linear-gradient(90deg, rgba(1, 2, 8, 0.82) 0%, rgba(1, 2, 8, 0.48) 48%, rgba(1, 2, 8, 0.18) 80%, rgba(1, 2, 8, 0.5) 100%),
-      linear-gradient(180deg, rgba(1, 2, 8, 0.25) 0%, transparent 40%, rgba(1, 2, 8, 0.85) 100%);
+      linear-gradient(90deg, rgba(1, 2, 8, 0.72) 0%, rgba(1, 2, 8, 0.38) 48%, rgba(1, 2, 8, 0.12) 80%, rgba(1, 2, 8, 0.45) 100%),
+      linear-gradient(180deg, rgba(1, 2, 8, 0.2) 0%, transparent 40%, rgba(1, 2, 8, 0.8) 100%);
   }
 }
 
@@ -459,24 +459,32 @@ const css = `
     margin-bottom: 1.4rem;
   }
   .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 36%;
+    object-position: center 25%;
+    filter: contrast(1.1) brightness(1.06) saturate(1.15);
   }
   .ab-heroMediaShade {
     background:
-      linear-gradient(180deg, rgba(1, 2, 8, 0.65) 0%, rgba(1, 2, 8, 0.35) 42%, rgba(1, 2, 8, 0.88) 100%);
+      linear-gradient(180deg, rgba(1, 2, 8, 0.52) 0%, rgba(1, 2, 8, 0.18) 45%, rgba(1, 2, 8, 0.82) 100%);
   }
   .ab-heroCta {
     gap: 1.4rem;
   }
   .ab-heroStats {
     gap: 1.4rem;
+    background: rgba(2, 6, 22, 0.65);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 0.75rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 212, 255, 0.22);
   }
 }
 
 @media (max-width: 640px) {
   .tm-grid {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+    justify-content: center;
   }
 }
 
@@ -500,19 +508,26 @@ const css = `
     margin-bottom: 1.2rem;
   }
   .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 38%;
+    object-position: center 20%;
+    filter: contrast(1.12) brightness(1.1) saturate(1.2);
   }
   .ab-heroMediaShade {
     background:
-      linear-gradient(180deg, rgba(1, 2, 8, 0.7) 0%, rgba(1, 2, 8, 0.38) 45%, rgba(1, 2, 8, 0.9) 100%);
+      linear-gradient(180deg, rgba(1, 2, 8, 0.45) 0%, rgba(1, 2, 8, 0.14) 45%, rgba(1, 2, 8, 0.78) 100%);
   }
   .ab-heroCta {
     flex-direction: column;
     align-items: flex-start;
     gap: 1.2rem;
   }
+  .tm-grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+    margin: 0 auto;
+  }
   .tm-card {
     border-radius: 16px;
+    min-height: 380px;
   }
   .tm-member-name {
     font-size: 1.25rem;

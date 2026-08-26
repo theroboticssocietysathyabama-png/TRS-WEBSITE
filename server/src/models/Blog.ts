@@ -6,6 +6,7 @@ export interface IBlogAuthor {
   authorName?: string;
   authorRole?: string;
   authorPhoto?: string;
+  roleInPost?: 'primary' | 'co-author';
 }
 
 export interface IBlog extends Document {
@@ -33,6 +34,7 @@ const BlogAuthorSchema = new Schema(
     authorName: { type: String, default: '' },
     authorRole: { type: String, default: '' },
     authorPhoto: { type: String, default: '' },
+    roleInPost: { type: String, enum: ['primary', 'co-author'], default: 'co-author' },
   },
   { _id: false }
 );
