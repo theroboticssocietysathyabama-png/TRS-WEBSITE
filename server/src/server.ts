@@ -57,13 +57,17 @@ app.use(globalLimiter);
 
 // ── CORS ──────────────────────────────────────────────
 const configuredOrigins = [
-  ...(process.env.CORS_ORIGIN || '').split(',').map(o => o.trim()),
-  ...(process.env.FRONT_URL || '').split(',').map(o => o.trim()),
-].filter(Boolean);
+  ...(process.env.CORS_ORIGIN || '').split(','),
+  ...(process.env.FRONT_URL || '').split(','),
+  ...(process.env.CLIENT_URL || '').split(','),
+  ...(process.env.PRODUCTION_FRONTEND_URL || '').split(','),
+].map(o => o.trim()).filter(Boolean);
 
 const devOriginPattern = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/;
 const privateNetPattern = /^https?:\/\/(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
 const vercelPattern = /^https:\/\/([a-zA-Z0-9_-]+\.)*vercel\.app$/;
+const renderPattern = /^https:\/\/([a-zA-Z0-9_-]+\.)*onrender\.com$/;
+const customDomainPattern = /^https?:\/\/([a-zA-Z0-9_-]+\.)*(theroboticssociety|trs-sathyabama)\.[a-zA-Z]{2,}(:\d+)?$/;
 
 const corsOptions: cors.CorsOptions = {
   origin(origin, cb) {
@@ -73,13 +77,16 @@ const corsOptions: cors.CorsOptions = {
       configuredOrigins.length === 0 ||
       configuredOrigins.includes(origin) ||
       vercelPattern.test(origin) ||
-      (!isProd && devOriginPattern.test(origin)) ||
-      (!isProd && privateNetPattern.test(origin))
+      renderPattern.test(origin) ||
+      customDomainPattern.test(origin) ||
+      devOriginPattern.test(origin) ||
+      privateNetPattern.test(origin)
     ) return cb(null, true);
     cb(null, false);
   },
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
   optionsSuccessStatus: 204,
 };
 

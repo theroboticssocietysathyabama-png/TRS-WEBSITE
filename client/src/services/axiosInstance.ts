@@ -1,16 +1,49 @@
 import axios from 'axios';
 
-function getBaseUrl(): string {
-  // If running on localhost or 127.0.0.1 in browser, use local proxy to avoid hitting stale cloud deploys
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+/**
+ * Robust API Base URL resolver:
+ * - Works on Desktop (localhost / 127.0.0.1)
+ * - Works on Mobile devices testing over Local Wi-Fi / LAN (192.168.x.x, 10.x.x.x, 172.x.x.x, *.local)
+ * - Works in Production deployments (Vercel, Render, Cloudflare, Custom Domains)
+ * - Guarantees mobile devices NEVER attempt connecting to phone-local 'localhost:5000'
+ * - Prevents Mixed-Content blocking when frontend is served over HTTPS
+ */
+export function getBaseUrl(): string {
+  const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
+  const isBrowser = typeof window !== 'undefined';
+  const hostname = isBrowser ? window.location.hostname : '';
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+  const isPrivateIP = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(hostname) || hostname.endsWith('.local');
+
+  // 1. If an external production URL is explicitly configured (and is not localhost)
+  if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1') && !envUrl.includes('0.0.0.0')) {
+    let clean = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+    // If the frontend is loaded over HTTPS, upgrade insecure http:// to https:// to prevent Mixed Content blocking
+    if (isBrowser && window.location.protocol === 'https:' && clean.startsWith('http://')) {
+      clean = clean.replace(/^http:\/\//, 'https://');
+    }
+    return `${clean}/api`;
+  }
+
+  // 2. In browser environment (Desktop or Mobile)
+  if (isBrowser) {
+    // If browsing via local dev server (localhost or phone on local Wi-Fi/LAN)
+    // Relative '/api' leverages Vite's dev server proxy to forward to the backend seamlessly
+    if (isLocalHost || isPrivateIP) {
+      return '/api';
+    }
+
+    // If in production on a remote domain but envUrl is set to something valid
+    if (envUrl && !envUrl.includes('localhost')) {
+      const clean = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+      return `${clean}/api`;
+    }
+
+    // Default to relative '/api' for same-origin production or reverse proxy deployments
     return '/api';
   }
 
-  const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
-  if (!envUrl) return '/api';
-  // Remove trailing slashes and any trailing /api to avoid /api/api duplication
-  const clean = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
-  return `${clean}/api`;
+  return '/api';
 }
 
 const axiosInstance = axios.create({
@@ -34,7 +67,7 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-/* ── Response interceptor — unwrap data / handle 401 ── */
+/* ── Response interceptor — unwrap data / handle connection failures ── */
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -42,9 +75,24 @@ axiosInstance.interceptors.response.use(
       sessionStorage.removeItem('trs_jwt');
       sessionStorage.removeItem('trs_adm');
     }
+
+    // If server is unreachable or request timed out (common on poor mobile connections)
+    if (!error.response) {
+      const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
+      const friendlyMsg = isTimeout
+        ? 'Request timed out. Please check your network connection.'
+        : 'Unable to connect to the server. Please check your internet connection and try again.';
+      
+      if (import.meta.env.DEV) {
+        console.warn('[TRS API Warning]', error.message);
+      }
+      return Promise.reject(new Error(friendlyMsg));
+    }
+
     return Promise.reject(
       new Error(
         error.response?.data?.message ||
+        error.response?.data?.error ||
         error.message ||
         'Request failed'
       )
