@@ -12,12 +12,15 @@ export default function Robot3D() {
 
     const W = canvas.clientWidth  || 420;
     const H = canvas.clientHeight || 520;
+    const isMobile = window.innerWidth <= 768;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.setSize(W, H);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !isMobile;
+    if (!isMobile) {
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -47,9 +50,11 @@ export default function Robot3D() {
 
     const key = new THREE.DirectionalLight(0xf4f8ff, 6.4);
     key.position.set(4, 7, 3);
-    key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
-    key.shadow.bias = -0.001;
+    if (!isMobile) {
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.bias = -0.001;
+    }
     scene.add(key);
 
     const fill = new THREE.DirectionalLight(0x99baff, 3.2);
@@ -64,10 +69,10 @@ export default function Robot3D() {
     reactL.position.set(0, 1.1, 0.55);
     scene.add(reactL);
 
-    /* ── Ground rings (same as original) ── */
+    /* ── Ground rings ── */
     const mkRing = (R: number, thick: number, col: number, op: number) => {
       const m = new THREE.Mesh(
-        new THREE.TorusGeometry(R, thick, 6, 80),
+        new THREE.TorusGeometry(R, thick, 6, isMobile ? 40 : 80),
         new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op })
       );
       m.rotation.x = Math.PI / 2;
@@ -127,8 +132,10 @@ export default function Robot3D() {
     function applyMaterials(model: THREE.Object3D) {
       model.traverse(child => {
         if (!(child as THREE.Mesh).isMesh) return;
-        child.castShadow    = true;
-        child.receiveShadow = true;
+        if (!isMobile) {
+          child.castShadow    = true;
+          child.receiveShadow = true;
+        }
         const name = (child.name || '').toLowerCase();
         let mat: THREE.MeshStandardMaterial;
         if (name.includes('eye') || name.includes('visor') || name.includes('lens')) {
@@ -155,21 +162,22 @@ export default function Robot3D() {
 
     /* ── Load model ── */
     let mixer: THREE.AnimationMixer | null = null;
+    let loadedModel: THREE.Object3D | null = null;
 
     const loader = new GLTFLoader();
     loader.load(
       '/assets/models/RobotExpressive.glb',
       (gltf) => {
-        const model = gltf.scene;
-        model.scale.setScalar(1.1);
-        applyMaterials(model);
-        scene.add(model);
+        loadedModel = gltf.scene;
+        loadedModel.scale.setScalar(1.1);
+        applyMaterials(loadedModel);
+        scene.add(loadedModel);
         if (gltf.animations.length > 0) {
-          mixer = new THREE.AnimationMixer(model);
+          mixer = new THREE.AnimationMixer(loadedModel);
           const idle = THREE.AnimationClip.findByName(gltf.animations, 'Idle') || gltf.animations[0];
           if (idle) mixer.clipAction(idle).play();
         }
-        frameObject(model);
+        frameObject(loadedModel);
       },
       undefined,
       (err) => { console.warn('GLTFLoader error', err); }
@@ -193,11 +201,25 @@ export default function Robot3D() {
     canvas.addEventListener('click',    onInteract);
     canvas.addEventListener('touchend', onInteract);
 
+    /* ── Visibility & Pausing ── */
+    let isVisible = true;
+    const io = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting && document.visibilityState === 'visible';
+    }, { threshold: 0.05 });
+    io.observe(canvas);
+
+    const onVisibilityChange = () => {
+      isVisible = document.visibilityState === 'visible';
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     /* ── Render loop ── */
     let frame = 0;
     let raf: number;
     function loop() {
       raf = requestAnimationFrame(loop);
+      if (!isVisible) return;
+
       frame++;
       const dt = clock.getDelta();
       if (mixer) mixer.update(dt);
@@ -213,9 +235,22 @@ export default function Robot3D() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       canvas.removeEventListener('click',    onInteract);
       canvas.removeEventListener('touchend', onInteract);
       controls.dispose();
+      scene.traverse(obj => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          mesh.geometry?.dispose();
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach(m => m.dispose());
+          } else {
+            mesh.material?.dispose();
+          }
+        }
+      });
       renderer.dispose();
     };
   }, []);
@@ -223,7 +258,7 @@ export default function Robot3D() {
   return (
     <canvas
       ref={canvasRef}
-      style={{ width: '100%', height: '100%', display: 'block', cursor: 'grab' }}
+      style={{ width: '100%', height: '100%', display: 'block', cursor: 'grab', touchAction: 'pan-y' }}
     />
   );
 }
