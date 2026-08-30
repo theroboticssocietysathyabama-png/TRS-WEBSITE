@@ -1,123 +1,71 @@
 const css = `
 .ab-page { padding-top: 70px; }
 
-/* ── Hero Section (Full Viewport Height & Image Focus) ── */
-.ab-hero {
+/* ── Section 1: Our Mission + Stat Boxes ── */
+.ab-mission-section {
   position: relative;
   overflow: hidden;
-  min-height: calc(100vh - 70px);
-  min-height: calc(100dvh - 70px);
-  padding: 4.5rem 0 3.5rem;
+  padding: 4.5rem 0 3.8rem;
   background: var(--bg1);
   border-bottom: 1px solid var(--border);
-  display: flex;
+}
+
+.ab-mission-content {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.ab-sectionTag {
+  display: inline-flex;
   align-items: center;
-  box-sizing: border-box;
-}
-.ab-heroMedia {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.ab-heroMediaItem {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 800ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-.ab-heroMediaItem.active {
-  opacity: 1;
-}
-.ab-heroMediaItem img, .ab-heroMediaItem video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 30%;
-  display: block;
-  filter: contrast(1.08) brightness(0.98) saturate(1.1);
-  transform: translateZ(0);
-}
-.ab-heroMediaShade {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background:
-    linear-gradient(90deg, rgba(1, 2, 8, 0.78) 0%, rgba(1, 2, 8, 0.42) 42%, rgba(1, 2, 8, 0.1) 75%, rgba(1, 2, 8, 0.4) 100%),
-    linear-gradient(180deg, rgba(1, 2, 8, 0.25) 0%, transparent 40%, rgba(1, 2, 8, 0.85) 100%);
-  pointer-events: none;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(0, 212, 255, 0.7);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  background: rgba(0, 212, 255, 0.06);
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-bottom: 0.75rem;
 }
 
-.ab-heroContent {
-  max-width: 600px;
-}
-
-.ab-heroTitle {
+.ab-missionHeading {
   font-family: var(--font-display);
-  font-size: clamp(2.3rem, 4.4vw, 3.8rem);
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
   font-weight: 900;
   text-transform: uppercase;
-  line-height: 1.02;
+  line-height: 1.1;
   letter-spacing: -0.01em;
-  color: #fff;
-  margin-bottom: 1.8rem;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 0 0 30px rgba(0, 212, 255, 0.2);
-}
-.ab-heroCta {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-  flex-wrap: wrap;
-}
-.ab-heroStats {
-  display: flex;
-  gap: 2rem;
-}
-.ab-heroStat {
-  display: flex;
-  flex-direction: column;
-}
-.ab-heroStat strong, .ab-heroStatNum {
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 800;
-  color: var(--cyan);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 16px rgba(0, 212, 255, 0.3);
-}
-.ab-heroStat span {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(232, 240, 255, 0.85);
-  margin-top: 2px;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  color: #ffffff;
+  margin-top: 0.35rem;
+  margin-bottom: 1.2rem;
+  text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
 }
 
-.ab-sectionTag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(0,212,255,0.55); border: 1px solid rgba(0,212,255,0.18); padding: 4px 10px; margin-bottom: 0.75rem; }
-
-.ab-missionGrid {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 4.5rem;
-  align-items: center;
-}
 .ab-missionText {
   font-family: var(--font-body);
-  font-size: clamp(1.05rem, 1.8vw, 1.22rem);
-  font-weight: 700;
+  font-size: clamp(1.04rem, 1.7vw, 1.2rem);
+  font-weight: 600;
   color: #e8f0ff;
   line-height: 1.9;
   letter-spacing: 0.015em;
-  margin-top: 1.25rem;
+  max-width: 980px;
+  margin-top: 0.6rem;
 }
+
+/* ── Stat Boxes (Integrated in Mission Section) ── */
+.ab-statsWrap {
+  margin-top: 2.8rem;
+}
+
 .ab-statsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
 }
+
 .ab-stat {
   padding: 1.6rem 1rem;
   background: rgba(4, 10, 28, 0.85);
@@ -133,6 +81,7 @@ const css = `
   overflow: hidden;
   transition: all 0.28s ease;
 }
+
 .ab-stat::before {
   content: '';
   position: absolute;
@@ -141,17 +90,19 @@ const css = `
   right: 0;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-  opacity: 0.8;
+  opacity: 0.85;
 }
+
 .ab-stat:hover {
   transform: translateY(-4px);
   border-color: rgba(0, 212, 255, 0.6);
   background: rgba(6, 16, 44, 0.95);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 212, 255, 0.25), inset 0 0 20px rgba(0, 212, 255, 0.1);
 }
+
 .ab-statVal {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.2vw, 2.5rem);
+  font-size: clamp(1.9rem, 3vw, 2.4rem);
   font-weight: 900;
   line-height: 1.1;
   color: #ffffff;
@@ -161,17 +112,76 @@ const css = `
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.65));
 }
+
 .ab-statLabel {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #e8f0ff;
   margin-top: 8px;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 }
 
+/* ── Section 2: Dedicated Video Section (Video Only, No Controls) ── */
+.ab-video-section {
+  position: relative;
+  overflow: hidden;
+  padding: 4rem 0;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+
+.ab-video-wrapper {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.ab-video-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 640px;
+  background: #01040e;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 35px rgba(0, 212, 255, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ab-standalone-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #01040e;
+  display: block;
+  border-radius: 15px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ab-standalone-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #01040e;
+  display: block;
+  border-radius: 15px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── Section 3: Core Values (What Drives Us) ── */
 .ab-valuesGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -230,7 +240,7 @@ const css = `
   letter-spacing: 0.01em;
 }
 
-/* ── EXACT TEAM MEMBER CARD STYLING (MATCHING TEAM PAGE) ── */
+/* ── Section 4: Faculty Cards ── */
 .tm-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -422,61 +432,33 @@ const css = `
 }
 
 /* ── Responsive Viewport Optimizations ── */
-@media (min-width: 1400px) {
-  .ab-heroTitle {
-    font-size: 3.8rem;
-  }
-  .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 30%;
-  }
-}
-
 @media (max-width: 1024px) {
-  .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 30%;
+  .ab-mission-section {
+    padding: 4rem 0 3.2rem;
   }
-  .ab-heroMediaShade {
-    background:
-      linear-gradient(90deg, rgba(1, 2, 8, 0.72) 0%, rgba(1, 2, 8, 0.38) 48%, rgba(1, 2, 8, 0.12) 80%, rgba(1, 2, 8, 0.45) 100%),
-      linear-gradient(180deg, rgba(1, 2, 8, 0.2) 0%, transparent 40%, rgba(1, 2, 8, 0.8) 100%);
+  .ab-video-section {
+    padding: 3.5rem 0;
   }
 }
 
 @media (max-width: 900px) {
-  .ab-missionGrid { grid-template-columns: 1fr; gap: 2.5rem; }
-  .ab-statsGrid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .ab-valuesGrid { grid-template-columns: repeat(2, 1fr); }
+  .ab-statsGrid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
 }
 
 @media (max-width: 768px) {
-  .ab-hero {
-    min-height: calc(100vh - 70px);
-    min-height: calc(100dvh - 70px);
-    padding: 3.5rem 0 3rem;
+  .ab-mission-section {
+    padding: 3.5rem 0 2.8rem;
   }
-  .ab-heroTitle {
-    font-size: clamp(2rem, 6.5vw, 2.9rem);
-    margin-bottom: 1.4rem;
+  .ab-missionHeading {
+    font-size: clamp(2rem, 6vw, 2.7rem);
+    margin-bottom: 1rem;
   }
-  .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 25%;
-    filter: contrast(1.1) brightness(1.06) saturate(1.15);
+  .ab-video-section {
+    padding: 2.8rem 0;
   }
-  .ab-heroMediaShade {
-    background:
-      linear-gradient(180deg, rgba(1, 2, 8, 0.52) 0%, rgba(1, 2, 8, 0.18) 45%, rgba(1, 2, 8, 0.82) 100%);
-  }
-  .ab-heroCta {
-    gap: 1.4rem;
-  }
-  .ab-heroStats {
-    gap: 1.4rem;
-    background: rgba(2, 6, 22, 0.65);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    padding: 0.75rem 1.25rem;
+  .ab-video-container {
     border-radius: 12px;
-    border: 1px solid rgba(0, 212, 255, 0.22);
   }
 }
 
@@ -489,8 +471,11 @@ const css = `
 }
 
 @media (max-width: 580px) {
-  .ab-statsGrid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .ab-stat { padding: 1.15rem 0.75rem; }
+  .ab-mission-section {
+    padding: 3rem 0 2.2rem;
+  }
+  .ab-statsGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .ab-stat { padding: 1.2rem 0.75rem; }
   .ab-statVal { font-size: 1.75rem; }
   .ab-statLabel { font-size: 0.62rem; letter-spacing: 0.14em; }
   .ab-valuesGrid { grid-template-columns: 1fr; }
@@ -498,27 +483,24 @@ const css = `
 }
 
 @media (max-width: 480px) {
-  .ab-hero {
-    min-height: calc(100vh - 70px);
-    min-height: calc(100dvh - 70px);
-    padding: 3rem 0 2.5rem;
+  .ab-mission-section {
+    padding: 2.5rem 0 2rem;
   }
-  .ab-heroTitle {
-    font-size: clamp(1.85rem, 8.5vw, 2.4rem);
-    margin-bottom: 1.2rem;
+  .ab-missionHeading {
+    font-size: clamp(1.85rem, 8.5vw, 2.35rem);
+    margin-bottom: 0.85rem;
   }
-  .ab-heroMediaItem img, .ab-heroMediaItem video {
-    object-position: center 20%;
-    filter: contrast(1.12) brightness(1.1) saturate(1.2);
+  .ab-missionText {
+    font-size: 0.98rem;
+    line-height: 1.8;
   }
-  .ab-heroMediaShade {
-    background:
-      linear-gradient(180deg, rgba(1, 2, 8, 0.45) 0%, rgba(1, 2, 8, 0.14) 45%, rgba(1, 2, 8, 0.78) 100%);
+  .ab-video-section {
+    padding: 2rem 0;
   }
-  .ab-heroCta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.2rem;
+  .ab-video-container {
+    border-radius: 10px;
+    border-color: rgba(0, 212, 255, 0.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 212, 255, 0.12);
   }
   .tm-grid {
     grid-template-columns: 1fr;
@@ -534,11 +516,10 @@ const css = `
   }
 }
 
-@media (max-height: 500px) and (orientation: landscape) {
-  .ab-hero {
-    min-height: calc(100vh - 70px);
-    min-height: calc(100dvh - 70px);
-    padding: 2.5rem 0 2rem;
+@media (max-width: 360px) {
+  .ab-statsGrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
   }
 }
 `;
@@ -550,7 +531,6 @@ import { fetchSiteData } from '../../services/website/websiteService';
 import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from '../../content/aboutContent';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
-import type { AboutHeroMediaItem, FacultyMember } from '../../types';
 
 function StatCounter({ value, className = "ab-statVal" }: { value: string; className?: string }) {
   const [displayValue, setDisplayValue] = useState('0');
@@ -620,7 +600,6 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
 
 export default function About() {
   const [content, setContent] = useState(DEFAULT_ABOUT_CONTENT);
-  const [activeMedia, setActiveMedia] = useState(0);
   const [tappedFacultyId, setTappedFacultyId] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -642,33 +621,6 @@ export default function About() {
     }).catch(() => null);
   }, []);
 
-  useEffect(() => {
-    if (content.hero.media.length < 2) {
-      setActiveMedia(0);
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setActiveMedia(current => (current + 1) % content.hero.media.length);
-    }, 5000);
-
-    return () => window.clearInterval(timer);
-  }, [content.hero.media.length]);
-
-  const scrollToFaculty = () => {
-    const el = document.getElementById('faculty-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const getMediaStyle = (media: AboutHeroMediaItem) => ({
-    objectPosition: (media.focalX !== undefined && media.focalX !== null) || (media.focalY !== undefined && media.focalY !== null)
-      ? `${media.focalX ?? 50}% ${media.focalY ?? 50}%`
-      : undefined,
-    transform: media.zoom && media.zoom !== 1 ? `scale(${media.zoom})` : undefined,
-  });
-
   const getRoleColorClass = (roleStr?: string) => {
     const r = (roleStr || '').toLowerCase();
     if (r.includes('convenor') || r.includes('head') || r.includes('lead') || r.includes('chair')) return 'gold';
@@ -681,59 +633,27 @@ export default function About() {
   const convenors = content.faculty?.convenors || [];
   const coordinators = content.faculty?.coordinators || [];
 
+  // Dedicated standalone video or media item from content.hero.media
+  const activeMediaItem = content.hero.media?.find(m => m.type === 'video') || content.hero.media?.[0];
+
   return (
     <div className={"ab-page"} ref={pageRef}>
       <style>{css}</style>
 
-      {/* ── 1. About Hero (Image-Focused, Clean Viewport Height, Refined Text Scale) ── */}
-      <section className={"ab-hero"}>
-        <div className="cyber-grid" />
-        <div className={`ab-heroMedia ${content.hero.mediaTransition}`}>
-          {content.hero.media.map((media, index) => (
-            <div key={`${media.src}-${index}`} className={`ab-heroMediaItem ${index === activeMedia ? 'active' : ''}`}>
-              {media.type === 'video' ? (
-                <video src={resolveMediaUrl(media.src)} title={media.title} muted loop playsInline autoPlay style={getMediaStyle(media)} />
-              ) : (
-                <img src={resolveMediaUrl(media.src)} alt={media.title || 'About TRS'} style={getMediaStyle(media)} loading="eager" decoding="async" />
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="ab-heroMediaShade" />
-        <div className="container" style={{ position: 'relative', zIndex: 2, width: '100%' }}>
-          <div data-reveal="up" className="ab-heroContent">
-            <h1 className={"ab-heroTitle"}>
-              {content.hero.titlePrefix}<span className="accent"> {content.hero.titleAccent}</span>
-            </h1>
-            <div className={"ab-heroCta"}>
-              <button type="button" onClick={scrollToFaculty} className="btn btn-primary">
-                <span>{content.hero.primaryButtonLabel || 'Meet the Team'}</span>
-              </button>
-              <div className={"ab-heroStats"}>
-                {content.hero.stats.slice(0, 2).map(s => (
-                  <div key={`${s.value}-${s.label}`} className={"ab-heroStat"}>
-                    <StatCounter value={s.value} className="ab-heroStatNum" /><span>{s.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── 2. Mission + Stats ── */}
-      <section className={`section section-dark`}>
+      {/* ── 1. First Section: OUR MISSION + STAT BOXES ── */}
+      <section className={"ab-mission-section"}>
         <div className="cyber-grid" />
         <div className="container">
-          <div className={"ab-missionGrid"}>
-            <div data-reveal="left">
+          <div className="ab-mission-content">
+            {/* Mission Directive Heading & Content */}
+            <div data-reveal="up">
               <span className={"ab-sectionTag"}>{content.mission.tag || '◉ Core Directive'}</span>
-              <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+              <h1 className={"ab-missionHeading"}>
                 {content.mission.titlePrefix || 'Our'} <span className="accent">{content.mission.titleAccent || 'Mission'}</span>
-              </h2>
+              </h1>
               {content.mission.paragraphs && content.mission.paragraphs.length > 0 ? (
                 content.mission.paragraphs.map((paragraph, index) => (
-                  <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.75rem' } : undefined}>
+                  <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.85rem' } : undefined}>
                     {paragraph}
                   </p>
                 ))
@@ -743,19 +663,54 @@ export default function About() {
                 </p>
               )}
             </div>
-            <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
-              {content.stats.map(s => (
-                <div key={s.label} className={"ab-stat"} data-reveal-item data-reveal="scale">
-                  <StatCounter value={s.value} />
-                  <div className={"ab-statLabel"}>{s.label}</div>
-                </div>
-              ))}
+
+            {/* Stat Boxes */}
+            <div className="ab-statsWrap" data-reveal="up">
+              <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
+                {content.stats.map(s => (
+                  <div key={s.label} className={"ab-stat"} data-reveal-item data-reveal="scale">
+                    <StatCounter value={s.value} />
+                    <div className={"ab-statLabel"}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 3. Core Values ── */}
+      {/* ── 2. Dedicated Video Section (Video Only, No Controls, Autoplay/Muted/Loop/PlaysInline) ── */}
+      <section className={"ab-video-section"}>
+        <div className="cyber-grid" />
+        <div className="container">
+          <div className="ab-video-wrapper" data-reveal="up">
+            <div className="ab-video-container">
+              {activeMediaItem && activeMediaItem.type === 'image' ? (
+                <img
+                  src={resolveMediaUrl(activeMediaItem.src)}
+                  alt={activeMediaItem.title || 'About TRS'}
+                  className="ab-standalone-media"
+                  loading="lazy"
+                />
+              ) : (
+                <video
+                  src={activeMediaItem ? resolveMediaUrl(activeMediaItem.src) : '/api/media/6a8db6424fa8ec018f80f2bd'}
+                  title={activeMediaItem?.title || 'About TRS Video'}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls={false}
+                  preload="metadata"
+                  className="ab-standalone-video"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 3. Core Values (What Drives Us) ── */}
       <section className={`section section-darker`}>
         <div className="container">
           <div data-reveal="up">
