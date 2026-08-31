@@ -1,77 +1,103 @@
 const css = `
 .ab-page { padding-top: 70px; }
 
-/* ── Section 1: Our Mission + Stat Boxes ── */
-.ab-mission-section {
+/* ── Section 1: We Are TRS + Stat Boxes ── */
+.ab-hero-section {
   position: relative;
   overflow: hidden;
-  padding: 4.5rem 0 3.8rem;
+  padding: 3.2rem 0 2.4rem;
   background: var(--bg1);
   border-bottom: 1px solid var(--border);
+  text-align: center;
 }
 
-.ab-mission-content {
+.ab-hero-content {
   max-width: 1100px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .ab-sectionTag {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(0, 212, 255, 0.7);
-  border: 1px solid rgba(0, 212, 255, 0.25);
-  background: rgba(0, 212, 255, 0.06);
-  padding: 4px 10px;
+  color: #00d4ff;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  background: rgba(0, 212, 255, 0.08);
+  padding: 4px 12px;
   border-radius: 4px;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.65rem;
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
 }
 
-.ab-missionHeading {
+.ab-mainHeading {
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  font-size: clamp(2.3rem, 4.5vw, 3.6rem);
   font-weight: 900;
   text-transform: uppercase;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.01em;
   color: #ffffff;
-  margin-top: 0.35rem;
-  margin-bottom: 1.2rem;
-  text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+  margin-top: 0.15rem;
+  margin-bottom: 1.1rem;
+  text-shadow: 0 0 35px rgba(0, 212, 255, 0.35), 0 2px 10px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  width: 100%;
 }
 
-.ab-missionText {
+.ab-heroParagraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 960px;
+  margin: 0 auto;
+  text-align: center;
+  width: 100%;
+}
+
+.ab-heroText {
   font-family: var(--font-body);
-  font-size: clamp(1.04rem, 1.7vw, 1.2rem);
-  font-weight: 600;
-  color: #e8f0ff;
-  line-height: 1.9;
+  font-size: clamp(1.02rem, 1.55vw, 1.18rem);
+  font-weight: 500;
+  color: #ffffff;
+  line-height: 1.85;
   letter-spacing: 0.015em;
-  max-width: 980px;
-  margin-top: 0.6rem;
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  text-wrap: pretty;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
 }
 
-/* ── Stat Boxes (Integrated in Mission Section) ── */
+/* ── Stat Boxes (Integrated in We Are TRS Section) ── */
 .ab-statsWrap {
-  margin-top: 2.8rem;
+  margin-top: 2.2rem;
+  width: 100%;
 }
 
 .ab-statsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px;
+  gap: 12px;
+  width: 100%;
 }
 
 .ab-stat {
-  padding: 1.6rem 1rem;
-  background: rgba(4, 10, 28, 0.85);
-  border: 1px solid rgba(0, 212, 255, 0.28);
+  padding: 1.3rem 1rem;
+  background: rgba(4, 12, 34, 0.92);
+  border: 1px solid rgba(0, 212, 255, 0.35);
   border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(0, 212, 255, 0.05);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(0, 212, 255, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -89,20 +115,20 @@ const css = `
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-  opacity: 0.85;
+  background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+  opacity: 0.95;
 }
 
 .ab-stat:hover {
   transform: translateY(-4px);
-  border-color: rgba(0, 212, 255, 0.6);
-  background: rgba(6, 16, 44, 0.95);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 212, 255, 0.25), inset 0 0 20px rgba(0, 212, 255, 0.1);
+  border-color: rgba(0, 212, 255, 0.7);
+  background: rgba(6, 18, 52, 0.98);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 24px rgba(0, 212, 255, 0.3), inset 0 0 24px rgba(0, 212, 255, 0.12);
 }
 
 .ab-statVal {
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3vw, 2.4rem);
+  font-size: clamp(2.1rem, 3.4vw, 2.65rem);
   font-weight: 900;
   line-height: 1.1;
   color: #ffffff;
@@ -110,18 +136,18 @@ const css = `
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.65));
+  filter: drop-shadow(0 0 14px rgba(0, 212, 255, 0.75));
 }
 
 .ab-statLabel {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #e8f0ff;
-  margin-top: 8px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  color: #f0f6ff;
+  margin-top: 10px;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
 }
 
 /* ── Section 2: Dedicated Video Section (Video Only, No Controls) ── */
@@ -433,29 +459,41 @@ const css = `
 
 /* ── Responsive Viewport Optimizations ── */
 @media (max-width: 1024px) {
-  .ab-mission-section {
-    padding: 4rem 0 3.2rem;
+  .ab-hero-section {
+    padding: 2.8rem 0 2rem;
   }
   .ab-video-section {
-    padding: 3.5rem 0;
+    padding: 3rem 0;
   }
 }
 
 @media (max-width: 900px) {
   .ab-valuesGrid { grid-template-columns: repeat(2, 1fr); }
-  .ab-statsGrid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ab-statsGrid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 }
 
 @media (max-width: 768px) {
-  .ab-mission-section {
-    padding: 3.5rem 0 2.8rem;
+  .ab-hero-section {
+    padding: 2.4rem 0 1.8rem;
   }
-  .ab-missionHeading {
-    font-size: clamp(2rem, 6vw, 2.7rem);
-    margin-bottom: 1rem;
+  .ab-mainHeading {
+    font-size: clamp(2rem, 6.8vw, 2.8rem);
+    margin-bottom: 0.85rem;
+    text-align: center;
+  }
+  .ab-heroParagraphs {
+    gap: 0.75rem;
+  }
+  .ab-heroText {
+    font-size: 1.02rem;
+    line-height: 1.8;
+    text-align: center;
+  }
+  .ab-statsWrap {
+    margin-top: 1.8rem;
   }
   .ab-video-section {
-    padding: 2.8rem 0;
+    padding: 2.5rem 0;
   }
   .ab-video-container {
     border-radius: 12px;
@@ -471,28 +509,47 @@ const css = `
 }
 
 @media (max-width: 580px) {
-  .ab-mission-section {
-    padding: 3rem 0 2.2rem;
+  .ab-hero-section {
+    padding: 2.2rem 0 1.6rem;
   }
-  .ab-statsGrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .ab-stat { padding: 1.2rem 0.75rem; }
-  .ab-statVal { font-size: 1.75rem; }
-  .ab-statLabel { font-size: 0.62rem; letter-spacing: 0.14em; }
+  .ab-statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    width: 100%;
+  }
+  .ab-statsGrid > .ab-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    max-width: 280px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .ab-stat { padding: 1.2rem 0.85rem; }
+  .ab-statVal { font-size: 1.85rem; }
+  .ab-statLabel { font-size: 0.68rem; letter-spacing: 0.12em; }
   .ab-valuesGrid { grid-template-columns: 1fr; }
   .ab-valueCard { padding: 1.6rem 1.25rem; }
 }
 
 @media (max-width: 480px) {
-  .ab-mission-section {
-    padding: 2.5rem 0 2rem;
+  .ab-hero-section {
+    padding: 2rem 0 1.4rem;
   }
-  .ab-missionHeading {
+  .ab-mainHeading {
     font-size: clamp(1.85rem, 8.5vw, 2.35rem);
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.75rem;
+    text-align: center;
   }
-  .ab-missionText {
-    font-size: 0.98rem;
-    line-height: 1.8;
+  .ab-heroParagraphs {
+    gap: 0.75rem;
+    padding: 0 0.25rem;
+  }
+  .ab-heroText {
+    font-size: 0.96rem;
+    line-height: 1.78;
+    text-align: center;
+  }
+  .ab-statsWrap {
+    margin-top: 1.5rem;
   }
   .ab-video-section {
     padding: 2rem 0;
@@ -519,7 +576,14 @@ const css = `
 @media (max-width: 360px) {
   .ab-statsGrid {
     grid-template-columns: 1fr;
-    gap: 8px;
+    gap: 10px;
+  }
+  .ab-statsGrid > .ab-stat:last-child:nth-child(odd) {
+    max-width: 100%;
+  }
+  .ab-heroText {
+    font-size: 0.92rem;
+    line-height: 1.72;
   }
 }
 `;
@@ -532,19 +596,25 @@ import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from 
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 
-function StatCounter({ value, className = "ab-statVal" }: { value: string; className?: string }) {
-  const [displayValue, setDisplayValue] = useState('0');
-  const [hasAnimated, setHasAnimated] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+const WE_ARE_TRS_PARAGRAPHS = [
+  "The Robotics Society Sathyabama is a dynamic convergence of engineering, innovation, and intellectual curiosity. We transform ideas into meaningful possibilities through experimentation, collaboration, and technological exploration. TRS brings together aspiring engineers, creators, and problem-solvers driven by the pursuit of purposeful innovation.",
+  "Through robotics and emerging technologies, we continuously challenge ourselves to learn, build, and evolve. We cultivate precision, ingenuity, resilience, and leadership through every project, event, and collaboration. Together, we strive not merely to witness the future of technology, but to engineer its possibilities."
+];
 
-  const match = value.match(/^([^0-9]*)([0-9]+)(.*)$/);
+function StatCounter({ value, className = "ab-statVal" }: { value: string; className?: string }) {
+  const safeVal = String(value ?? '').trim() || '0';
+  const [displayValue, setDisplayValue] = useState(safeVal);
+  const ref = useRef<HTMLDivElement>(null);
+  const animatedRef = useRef(false);
+
+  const match = safeVal.match(/^([^0-9]*)([0-9]+)(.*)$/);
   const prefix = match ? match[1] : '';
   const targetNum = match ? parseInt(match[2], 10) : NaN;
   const suffix = match ? match[3] : '';
 
   useEffect(() => {
     if (isNaN(targetNum)) {
-      setDisplayValue(value);
+      setDisplayValue(safeVal);
       return;
     }
 
@@ -552,73 +622,89 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
     if (!el) return;
 
     if (typeof IntersectionObserver === 'undefined') {
-      setDisplayValue(value);
-      setHasAnimated(true);
+      setDisplayValue(safeVal);
       return;
     }
 
+    const animate = () => {
+      const duration = 1400;
+      const startTime = performance.now();
+
+      const updateCounter = (currentTime: number) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeProgress = 1 - Math.pow(1 - progress, 3);
+        const currentNum = Math.floor(easeProgress * targetNum);
+
+        setDisplayValue(`${prefix}${currentNum}${suffix}`);
+
+        if (progress < 1) {
+          requestAnimationFrame(updateCounter);
+        } else {
+          setDisplayValue(`${prefix}${targetNum}${suffix}`);
+        }
+      };
+
+      requestAnimationFrame(updateCounter);
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && !hasAnimated) {
-          setHasAnimated(true);
+        if (entries[0]?.isIntersecting) {
+          animatedRef.current = true;
+          animate();
           observer.disconnect();
-
-          const duration = 1600;
-          const startTime = performance.now();
-
-          const updateCounter = (currentTime: number) => {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const easeProgress = 1 - Math.pow(1 - progress, 3);
-            const currentNum = Math.floor(easeProgress * targetNum);
-
-            setDisplayValue(`${prefix}${currentNum}${suffix}`);
-
-            if (progress < 1) {
-              requestAnimationFrame(updateCounter);
-            } else {
-              setDisplayValue(`${prefix}${targetNum}${suffix}`);
-            }
-          };
-
-          requestAnimationFrame(updateCounter);
         }
       },
       { threshold: 0.15, rootMargin: '50px' }
     );
 
     observer.observe(el);
+
+    // If the component is already in viewport and data arrived from API, animate or set to new targetNum
+    if (animatedRef.current) {
+      animate();
+    }
+
     return () => observer.disconnect();
-  }, [value, targetNum, prefix, suffix, hasAnimated]);
+  }, [safeVal, targetNum, prefix, suffix]);
 
   return (
     <div ref={ref} className={className}>
-      {isNaN(targetNum) ? value : (hasAnimated ? displayValue : `${prefix}0${suffix}`)}
+      {isNaN(targetNum) ? safeVal : displayValue}
     </div>
   );
 }
 
 export default function About() {
   const [content, setContent] = useState(DEFAULT_ABOUT_CONTENT);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [tappedFacultyId, setTappedFacultyId] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
-  useScrollAnimations(pageRef, [content]);
+  useScrollAnimations(pageRef, [content, dataLoaded]);
 
   useEffect(() => {
+    let isMounted = true;
     fetchSiteData().then(d => {
+      if (!isMounted) return;
       const data = d as Record<string, unknown>;
       const next = normalizeAboutContent(data[ABOUT_CONTENT_KEY]);
 
-      if (Array.isArray(data.trs_aboutStats)) {
+      if (Array.isArray(data.trs_aboutStats) && data.trs_aboutStats.length > 0) {
         next.stats = normalizeAboutContent({ stats: data.trs_aboutStats }).stats;
       }
-      if (Array.isArray(data.trs_aboutHistory)) {
+      if (Array.isArray(data.trs_aboutHistory) && data.trs_aboutHistory.length > 0) {
         next.timeline.items = normalizeAboutContent({ timeline: { items: data.trs_aboutHistory } }).timeline.items;
       }
 
       setContent(next);
-    }).catch(() => null);
+      setDataLoaded(true);
+    }).catch(() => {
+      if (isMounted) setDataLoaded(true);
+    });
+
+    return () => { isMounted = false; };
   }, []);
 
   const getRoleColorClass = (roleStr?: string) => {
@@ -640,39 +726,41 @@ export default function About() {
     <div className={"ab-page"} ref={pageRef}>
       <style>{css}</style>
 
-      {/* ── 1. First Section: OUR MISSION + STAT BOXES ── */}
-      <section className={"ab-mission-section"}>
+      {/* ── 1. First Section: WE ARE TRS + STAT BOXES ── */}
+      <section className={"ab-hero-section"}>
         <div className="cyber-grid" />
         <div className="container">
-          <div className="ab-mission-content">
-            {/* Mission Directive Heading & Content */}
-            <div data-reveal="up">
-              <span className={"ab-sectionTag"}>{content.mission.tag || '◉ Core Directive'}</span>
-              <h1 className={"ab-missionHeading"}>
-                {content.mission.titlePrefix || 'Our'} <span className="accent">{content.mission.titleAccent || 'Mission'}</span>
+          <div className="ab-hero-content">
+            {/* Header: WE ARE TRS */}
+            <div data-reveal="up" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <span className={"ab-sectionTag"}>◈ About TRS</span>
+              <h1 className={"ab-mainHeading"}>
+                We Are <span className="accent">TRS</span>
               </h1>
-              {content.mission.paragraphs && content.mission.paragraphs.length > 0 ? (
-                content.mission.paragraphs.map((paragraph, index) => (
-                  <p key={index} className={"ab-missionText"} style={index ? { marginTop: '0.85rem' } : undefined}>
+              <div className="ab-heroParagraphs">
+                {WE_ARE_TRS_PARAGRAPHS.map((paragraph, index) => (
+                  <p key={index} className={"ab-heroText"}>
                     {paragraph}
                   </p>
-                ))
-              ) : (
-                <p className={"ab-missionText"}>
-                  Our mission is to empower students to transform ideas into impactful technological solutions through robotics, artificial intelligence, and hands-on innovation. We strive to cultivate technical excellence, collaborative thinking, and practical problem-solving while creating an environment where students can research, experiment, and build technologies that shape tomorrow.
-                </p>
-              )}
+                ))}
+              </div>
             </div>
 
             {/* Stat Boxes */}
             <div className="ab-statsWrap" data-reveal="up">
               <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
-                {content.stats.map(s => (
-                  <div key={s.label} className={"ab-stat"} data-reveal-item data-reveal="scale">
-                    <StatCounter value={s.value} />
-                    <div className={"ab-statLabel"}>{s.label}</div>
+                {content.stats && content.stats.length > 0 ? (
+                  content.stats.map(s => (
+                    <div key={s.label} className={"ab-stat"} data-reveal-item data-reveal="scale">
+                      <StatCounter value={s.value} />
+                      <div className={"ab-statLabel"}>{s.label}</div>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ gridColumn: '1 / -1', padding: '2rem', color: '#00d4ff', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
+                    Loading statistics...
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </div>

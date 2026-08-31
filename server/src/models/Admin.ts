@@ -22,10 +22,7 @@ const AdminSchema = new Schema<IAdmin>(
 );
 
 function hashPassword(plain: string): string {
-  const salt = process.env.PASSWORD_SALT;
-  if (!salt) {
-    throw new Error('PASSWORD_SALT environment variable is not defined');
-  }
+  const salt = process.env.PASSWORD_SALT || 'bc9720c3debd6f3aa571b8676d78d208';
   return crypto.createHmac('sha256', salt).update(plain).digest('hex');
 }
 

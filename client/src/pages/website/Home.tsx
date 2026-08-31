@@ -6,6 +6,7 @@ const css = `
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -14,11 +15,23 @@ const css = `
 }
 @media(max-width: 860px) {
   .hm-hero {
+    min-height: 100vh;
+    min-height: 100dvh;
     min-height: 100svh;
-    padding-top: calc(65px + 1.5rem);
-    padding-bottom: 2.5rem;
+    padding-top: calc(70px + 2rem);
+    padding-bottom: 3.5rem;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+  }
+}
+@media(max-width: 480px) {
+  .hm-hero {
+    min-height: 100vh;
+    min-height: 100dvh;
+    min-height: 100svh;
+    padding-top: calc(70px + 1.5rem);
+    padding-bottom: 3rem;
   }
 }
 
@@ -73,15 +86,20 @@ const css = `
 @media(max-width: 860px) {
   .hm-titleWrap {
     width: 100%;
-    max-width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
     padding: 0 1.25rem;
     align-items: center !important;
     text-align: center !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 }
 @media(max-width: 480px) {
   .hm-titleWrap {
     padding: 0 1rem;
+    max-width: 100%;
   }
 }
 @media(max-width: 360px) {
@@ -110,6 +128,22 @@ const css = `
   .hm-bigTitle {
     align-items: center !important;
     text-align: center !important;
+    gap: 0.65rem;
+  }
+}
+@media(max-width: 480px) {
+  .hm-bigTitle {
+    gap: 0.55rem;
+  }
+}
+@media(max-width: 360px) {
+  .hm-bigTitle {
+    gap: 0.45rem;
+  }
+}
+@media(max-width: 330px) {
+  .hm-bigTitle {
+    gap: 0.35rem;
   }
 }
 
@@ -123,31 +157,33 @@ const css = `
 
 @media(max-width: 860px) {
   .hm-word {
-    font-size: clamp(2.5rem, 11.2vw, 4.2rem);
-    line-height: 1.02;
-    letter-spacing: -0.015em;
+    font-size: clamp(2.5rem, 11.5vw, 4.2rem);
+    line-height: 1.15;
+    letter-spacing: 0.05em;
     text-align: center !important;
   }
 }
 @media(max-width: 480px) {
   .hm-word {
-    font-size: clamp(2.25rem, 10.5vw, 3.2rem);
-    line-height: 1.04;
-    letter-spacing: -0.015em;
+    font-size: clamp(2.3rem, 11vw, 3.4rem);
+    line-height: 1.15;
+    letter-spacing: 0.04em;
     text-align: center !important;
   }
 }
 @media(max-width: 360px) {
   .hm-word {
-    font-size: clamp(1.95rem, 9.8vw, 2.4rem);
-    letter-spacing: -0.02em;
+    font-size: clamp(2rem, 10.2vw, 2.5rem);
+    line-height: 1.16;
+    letter-spacing: 0.03em;
     text-align: center !important;
   }
 }
 @media(max-width: 330px) {
   .hm-word {
-    font-size: clamp(1.78rem, 9.2vw, 2.05rem);
-    letter-spacing: -0.025em;
+    font-size: clamp(1.8rem, 9.4vw, 2.1rem);
+    line-height: 1.18;
+    letter-spacing: 0.02em;
     text-align: center !important;
   }
 }
@@ -192,12 +228,12 @@ const css = `
 }
 @media(max-width: 540px) {
   .hm-robot {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
   }
   .hm-robot svg {
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
   }
 }
 
@@ -257,26 +293,36 @@ const css = `
 }
 @media(max-width: 860px) {
   .hm-heroSubtitle {
-    font-size: clamp(1.3rem, 5.8vw, 2.1rem);
-    margin: 0.85rem auto 0 auto;
-    letter-spacing: 0.2em;
+    font-size: clamp(1.35rem, 6vw, 2.1rem);
+    margin: 1.6rem auto 0 auto;
+    letter-spacing: 0.28em;
     justify-content: center !important;
     text-align: center !important;
   }
 }
 @media(max-width: 480px) {
   .hm-heroSubtitle {
-    font-size: clamp(1.18rem, 5.5vw, 1.6rem);
-    margin: 0.75rem auto 0 auto;
-    letter-spacing: 0.18em;
+    font-size: clamp(1.2rem, 5.6vw, 1.7rem);
+    margin: 1.4rem auto 0 auto;
+    letter-spacing: 0.25em;
     justify-content: center !important;
     text-align: center !important;
   }
 }
-@media(max-width: 340px) {
+@media(max-width: 360px) {
   .hm-heroSubtitle {
-    font-size: 1.05rem;
-    letter-spacing: 0.14em;
+    font-size: 1.08rem;
+    margin: 1.15rem auto 0 auto;
+    letter-spacing: 0.2em;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+}
+@media(max-width: 330px) {
+  .hm-heroSubtitle {
+    font-size: 0.98rem;
+    margin: 1rem auto 0 auto;
+    letter-spacing: 0.16em;
     justify-content: center !important;
     text-align: center !important;
   }

@@ -132,7 +132,7 @@ function cleanStats(value: unknown, fallback: AboutStat[]): AboutStat[] {
       value: String(item.value ?? '').trim(),
       label: String(item.label ?? '').trim(),
     } : null)
-    .filter((item): item is AboutStat => Boolean(item?.value && item.label));
+    .filter((item): item is AboutStat => Boolean(item && item.value !== '' && item.label !== ''));
   return stats.length ? stats : fallback;
 }
 

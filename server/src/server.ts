@@ -26,6 +26,7 @@ import blogRoutes from './routes/blogRoutes';
 import teamBackgroundRoutes from './routes/teamBackgroundRoutes';
 
 const app = express();
+app.set('trust proxy', 1);
 mongoose.set('bufferCommands', false);
 
 function mongoStateLabel(): string {

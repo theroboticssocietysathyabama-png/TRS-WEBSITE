@@ -4,15 +4,20 @@ const css = `
   top: 0; left: 0; right: 0;
   z-index: 1050;
   padding: 1.25rem 0;
-  transition: all 0.3s ease;
+  transition: background 0.3s ease, padding 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 .nav-stuck {
-  background: rgba(5, 7, 16, 0.85);
+  background: rgba(3, 6, 20, 0.96);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   padding: 0.85rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+}
+.nav-open {
+  background: #030614 !important;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.2) !important;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7) !important;
 }
 .nav-wrap {
   max-width: 1260px;
@@ -68,7 +73,7 @@ const css = `
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 0.9rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.75);
   position: relative;
   padding: 0.4rem 0;
   transition: color 0.2s ease;
@@ -119,12 +124,12 @@ const css = `
   color: #00020c;
 }
 
-/* Hamburger Button (Self-owned persistent background across ALL scroll positions & sections) */
+/* Hamburger Button */
 .nav-ham {
   display: none;
   flex-direction: column;
   gap: 5px;
-  background: rgba(4, 8, 24, 0.88) !important;
+  background: rgba(4, 8, 24, 0.92) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(0, 212, 255, 0.35);
@@ -145,7 +150,7 @@ const css = `
 
 .nav-ham:hover,
 .nav-ham:focus-visible {
-  background: rgba(8, 16, 40, 0.95) !important;
+  background: rgba(8, 16, 40, 0.98) !important;
   border-color: rgba(0, 212, 255, 0.6);
   box-shadow: 0 4px 22px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 212, 255, 0.35);
 }
@@ -165,7 +170,7 @@ const css = `
 }
 
 .nav-hamOpen {
-  background: rgba(10, 18, 45, 0.95) !important;
+  background: rgba(10, 18, 45, 0.98) !important;
   border-color: var(--cyan);
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
 }
@@ -178,76 +183,107 @@ const css = `
 .nav-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(2, 4, 12, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 1090;
+  touch-action: none;
 }
+
 .nav-drawer {
   position: fixed;
   top: 0; bottom: 0; right: 0;
-  width: 290px;
+  width: 295px;
   max-width: 85vw;
-  background: rgba(5, 7, 16, 0.96);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: #030614 !important; /* 100% Solid Opaque Background */
   z-index: 1100;
   display: flex;
   flex-direction: column;
-  padding: 5.5rem 1.75rem 2rem;
+  padding: 1.5rem 1.75rem 2rem;
   gap: 0.85rem;
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.9), 0 0 25px rgba(0, 212, 255, 0.08);
+  border-left: 1px solid rgba(0, 212, 255, 0.22);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
+
+.nav-drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.15);
+}
+
+.nav-drawerTitle {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .nav-drawerClose {
-  position: absolute;
-  top: 1.25rem; right: 1.25rem;
-  background: none; border: none;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 1.5rem;
-  min-width: 44px;
-  min-height: 44px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 1.25rem;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: all 0.2s ease;
 }
 .nav-drawerClose:hover {
-  color: #ffffff;
+  background: rgba(255, 80, 80, 0.15);
+  border-color: rgba(255, 80, 80, 0.4);
+  color: #ff6060;
 }
 .nav-drawerLink {
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 1.05rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
-  transition: color 0.2s ease;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+  color: #f0f6ff;
+  transition: all 0.2s ease;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   text-align: left;
   text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .nav-drawerLink:hover, .nav-drawerLink.nav-active {
   color: var(--cyan);
+  padding-left: 6px;
+  border-bottom-color: rgba(0, 212, 255, 0.25);
 }
 .nav-drawerBtn {
-  margin-top: 1rem;
+  margin-top: 1.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   padding: 0.85rem;
-  min-height: 44px;
+  min-height: 46px;
   border-radius: 9999px;
   background: var(--cyan);
   color: #00020c;
   text-decoration: none;
-  transition: opacity 0.2s ease;
+  box-shadow: 0 4px 18px rgba(0, 212, 255, 0.35);
+  transition: all 0.2s ease;
 }
 .nav-drawerBtn:hover {
-  opacity: 0.9;
+  background: #ffffff;
+  color: #00020c;
+  box-shadow: 0 4px 22px rgba(0, 212, 255, 0.5);
 }
 
 @media (max-width: 860px) {
@@ -281,6 +317,30 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
+  // Lock body scrolling when mobile navigation drawer is open
+  useEffect(() => {
+    if (open) {
+      const scrollY = window.scrollY;
+      const originalOverflow = document.body.style.overflow;
+      const originalPosition = document.body.style.position;
+      const originalTop = document.body.style.top;
+      const originalWidth = document.body.style.width;
+
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.width = '100%';
+
+      return () => {
+        document.body.style.overflow = originalOverflow;
+        document.body.style.position = originalPosition;
+        document.body.style.top = originalTop;
+        document.body.style.width = originalWidth;
+        window.scrollTo(0, scrollY);
+      };
+    }
+  }, [open]);
+
   const handleLogoClick = (e: React.MouseEvent) => {
     setOpen(false);
     const now = Date.now();
@@ -299,7 +359,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className={`${"nav-nav"} ${stuck ? "nav-stuck" : ''}`}>
+    <nav className={`${"nav-nav"} ${stuck ? "nav-stuck" : ''} ${open ? "nav-open" : ''}`}>
       <style>{css}</style>
       <div className={"nav-wrap"}>
 
@@ -343,7 +403,10 @@ export default function Navbar() {
         <>
           <div className={"nav-overlay"} onClick={() => setOpen(false)} />
           <div className={"nav-drawer"}>
-            <button className={"nav-drawerClose"} onClick={() => setOpen(false)} aria-label="Close menu">✕</button>
+            <div className={"nav-drawerHeader"}>
+              <span className={"nav-drawerTitle"}>Navigation</span>
+              <button className={"nav-drawerClose"} onClick={() => setOpen(false)} aria-label="Close menu">✕</button>
+            </div>
             {NAV_LINKS.map(({ to, label }) => (
               <NavLink
                 key={to}
@@ -352,7 +415,8 @@ export default function Navbar() {
                 className={({ isActive }) => `${"nav-drawerLink"} ${isActive ? "nav-active" : ''}`}
                 onClick={() => setOpen(false)}
               >
-                {label}
+                <span>{label}</span>
+                <span style={{ color: 'var(--cyan)', opacity: 0.6, fontSize: '0.9rem' }}>→</span>
               </NavLink>
             ))}
             <NavLink
@@ -368,4 +432,3 @@ export default function Navbar() {
     </nav>
   );
 }
-

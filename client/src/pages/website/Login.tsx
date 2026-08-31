@@ -284,7 +284,7 @@ export default function Login() {
       }
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Invalid email or password.';
-      setError(msg.includes('Database') ? msg : 'Invalid email or password.');
+      setError(msg);
       triggerShake();
     } finally { setLoading(false); }
   };

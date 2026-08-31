@@ -42,10 +42,10 @@ export default function HeroTitle({ active }: { active: boolean }) {
       if (cancelled) return;
 
       const isMobile = window.innerWidth <= 860;
-      const robotSize = isMobile ? 26 : 34;
-      const startOffsetX = isMobile ? 18 : 40;
-      const startOffsetY = isMobile ? 14 : 24;
-      const restOffsetX = isMobile ? 12 : 32;
+      const robotSize = isMobile ? 30 : 34;
+      const startOffsetX = isMobile ? 22 : 40;
+      const startOffsetY = isMobile ? 18 : 24;
+      const restOffsetX = isMobile ? 16 : 32;
 
       const reduced = prefersReducedMotion();
 
