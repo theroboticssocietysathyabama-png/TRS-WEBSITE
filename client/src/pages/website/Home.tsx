@@ -559,99 +559,206 @@ const css = `
 .hm-aboutSection {
   position: relative;
   overflow: hidden;
-  padding: 6rem 0;
+  padding: 5.5rem 0 5rem;
   background: #010208;
 }
+.hm-aboutSection .container {
+  max-width: 1440px;
+  padding-left: 2rem;
+  padding-right: 2rem;
+  width: 100%;
+}
 .hm-aboutContainer {
-  max-width: 920px;
-  margin: 0 auto;
-  text-align: center;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  text-align: left;
 }
 .hm-aboutHeading {
   font-family: var(--font-display);
-  font-size: clamp(1.2rem, 2.8vw, 1.85rem);
-  font-weight: 800;
+  font-size: clamp(1.3rem, 2.6vw, 2.2rem);
+  font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #ffffff;
-  margin: 0 0 1.25rem 0;
-  text-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
-  line-height: 1.35;
+  margin: 0 auto 2.5rem auto;
+  text-shadow: 0 0 25px rgba(0, 212, 255, 0.35);
+  line-height: 1.25;
   text-align: center;
+  width: 100%;
+}
+.hm-aboutGrid {
+  display: grid;
+  grid-template-columns: 1.18fr 0.82fr;
+  gap: 3.5rem;
+  align-items: center;
+  width: 100%;
+}
+.hm-aboutLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
 }
 .hm-aboutTagline {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 4.5vw, 3rem);
+  font-size: clamp(1.75rem, 4vw, 2.85rem);
   font-weight: 900;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   background: linear-gradient(90deg, #ffffff 0%, #00d4ff 50%, #7de8ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 30px rgba(0, 212, 255, 0.35);
-  margin: 0 0 2.5rem 0;
+  margin: 0 0 1.25rem 0;
   position: relative;
-  display: inline-block;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   line-height: 1.15;
-  text-align: center;
+  text-align: left;
 }
 .hm-aboutTagline::after {
   content: '';
   display: block;
-  width: 90px;
+  width: 80px;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-  margin: 1.25rem auto 0;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+  margin: 0.75rem 0 0 0;
   border-radius: 2px;
 }
 .hm-aboutParagraph {
   font-family: var(--font-body);
-  font-size: clamp(1.08rem, 2vw, 1.28rem);
-  font-weight: 700;
-  line-height: 2;
-  color: #e8f0ff;
-  letter-spacing: 0.02em;
+  font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+  font-weight: 500;
+  line-height: 1.55;
+  color: #ffffff;
+  letter-spacing: 0.015em;
   margin: 0;
-  text-align: center;
+  text-align: left;
+  width: 100%;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+/* ── Photo Container (Right Side) ── */
+.hm-aboutPhotoWrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hm-aboutPhotoCard {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 420px;
+  background: #030714;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 212, 255, 0.15);
+  transition: all 0.35s ease;
+}
+.hm-aboutPhotoCard:hover {
+  border-color: rgba(0, 212, 255, 0.7);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.9), 0 0 35px rgba(0, 212, 255, 0.28);
+  transform: translateY(-4px);
+}
+.hm-aboutPhotoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.5s ease;
+}
+.hm-aboutPhotoCard:hover .hm-aboutPhotoImg {
+  transform: scale(1.04);
+}
+.hm-aboutPhotoOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(3, 7, 20, 0.1) 0%, rgba(3, 7, 20, 0.65) 100%);
+  pointer-events: none;
+}
+.hm-aboutPhotoBadge {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  padding: 0.35rem 0.85rem;
+  background: rgba(3, 7, 20, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
+}
+
+@media(max-width: 960px) {
+  .hm-aboutGrid {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  .hm-aboutPhotoCard {
+    max-width: 600px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 10;
+  }
 }
 @media(max-width: 768px) {
   .hm-aboutSection {
-    padding: 4.5rem 0;
+    padding: 4rem 0;
+  }
+  .hm-aboutSection .container {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
   }
   .hm-aboutHeading {
+    font-size: clamp(1.15rem, 4vw, 1.5rem);
+    letter-spacing: 0.08em;
+    margin-bottom: 1.75rem;
+  }
+  .hm-aboutTagline {
+    font-size: clamp(1.6rem, 5.5vw, 2.2rem);
     letter-spacing: 0.08em;
     margin-bottom: 1rem;
   }
-  .hm-aboutTagline {
-    letter-spacing: 0.1em;
-    margin-bottom: 2rem;
-  }
   .hm-aboutTagline::after {
-    margin-top: 1rem;
+    margin-top: 0.65rem;
   }
   .hm-aboutParagraph {
-    line-height: 1.85;
+    line-height: 1.52;
   }
 }
 @media(max-width: 480px) {
   .hm-aboutSection {
-    padding: 3.5rem 0;
+    padding: 3.2rem 0;
+  }
+  .hm-aboutSection .container {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
   .hm-aboutHeading {
-    font-size: 1.15rem;
+    font-size: 1.1rem;
     letter-spacing: 0.06em;
   }
   .hm-aboutTagline {
     font-size: 1.55rem;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
   }
   .hm-aboutParagraph {
-    font-size: 1.02rem;
-    line-height: 1.8;
+    font-size: 0.95rem;
+    line-height: 1.5;
   }
 }
 .hm-sectionHeader { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2.5rem; flex-wrap:wrap; gap:1rem; }
@@ -1041,14 +1148,30 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
         <div className="container">
           <div className={"hm-aboutContainer"} data-reveal="up">
             <h2 className={"hm-aboutHeading"}>
-              ABOUT THE ROBOTICS SOCIETY — SATHYABAMA
+              THE ROBOTICS SOCIETY — SATHYABAMA
             </h2>
-            <div className={"hm-aboutTagline"}>
-              ENGINEERING TOMORROW
+            <div className={"hm-aboutGrid"}>
+              <div className={"hm-aboutLeft"}>
+                <div className={"hm-aboutTagline"}>
+                  ENGINEERING TOMORROW
+                </div>
+                <p className={"hm-aboutParagraph"}>
+                  The Robotics Society — Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
+                </p>
+              </div>
+              <div className={"hm-aboutPhotoWrap"}>
+                <div className={"hm-aboutPhotoCard"}>
+                  <img
+                    src="/assets/backgrounds/sist-dome.jpg"
+                    alt="The Robotics Society Sathyabama"
+                    className={"hm-aboutPhotoImg"}
+                    loading="lazy"
+                  />
+                  <div className={"hm-aboutPhotoOverlay"} />
+                  <div className={"hm-aboutPhotoBadge"}>◈ TRS Innovation Hub</div>
+                </div>
+              </div>
             </div>
-            <p className={"hm-aboutParagraph"}>
-              The Robotics Society — Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
-            </p>
           </div>
         </div>
       </section>
