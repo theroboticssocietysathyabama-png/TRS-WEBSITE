@@ -1,0 +1,38 @@
+{
+  "name": "trs-server",
+  "version": "1.0.0",
+  "description": "TRS Club Backend — Express + MongoDB",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "create-admin": "ts-node-dev --transpile-only src/scripts/createAdmin.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cloudinary": "1.41.3",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2",
+    "express": "5.2.1",
+    "express-rate-limit": "^8.5.2",
+    "helmet": "^8.2.0",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "9.7.0",
+    "multer": "2.2.0",
+    "multer-storage-cloudinary": "4.0.0",
+    "nodemailer": "^9.0.3"
+  },
+  "devDependencies": {
+    "@types/cors": "2.8.17",
+    "@types/express": "5.0.0",
+    "@types/jsonwebtoken": "9.0.9",
+    "@types/multer": "1.4.12",
+    "@types/node": "22.15.21",
+    "@types/nodemailer": "^8.0.1",
+    "ts-node-dev": "2.0.0",
+    "typescript": "5.7.3"
+  }
+}

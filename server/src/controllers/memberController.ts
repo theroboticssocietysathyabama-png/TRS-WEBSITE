@@ -1,0 +1,222 @@
+import { Request, Response } from 'express';
+import Member from '../models/Member';
+import { OFFICIAL_TEAMS, normalizeTeam, isValidTeam } from '../constants/teams';
+
+/* ── GET /api/members ─────────────────────────────────
+   Public — returns all active members                 */
+export async function getMembers(_req: Request, res: Response): Promise<void> {
+  try {
+    const members = await Member.find({ isActive: true })
+      .select('-__v')
+      .sort({ createdAt: -1 })
+      .lean();
+    
+    // Ensure all returned members have both division and team populated
+    const normalizedMembers = members.map(m => {
+      const canonical = normalizeTeam(m.division || m.team);
+      return {
+        ...m,
+        division: canonical,
+        team: canonical,
+      };
+    });
+
+    res.json(normalizedMembers);
+  } catch (err) {
+    console.error('getMembers error:', err);
+    console.error('getMembers error stack:', (err as Error).stack);
+    res.status(500).json({ message: 'Server error', error: (err as Error).message });
+  }
+}
+
+/* ── GET /api/members/:id ─────────────────────────────
+   Public — single member by ID                        */
+export async function getMemberById(req: Request, res: Response): Promise<void> {
+  try {
+    const member = await Member.findById(req.params.id).select('-__v').lean();
+    if (!member) { res.status(404).json({ message: 'Member not found' }); return; }
+    
+    const canonical = normalizeTeam(member.division || member.team);
+    res.json({
+      ...member,
+      division: canonical,
+      team: canonical,
+    });
+  } catch (err) {
+    console.error('getMemberById error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+}
+
+function isValidGitHubUrl(val?: string): boolean {
+  if (!val || !val.trim()) return true;
+  const str = val.trim();
+  try {
+    const withProto = str.startsWith('http://') || str.startsWith('https://') ? str : `https://${str}`;
+    const parsed = new URL(withProto);
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'github.com' && host !== 'www.github.com') return false;
+    const pathname = parsed.pathname.replace(/^\/+|\/+$/g, '');
+    return pathname.length > 0 && /^[a-zA-Z0-9_.-]+(\/[a-zA-Z0-9_.-]+)*$/.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
+function normalizeSocialUrl(val?: string): string {
+  if (!val || !val.trim()) return '';
+  const str = val.trim();
+  if (str.startsWith('http://') || str.startsWith('https://')) return str;
+  return `https://${str}`;
+}
+
+/* ── POST /api/members ────────────────────────────────
+   Admin — create a new member                         */
+export async function createMember(req: Request, res: Response): Promise<void> {
+  try {
+    const { name, dept, year, division, team, skills, photo, role, linkedin, instagram, github } = req.body as {
+      name: string; dept: string; year: string; division?: string; team?: string;
+      skills?: string[]; photo?: string; role?: string;
+      linkedin?: string; instagram?: string; github?: string;
+    };
+
+    if (!name?.trim()) {
+      res.status(400).json({ message: 'Full Name is required' });
+      return;
+    }
+    if (!dept?.trim()) {
+      res.status(400).json({ message: 'Department is required' });
+      return;
+    }
+
+    const rawTeam = (division || team || '').trim();
+    if (!rawTeam) {
+      res.status(400).json({ message: 'Team selection is required' });
+      return;
+    }
+
+    const canonicalTeam = normalizeTeam(rawTeam);
+    if (!isValidTeam(canonicalTeam)) {
+      res.status(400).json({ message: `Team must be one of: ${OFFICIAL_TEAMS.join(', ')}` });
+      return;
+    }
+
+    if (github && !isValidGitHubUrl(github)) {
+      res.status(400).json({ message: 'GitHub URL is invalid. Please enter a valid GitHub profile URL.' });
+      return;
+    }
+
+    const member = await Member.create({
+      name:      name.trim(),
+      dept:      dept.trim(),
+      year:      year?.trim() ?? '',
+      division:  canonicalTeam,
+      team:      canonicalTeam,
+      skills:    Array.isArray(skills) ? skills.map(s => s.trim()).filter(Boolean) : [],
+      photo:     photo ?? '',
+      role:      role?.trim()      ?? '',
+      linkedin:  normalizeSocialUrl(linkedin),
+      instagram: normalizeSocialUrl(instagram),
+      github:    normalizeSocialUrl(github),
+    });
+
+    res.status(201).json(member);
+  } catch (err) {
+    console.error('createMember error:', err);
+    res.status(500).json({ message: 'Server error', error: (err as Error).message });
+  }
+}
+
+/* ── PUT /api/members/:id ─────────────────────────────
+   Admin — update an existing member                   */
+export async function updateMember(req: Request, res: Response): Promise<void> {
+  try {
+    const { name, dept, year, division, team, skills, photo, role, isActive, linkedin, instagram, github } = req.body as {
+      name?: string; dept?: string; year?: string; division?: string; team?: string;
+      skills?: string[]; photo?: string; role?: string;
+      isActive?: boolean; linkedin?: string; instagram?: string; github?: string;
+    };
+
+    if (github !== undefined && github.trim() !== '' && !isValidGitHubUrl(github)) {
+      res.status(400).json({ message: 'GitHub URL is invalid. Please enter a valid GitHub profile URL.' });
+      return;
+    }
+
+    const updates: Record<string, unknown> = {};
+    if (name     !== undefined) updates.name      = name.trim();
+    if (dept     !== undefined) updates.dept      = dept.trim();
+    if (year     !== undefined) updates.year      = year.trim();
+    if (photo    !== undefined) updates.photo     = photo;
+    if (role     !== undefined) updates.role      = role.trim();
+    if (linkedin !== undefined) updates.linkedin  = normalizeSocialUrl(linkedin);
+    if (instagram!== undefined) updates.instagram = normalizeSocialUrl(instagram);
+    if (github   !== undefined) updates.github    = normalizeSocialUrl(github);
+    if (isActive !== undefined) updates.isActive  = isActive;
+    if (Array.isArray(skills))  updates.skills    = skills.map(s => s.trim()).filter(Boolean);
+
+    const rawTeam = division !== undefined ? division : team;
+    if (rawTeam !== undefined) {
+      if (!rawTeam.trim()) {
+        res.status(400).json({ message: 'Team selection cannot be empty' });
+        return;
+      }
+      const canonicalTeam = normalizeTeam(rawTeam);
+      if (!isValidTeam(canonicalTeam)) {
+        res.status(400).json({ message: `Team must be one of: ${OFFICIAL_TEAMS.join(', ')}` });
+        return;
+      }
+      updates.division = canonicalTeam;
+      updates.team     = canonicalTeam;
+    }
+
+    const updated = await Member.findByIdAndUpdate(
+      req.params.id,
+      { $set: updates },
+      { returnDocument: 'after', runValidators: true }
+    ).select('-__v');
+
+    if (!updated) { res.status(404).json({ message: 'Member not found' }); return; }
+    res.json(updated);
+  } catch (err) {
+    console.error('updateMember error:', err);
+    res.status(500).json({ message: 'Server error', error: (err as Error).message });
+  }
+}
+
+/* ── DELETE /api/members/:id ──────────────────────────
+   Admin — hard delete                                 */
+export async function deleteMember(req: Request, res: Response): Promise<void> {
+  try {
+    const deleted = await Member.findByIdAndDelete(req.params.id);
+    if (!deleted) { res.status(404).json({ message: 'Member not found' }); return; }
+    res.json({ message: 'Member deleted', id: req.params.id });
+  } catch (err) {
+    console.error('deleteMember error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+}
+
+/* ── GET /api/members/division/:division OR /api/members/team/:team ──
+   Public — members filtered by division or team                      */
+export async function getMembersByDivision(req: Request, res: Response): Promise<void> {
+  try {
+    const rawVal = req.params.division || req.params.team;
+    const rawDivision = typeof rawVal === 'string' ? rawVal : undefined;
+    const canonical = normalizeTeam(rawDivision);
+    
+    const members = await Member.find({
+      $or: [{ division: canonical }, { team: canonical }],
+      isActive: true,
+    })
+      .select('-__v')
+      .sort({ createdAt: -1 })
+      .lean();
+      
+    res.json(members);
+  } catch (err) {
+    console.error('getMembersByDivision error:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+}
+
+

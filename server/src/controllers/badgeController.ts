@@ -1,0 +1,92 @@
+import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import Badge from '../models/Badge';
+import Member from '../models/Member';
+
+const BADGE_LABELS: Record<string, string> = {
+  'future-builder': 'Future Builder',
+  'event-architect': 'Event Architect',
+  'innovation-builder': 'Innovation Builder',
+  'top-performer': 'Top Performer',
+  'hall-of-innovators': 'Hall of Innovators ★',
+};
+
+// GET /api/badges - Get all assigned badges
+export const getBadges = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const badges = await Badge.find().sort({ assignedAt: -1 });
+    res.json(badges);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch badges', error: (error as Error).message });
+  }
+};
+
+// POST /api/badges/assign - Assign badge to a member
+export const assignBadge = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { memberId, memberName, badgeType } = req.body;
+
+    if (!badgeType || !BADGE_LABELS[badgeType]) {
+      res.status(400).json({ message: 'Invalid badge type.' });
+      return;
+    }
+
+    let resolvedName = memberName ? String(memberName).trim() : '';
+    const validMemberId = memberId && mongoose.Types.ObjectId.isValid(memberId) ? memberId : undefined;
+
+    if (validMemberId) {
+      const member = await Member.findById(validMemberId);
+      if (member) {
+        resolvedName = member.name;
+      }
+    }
+
+    if (!resolvedName) {
+      res.status(400).json({ message: 'Member name or valid memberId is required.' });
+      return;
+    }
+
+    const badge = new Badge({
+      memberId: validMemberId,
+      memberName: resolvedName,
+      badgeType,
+      badgeLabel: BADGE_LABELS[badgeType],
+      assignedAt: new Date(),
+    });
+
+    await badge.save();
+    res.status(201).json(badge);
+  } catch (error) {
+    console.error('assignBadge error:', error);
+    res.status(500).json({ message: 'Failed to assign badge', error: (error as Error).message });
+  }
+};
+
+// DELETE /api/badges/:id - Delete a specific badge assignment
+export const deleteBadge = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid badge ID.' });
+      return;
+    }
+    const deleted = await Badge.findByIdAndDelete(id);
+    if (!deleted) {
+      res.status(404).json({ message: 'Badge assignment not found.' });
+      return;
+    }
+    res.json({ message: 'Badge assignment removed successfully.', id });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to delete badge', error: (error as Error).message });
+  }
+};
+
+// DELETE /api/badges - Clear all badges
+export const clearAllBadges = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    await Badge.deleteMany({});
+    res.json({ message: 'All badges cleared successfully.' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to clear badges', error: (error as Error).message });
+  }
+};
