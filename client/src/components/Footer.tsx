@@ -1,5 +1,7 @@
 const css = `
 .foot-footer {
+  position: relative;
+  z-index: 10;
   background: var(--bg1);
   border-top: 1px solid var(--border);
   padding-top: 3.8rem;
