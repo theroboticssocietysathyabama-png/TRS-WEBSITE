@@ -3,6 +3,7 @@ const css = `
   width: 100%;
   height: 100%;
   overflow: visible;
+  user-select: none;
 }
 
 /* ── Progressive Step-by-Step Entrance Animation ────────────────── */
@@ -21,12 +22,12 @@ const css = `
   0% {
     opacity: 0;
     transform: scaleY(0);
-    transform-origin: center 368px;
+    transform-origin: center 360px;
   }
   100% {
     opacity: 1;
     transform: scaleY(1);
-    transform-origin: center 368px;
+    transform-origin: center 360px;
   }
 }
 
@@ -34,7 +35,7 @@ const css = `
   0% {
     opacity: 0;
     transform: scale(0.92);
-    transform-origin: 240px 328px;
+    transform-origin: 280px 320px;
     filter: drop-shadow(0 0 0px transparent);
   }
   60% {
@@ -44,7 +45,7 @@ const css = `
   100% {
     opacity: 1;
     transform: scale(1);
-    transform-origin: 240px 328px;
+    transform-origin: 280px 320px;
     filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.4));
   }
 }
@@ -53,12 +54,12 @@ const css = `
   0% {
     opacity: 0;
     transform: scaleY(0.65);
-    transform-origin: 240px 52px;
+    transform-origin: 280px 48px;
   }
   100% {
     opacity: 1;
     transform: scaleY(1);
-    transform-origin: 240px 52px;
+    transform-origin: 280px 48px;
   }
 }
 
@@ -66,12 +67,12 @@ const css = `
   0% {
     opacity: 0;
     transform: scaleX(0.45);
-    transform-origin: 240px center;
+    transform-origin: 280px center;
   }
   100% {
     opacity: 1;
     transform: scaleX(1);
-    transform-origin: 240px center;
+    transform-origin: 280px center;
   }
 }
 
@@ -90,12 +91,12 @@ const css = `
   0% {
     opacity: 0;
     transform: scale(0.85);
-    transform-origin: 240px 200px;
+    transform-origin: 280px 200px;
   }
   100% {
     opacity: 1;
     transform: scale(1);
-    transform-origin: 240px 200px;
+    transform-origin: 280px 200px;
   }
 }
 
@@ -170,7 +171,8 @@ const css = `
 export default function DomeSVG({ active = true }: { active?: boolean }) {
   return (
     <svg
-      viewBox="0 0 480 480"
+      viewBox="0 0 560 500"
+      preserveAspectRatio="xMidYMid meet"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={`dome-svg-root ${active ? 'dome-active' : 'dome-inactive'}`}
@@ -190,78 +192,88 @@ export default function DomeSVG({ active = true }: { active?: boolean }) {
 
       {/* ── Step 1: Drum base & cornice ────────────────────── */}
       <g className="dome-part-base">
-        <rect x="110" y="368" width="260" height="28"
-          stroke="rgba(0,212,255,0.5)" strokeWidth="1.2" fill="rgba(0,212,255,0.02)" />
-        <line x1="108" y1="328" x2="372" y2="328" stroke="#00d4ff" strokeWidth="1.8" filter="url(#g1)" />
-        <line x1="108" y1="328" x2="108" y2="396" stroke="rgba(0,212,255,0.45)" strokeWidth="1.2" />
-        <line x1="372" y1="328" x2="372" y2="396" stroke="rgba(0,212,255,0.45)" strokeWidth="1.2" />
+        <rect x="150" y="360" width="260" height="28"
+          stroke="rgba(0,212,255,0.45)" strokeWidth="1.2" fill="rgba(0,212,255,0.02)" />
+        <line x1="145" y1="320" x2="415" y2="320" stroke="#00d4ff" strokeWidth="1.8" filter="url(#g1)" />
+        <line x1="145" y1="320" x2="145" y2="388" stroke="rgba(0,212,255,0.4)" strokeWidth="1.2" />
+        <line x1="415" y1="320" x2="415" y2="388" stroke="rgba(0,212,255,0.4)" strokeWidth="1.2" />
       </g>
 
       {/* ── Step 2: Drum windows (arches) ─────────────────── */}
       <g className="dome-part-windows" filter="url(#g1)" stroke="#00d4ff" strokeWidth="1.3" fill="none">
-        {[124, 151, 178, 205, 257, 284, 311, 338].map((x, i) => (
-          <path key={i} d={`M${x} 368 L${x} 342 Q${x} 330 ${x+9} 330 Q${x+18} 330 ${x+18} 342 L${x+18} 368`} />
+        {[164, 191, 218, 245, 297, 324, 351, 378].map((x, i) => (
+          <path key={i} d={`M${x} 360 L${x} 334 Q${x} 322 ${x+9} 322 Q${x+18} 322 ${x+18} 334 L${x+18} 360`} />
         ))}
       </g>
 
       {/* ── Step 3: Main structural dome arc ──────────────── */}
       <g className="dome-part-arc">
-        <path d="M 108 328 Q 108 80 240 52 Q 372 80 372 328"
+        {/* Dark opaque backdrop shielding path behind dome interior */}
+        <path d="M 148 320 Q 148 72 280 46 Q 412 72 412 320 Z"
+          fill="rgba(1, 4, 15, 0.9)" />
+        <path d="M 148 320 Q 148 72 280 46 Q 412 72 412 320"
           stroke="#00d4ff" strokeWidth="2.2" filter="url(#g3)" />
       </g>
 
-      {/* ── Step 4: Internal ribs ─────────────────────────── */}
-      <g className="dome-part-ribs" filter="url(#g1)" stroke="rgba(0,212,255,0.5)" strokeWidth="1.1" fill="none">
-        <path d="M 138 328 Q 130 200 210 88" />
-        <path d="M 168 328 Q 160 180 222 78" />
-        <path d="M 200 328 Q 192 160 237 66" />
-        <path d="M 280 328 Q 288 160 243 66" />
-        <path d="M 312 328 Q 320 180 258 78" />
-        <path d="M 342 328 Q 350 200 270 88" />
+      {/* ── Step 4: Internal ribs (subtle wireframe) ────────────── */}
+      <g className="dome-part-ribs" filter="url(#g1)" stroke="rgba(0,212,255,0.4)" strokeWidth="1.1" fill="none">
+        <path d="M 178 320 Q 170 192 250 80" />
+        <path d="M 208 320 Q 200 172 262 70" />
+        <path d="M 240 320 Q 232 152 277 58" />
+        <path d="M 320 320 Q 328 152 283 58" />
+        <path d="M 352 320 Q 360 172 298 70" />
+        <path d="M 382 320 Q 390 192 310 80" />
       </g>
 
       {/* ── Step 5: Latitude rings ────────────────────────── */}
       <g className="dome-part-rings">
-        <path d="M 120 298 Q 240 272 360 298" stroke="#00d4ff" strokeWidth="1.4" filter="url(#g1)" />
-        <path d="M 142 245 Q 240 218 338 245" stroke="#00d4ff" strokeWidth="1.4" filter="url(#g1)" />
-        <path d="M 175 192 Q 240 170 305 192" stroke="#00d4ff" strokeWidth="1.3" filter="url(#g1)" />
+        <path d="M 160 290 Q 280 264 400 290" stroke="#00d4ff" strokeWidth="1.4" filter="url(#g1)" />
+        <path d="M 182 237 Q 280 210 378 237" stroke="#00d4ff" strokeWidth="1.4" filter="url(#g1)" />
+        <path d="M 215 184 Q 280 162 345 184" stroke="#00d4ff" strokeWidth="1.3" filter="url(#g1)" />
       </g>
 
       {/* ── Step 6: Lantern, Cupola & Finial Beacon ───────── */}
       <g className="dome-part-lantern">
-        <path d="M 205 90 L 200 74 Q 200 58 240 54 Q 280 58 280 74 L 275 90"
+        <path d="M 245 84 L 240 68 Q 240 52 280 48 Q 320 52 320 68 L 315 84"
           stroke="#00d4ff" strokeWidth="1.6" filter="url(#g1)" />
-        <path d="M 200 74 Q 200 48 240 42 Q 280 48 280 74"
+        <path d="M 240 68 Q 240 42 280 36 Q 320 42 320 68"
           stroke="#00d4ff" strokeWidth="2" filter="url(#g3)" />
-        <line x1="240" y1="42" x2="240" y2="10" stroke="#00d4ff" strokeWidth="2.2" filter="url(#g3)" />
-        <circle cx="240" cy="7" r="5.5" stroke="#00d4ff" strokeWidth="1.5" fill="rgba(0,212,255,0.1)" filter="url(#g3)">
+        <line x1="280" y1="36" x2="280" y2="12" stroke="#00d4ff" strokeWidth="2.2" filter="url(#g3)" />
+        <circle cx="280" cy="9" r="5.5" stroke="#00d4ff" strokeWidth="1.5" fill="rgba(0,212,255,0.15)" filter="url(#g3)">
           <animate attributeName="r" values="4;7;4" dur="2.5s" repeatCount="indefinite"/>
         </circle>
-        <circle cx="240" cy="7" r="2.5" fill="#00d4ff" filter="url(#g3)" />
+        <circle cx="280" cy="9" r="2.5" fill="#00d4ff" filter="url(#g3)" />
       </g>
 
       {/* ── Step 7: Spinning cyber orbits ─────────────────── */}
       <g className="dome-part-orbits">
-        <circle cx="240" cy="200" r="210" stroke="rgba(0,212,255,0.06)" strokeWidth="1" strokeDasharray="5 18">
-          <animateTransform attributeName="transform" type="rotate" from="0 240 200" to="360 240 200" dur="45s" repeatCount="indefinite"/>
+        <circle cx="280" cy="200" r="210" stroke="rgba(0,212,255,0.06)" strokeWidth="1" strokeDasharray="5 18">
+          <animateTransform attributeName="transform" type="rotate" from="0 280 200" to="360 280 200" dur="45s" repeatCount="indefinite"/>
         </circle>
-        <circle cx="240" cy="200" r="185" stroke="rgba(0,212,255,0.04)" strokeWidth="0.8" strokeDasharray="2 22">
-          <animateTransform attributeName="transform" type="rotate" from="0 240 200" to="-360 240 200" dur="30s" repeatCount="indefinite"/>
+        <circle cx="280" cy="200" r="185" stroke="rgba(0,212,255,0.04)" strokeWidth="0.8" strokeDasharray="2 22">
+          <animateTransform attributeName="transform" type="rotate" from="0 280 200" to="-360 280 200" dur="30s" repeatCount="indefinite"/>
         </circle>
       </g>
 
-      {/* ── Step 8: Laser scan beam & technical coordinates ── */}
+      {/* ── Step 8: Blueprint Outer Edge Contact Lines (Clamped to Outer Contour) ── */}
       <g className="dome-part-extra">
-        <line x1="108" y1="60" x2="372" y2="60" stroke="rgba(0,212,255,0.55)" strokeWidth="1" filter="url(#g1)">
-          <animate attributeName="y1" values="60;396;60" dur="5s" begin="2s" repeatCount="indefinite"/>
-          <animate attributeName="y2" values="60;396;60" dur="5s" begin="2s" repeatCount="indefinite"/>
-          <animate attributeName="opacity" values="0;.9;.9;0" keyTimes="0;0.04;0.94;1" dur="5s" begin="2s" repeatCount="indefinite"/>
-        </line>
-        <text x="10" y="458" fontFamily="Share Tech Mono,monospace" fontSize="8"
-          fill="rgba(0,212,255,0.4)" letterSpacing="1">LAT 12.878°N  LON 80.220°E</text>
-        <text x="480" y="458" textAnchor="end" fontFamily="Share Tech Mono,monospace" fontSize="8"
-          fill="rgba(0,212,255,0.35)" letterSpacing="1">EST. 1987 // BLOCK-A</text>
+        {/* Upper Horizontal Dashed Line — Clamped to Outer Left Curve */}
+        <line x1="40" y1="110" x2="197" y2="110" stroke="#00d4ff" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.85" filter="url(#g1)" />
+
+        {/* Lower Angled Pointer Line — Clamped to Outer Left Edge */}
+        <path d="M 50 330 L 110 330 L 160 290" stroke="#00d4ff" strokeWidth="1.2" opacity="0.85" filter="url(#g1)" fill="none" />
+      </g>
+
+      {/* ── Step 9: Centered Technical Coordinates Badge (Bottom Margin, Zero Dome Collision) ── */}
+      <g className="dome-part-extra">
+        <rect x="150" y="452" width="260" height="34" rx="6"
+          fill="rgba(2, 8, 24, 0.92)" stroke="rgba(0, 212, 255, 0.35)" strokeWidth="1.2" filter="url(#g1)" />
+        <text x="280" y="474" textAnchor="middle" fontFamily="Share Tech Mono, monospace" fontSize="14" fontWeight="700"
+          fill="#00d4ff" letterSpacing="1.5">LAT 12.878°N  LON 80.220°E</text>
       </g>
     </svg>
   );
 }
+
+
+

@@ -245,7 +245,7 @@ export default function HeroCanvas({ fixed = false, className }: HeroCanvasProps
         left: 0,
         right: 0,
         bottom: 0,
-        zIndex: fixed ? 0 : 1,
+        zIndex: 0,
         width: fixed ? '100vw' : '100%',
         height: fixed ? '100vh' : '100%',
         pointerEvents: 'none',

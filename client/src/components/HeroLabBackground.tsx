@@ -45,7 +45,7 @@ const css = `
 }
 
 /* Responsive tuning: keeps centered headline text 100% unobstructed on mobile/tablet */
-@media (max-width: 860px) {
+@media (max-width: 1024px) {
   .lab-circuit-traces {
     opacity: 0.35;
   }
@@ -145,29 +145,22 @@ function HeroLabBackgroundComponent({ active = true }: HeroLabBackgroundProps) {
             Continuous horizontal PCB traces flowing across behind center to right machine
            ══════════════════════════════════════════════════════════════════ */}
         <g className="lab-circuit-traces" stroke="url(#traceGrad)" fill="none">
-          {/* Main Bus Line 1 (Upper Horizontal Conduit) */}
-          <path d="M 60 210 L 240 210 L 270 240 L 480 240 L 510 270 L 710 270 L 740 240 L 880 240 L 910 270 L 1080 270" strokeWidth="1.1" />
+          {/* Main Bus Line 1 (Upper Horizontal Conduit - terminates before dome zone) */}
+          <path d="M 60 210 L 240 210 L 270 240 L 480 240 L 510 270 L 710 270" strokeWidth="1.1" />
           <circle cx="240" cy="210" r="2.5" fill="#0077aa" />
           <circle cx="510" cy="270" r="2" fill="#0077aa" />
-          <circle cx="710" cy="270" r="2" fill="#0088bb" />
-          <circle cx="880" cy="240" r="2" fill="#00aacc" />
-          <circle cx="1080" cy="270" r="2.5" fill="#00ccee" />
+          <circle cx="710" cy="270" r="2.5" fill="#0088bb" />
 
-          {/* Main Bus Line 2 (Mid Center Conduit running continuously across to Right Machine) */}
-          <path d="M 120 342 L 310 342 L 340 312 L 560 312 L 590 342 L 810 342 L 840 312 L 1080 312 L 1120 342 L 1260 342" strokeWidth="1.3" />
+          {/* Main Bus Line 2 (Mid Center Conduit - terminates before dome zone) */}
+          <path d="M 120 342 L 310 342 L 340 312 L 560 312 L 590 342 L 720 342" strokeWidth="1.3" />
           <circle cx="310" cy="342" r="2.5" fill="#0077aa" />
           <circle cx="590" cy="342" r="2.5" fill="#0099cc" />
-          <circle cx="810" cy="342" r="2.5" fill="#00aacc" />
-          <circle cx="1080" cy="312" r="2.5" fill="#00bbdd" />
-          <circle cx="1120" cy="342" r="3" fill="#00d4ff" />
+          <circle cx="720" cy="342" r="2.5" fill="#00aacc" />
 
-          {/* Lower Bus Line 3 (Lower Horizontal Conduit to Right Machine) */}
-          <path d="M 180 474 L 390 474 L 420 444 L 670 444 L 700 474 L 920 474 L 960 504 L 1140 504 L 1170 474 L 1280 474" strokeWidth="1.0" />
+          {/* Lower Bus Line 3 (Lower Horizontal Conduit - terminates before dome zone) */}
+          <path d="M 180 474 L 390 474 L 420 444 L 670 444 L 700 474" strokeWidth="1.0" />
           <circle cx="390" cy="474" r="2" fill="#005588" />
           <circle cx="700" cy="474" r="2.5" fill="#0088bb" />
-          <circle cx="920" cy="474" r="2.5" fill="#0088bb" />
-          <circle cx="960" cy="504" r="2" fill="#0099cc" />
-          <circle cx="1170" cy="474" r="2.5" fill="#00ccee" />
 
           {/* Secondary branching traces & IC pads */}
           <path d="M 480 240 L 480 190 L 530 190" strokeWidth="0.8" />
@@ -177,14 +170,10 @@ function HeroLabBackgroundComponent({ active = true }: HeroLabBackgroundProps) {
           <path d="M 640 444 L 640 400 L 680 400" strokeWidth="0.8" />
           <circle cx="680" cy="400" r="2" fill="#0077aa" />
 
-          <path d="M 940 342 L 940 386 L 1020 386" strokeWidth="0.8" />
-          <rect x="1020" y="380" width="34" height="12" stroke="#0099cc" strokeWidth="0.8" fill="rgba(0, 153, 204, 0.05)" />
-          <text x="1024" y="389" fontFamily="Share Tech Mono, monospace" fontSize="5.5" fill="rgba(0, 212, 255, 0.5)">BUS_LINK</text>
-
           {/* Animated data pulses moving through main circuit lines */}
-          <path d="M 60 210 L 240 210 L 270 240 L 480 240 L 510 270 L 710 270 L 740 240 L 880 240 L 910 270 L 1080 270"
+          <path d="M 60 210 L 240 210 L 270 240 L 480 240 L 510 270 L 710 270"
             stroke="#00d4ff" strokeWidth="1.4" className="lab-trace-pulse" opacity="0.6" />
-          <path d="M 120 342 L 310 342 L 340 312 L 560 312 L 590 342 L 810 342 L 840 312 L 1080 312 L 1120 342 L 1260 342"
+          <path d="M 120 342 L 310 342 L 340 312 L 560 312 L 590 342 L 720 342"
             stroke="#00d4ff" strokeWidth="1.4" className="lab-trace-pulse" opacity="0.65" />
         </g>
 

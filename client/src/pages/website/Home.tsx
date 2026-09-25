@@ -13,7 +13,7 @@ const css = `
   overflow: hidden;
   background: transparent;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-hero {
     min-height: 100vh;
     min-height: 100dvh;
@@ -42,23 +42,24 @@ const css = `
   background: transparent !important;
 }
 
-/* Dome — desktop only, completely removed on mobile */
+/* Dome — desktop only (>= 1024px), completely removed on screens < 1024px (lg) */
 .hm-domeWrap {
   position: absolute;
-  right: -2%; top: 36%;
-  transform: translateY(-50%);
-  width: 46%; max-width: 520px;
+  right: -4%; top: 28%;
+  transform: translateY(-50%) scaleY(1.15);
+  transform-origin: center center;
+  width: 58%; max-width: 740px;
   aspect-ratio: 1;
   z-index: 2; pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.92;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-domeWrap {
     display: none !important;
   }
 }
 
-/* ── Title wrapper — left side on desktop, centered full width on mobile ──────── */
+/* ── Title wrapper — left side on desktop (>= 1024px), centered full width on screens < 1024px ──────── */
 .hm-titleWrap {
   position: relative;
   z-index: 10;
@@ -71,7 +72,7 @@ const css = `
   max-width: 720px;
   box-sizing: border-box;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-titleWrap {
     width: 100%;
     max-width: 600px;
@@ -112,7 +113,7 @@ const css = `
   width: 100%;
   max-width: 100%;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-bigTitle {
     align-items: center !important;
     text-align: center !important;
@@ -143,7 +144,7 @@ const css = `
   overflow-wrap: normal;
 }
 
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-word {
     font-size: clamp(2.5rem, 11.5vw, 4.2rem);
     line-height: 1.15;
@@ -279,7 +280,7 @@ const css = `
   align-items: baseline;
   max-width: 100%;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-heroSubtitle {
     font-size: clamp(1.35rem, 6vw, 2.1rem);
     margin: 1.6rem auto 0 auto;
@@ -367,7 +368,7 @@ const css = `
   white-space: nowrap;
   border: 0;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-topicRotator {
     margin: 1.1rem auto 0 auto !important;
     min-height: 2.8em;
@@ -410,7 +411,7 @@ const css = `
   width: min(500px, 75vw);
   opacity: 1;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-titleBar {
     margin: 1.25rem auto 0 auto !important;
   }
@@ -453,7 +454,7 @@ const css = `
   opacity: 1;
   transform: translateY(0);
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-titleBtns {
     justify-content: center !important;
     margin: 1.6rem auto 0 auto !important;
@@ -497,7 +498,7 @@ const css = `
   transition: opacity 0.8s ease 0.9s;
 }
 .hm-scrollHintVisible { opacity: 1; }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-scrollHint {
     align-items: center !important;
     margin: 2rem auto 0 auto !important;
@@ -568,33 +569,20 @@ const css = `
 }
 .hm-aboutHeading {
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2.6vw, 2.2rem);
+  font-size: clamp(1.35rem, 2.7vw, 2.25rem);
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #ffffff;
-  margin: 0 auto 2.5rem auto;
+  margin: 0 auto 2.2rem auto;
   text-shadow: 0 0 25px rgba(0, 212, 255, 0.35);
   line-height: 1.25;
   text-align: center;
   width: 100%;
 }
-.hm-aboutGrid {
-  display: grid;
-  grid-template-columns: 1.18fr 0.82fr;
-  gap: 3.5rem;
-  align-items: center;
-  width: 100%;
-}
-.hm-aboutLeft {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-}
 .hm-aboutTagline {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 4vw, 2.85rem);
+  font-size: clamp(1.75rem, 4.2vw, 3rem);
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -603,106 +591,40 @@ const css = `
   background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 30px rgba(0, 212, 255, 0.35);
-  margin: 0 0 1.25rem 0;
+  margin: 0 auto 1.75rem auto;
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  align-self: center;
   line-height: 1.15;
-  text-align: left;
+  text-align: center;
+  width: 100%;
 }
 .hm-aboutTagline::after {
   content: '';
   display: block;
-  width: 80px;
+  width: 90px;
   height: 2px;
-  background: linear-gradient(90deg, var(--cyan), transparent);
-  margin: 0.75rem 0 0 0;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  margin: 0.85rem auto 0;
   border-radius: 2px;
 }
 .hm-aboutParagraph {
   font-family: var(--font-body);
-  font-size: clamp(0.98rem, 1.3vw, 1.12rem);
+  font-size: clamp(1.02rem, 1.45vw, 1.16rem);
   font-weight: 500;
-  line-height: 1.55;
+  line-height: 1.58;
   color: #ffffff;
   letter-spacing: 0.015em;
   margin: 0;
   text-align: left;
   width: 100%;
+  max-width: 100%;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  align-self: flex-start;
 }
 
-/* ── Photo Container (Right Side) ── */
-.hm-aboutPhotoWrap {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.hm-aboutPhotoCard {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 420px;
-  background: #030714;
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 212, 255, 0.15);
-  transition: all 0.35s ease;
-}
-.hm-aboutPhotoCard:hover {
-  border-color: rgba(0, 212, 255, 0.7);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.9), 0 0 35px rgba(0, 212, 255, 0.28);
-  transform: translateY(-4px);
-}
-.hm-aboutPhotoImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.5s ease;
-}
-.hm-aboutPhotoCard:hover .hm-aboutPhotoImg {
-  transform: scale(1.04);
-}
-.hm-aboutPhotoOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(3, 7, 20, 0.1) 0%, rgba(3, 7, 20, 0.65) 100%);
-  pointer-events: none;
-}
-.hm-aboutPhotoBadge {
-  position: absolute;
-  bottom: 1rem;
-  left: 1rem;
-  padding: 0.35rem 0.85rem;
-  background: rgba(3, 7, 20, 0.85);
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-radius: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--cyan);
-  text-shadow: 0 0 10px rgba(0, 212, 255, 0.4);
-}
-
-@media(max-width: 960px) {
-  .hm-aboutGrid {
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
-  }
-  .hm-aboutPhotoCard {
-    max-width: 600px;
-    margin: 0 auto;
-    aspect-ratio: 16 / 10;
-  }
-}
 @media(max-width: 768px) {
   .hm-aboutSection {
     padding: 4rem 0;
@@ -1102,6 +1024,9 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       {/* Minimal dark star/particle field — fixed full-page background */}
       {splashDone && <HeroCanvas fixed />}
 
+      {/* ── TICKER ────────────────────────────────────────── */}
+      <TickerBar />
+
       {/* ── HERO ──────────────────────────────────────────── */}
       <section className={"hm-hero"}>
         {/* Dark futuristic robotics/AI laboratory background visual system */}
@@ -1131,9 +1056,6 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
         </div>
       </section>
 
-      {/* ── TICKER ────────────────────────────────────────── */}
-      <TickerBar />
-
       {/* ── ABOUT TRS ─────────────────────────────────────── */}
       <section className={`section section-dark ${"hm-aboutSection"}`}>
         <div className="container">
@@ -1141,28 +1063,12 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
             <h2 className={"hm-aboutHeading"}>
               THE ROBOTICS SOCIETY — SATHYABAMA
             </h2>
-            <div className={"hm-aboutGrid"}>
-              <div className={"hm-aboutLeft"}>
-                <div className={"hm-aboutTagline"}>
-                  ENGINEERING TOMORROW
-                </div>
-                <p className={"hm-aboutParagraph"}>
-                  The Robotics Society — Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
-                </p>
-              </div>
-              <div className={"hm-aboutPhotoWrap"}>
-                <div className={"hm-aboutPhotoCard"}>
-                  <img
-                    src="/assets/backgrounds/sist-dome.jpg"
-                    alt="The Robotics Society Sathyabama"
-                    className={"hm-aboutPhotoImg"}
-                    loading="lazy"
-                  />
-                  <div className={"hm-aboutPhotoOverlay"} />
-                  <div className={"hm-aboutPhotoBadge"}>◈ TRS Innovation Hub</div>
-                </div>
-              </div>
+            <div className={"hm-aboutTagline"}>
+              ENGINEERING TOMORROW
             </div>
+            <p className={"hm-aboutParagraph"}>
+              The Robotics Society — Sathyabama is a dynamic student community dedicated to advancing robotics, artificial intelligence, and emerging technologies. We cultivate an environment where curiosity transforms into meaningful experimentation, innovation, and engineering excellence. Through technical workshops, hackathons, research initiatives, and hands-on projects, we encourage students to explore beyond conventional learning. Our community bridges theoretical foundations with practical implementation, enabling members to develop industry-relevant technical expertise. From autonomous robotics to intelligent software systems, we explore interdisciplinary solutions to contemporary technological challenges. We foster collaboration, critical thinking, leadership, and continuous learning among aspiring engineers and innovators.
+            </p>
           </div>
         </div>
       </section>

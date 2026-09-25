@@ -547,11 +547,21 @@ export default function TeamManagement() {
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { alert('Photo must be under 5 MB.'); return; }
-    const b64 = await fileToBase64(file);
-    setRawSrc(b64);
-    setCropping(true);
-    e.target.value = '';
+    if (file.size > 10 * 1024 * 1024) { 
+      setFormError('Photo must be under 10 MB.'); 
+      return; 
+    }
+    try {
+      const b64 = await fileToBase64(file);
+      setPreview(b64);
+      setForm(f => ({ ...f, photo: b64 }));
+      setRawSrc(b64);
+      setCropping(true);
+    } catch {
+      setFormError('Failed to read image file.');
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleCropConfirm = (croppedDataUrl: string) => {

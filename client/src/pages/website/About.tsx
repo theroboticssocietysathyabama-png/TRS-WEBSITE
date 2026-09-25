@@ -10,8 +10,13 @@ const css = `
   border-bottom: 1px solid var(--border);
   text-align: center;
 }
-
+.ab-hero-section .container {
+  position: relative;
+  z-index: 2;
+}
 .ab-hero-content {
+  position: relative;
+  z-index: 2;
   max-width: 1100px;
   margin: 0 auto;
   display: flex;
@@ -730,7 +735,7 @@ export default function About() {
       {/* ── 1. First Section: WE ARE TRS + STAT BOXES ── */}
       <section className={"ab-hero-section"}>
         <HeroCanvas />
-        <div className="container">
+        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <div className="ab-hero-content">
             {/* Header: WE ARE TRS */}
             <div data-reveal="up" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
