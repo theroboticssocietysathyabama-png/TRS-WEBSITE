@@ -157,7 +157,7 @@ const css = `
   align-items: center;
   height: 100%;
   white-space: nowrap;
-  animation: ongoing-marquee 32s linear infinite;
+  animation: ongoing-marquee 55s linear infinite;
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
