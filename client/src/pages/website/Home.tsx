@@ -13,7 +13,7 @@ const css = `
   overflow: hidden;
   background: transparent;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-hero {
     min-height: 100vh;
     min-height: 100dvh;
@@ -42,23 +42,24 @@ const css = `
   background: transparent !important;
 }
 
-/* Dome — desktop only, completely removed on mobile */
+/* Dome — desktop only (>= 1024px), completely removed on screens < 1024px (lg) */
 .hm-domeWrap {
   position: absolute;
-  right: -2%; top: 36%;
-  transform: translateY(-50%);
-  width: 46%; max-width: 520px;
+  right: -4%; top: 28%;
+  transform: translateY(-50%) scaleY(1.15);
+  transform-origin: center center;
+  width: 58%; max-width: 740px;
   aspect-ratio: 1;
   z-index: 2; pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.92;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-domeWrap {
     display: none !important;
   }
 }
 
-/* ── Title wrapper — left side on desktop, centered full width on mobile ──────── */
+/* ── Title wrapper — left side on desktop (>= 1024px), centered full width on screens < 1024px ──────── */
 .hm-titleWrap {
   position: relative;
   z-index: 10;
@@ -71,7 +72,7 @@ const css = `
   max-width: 720px;
   box-sizing: border-box;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-titleWrap {
     width: 100%;
     max-width: 600px;
@@ -112,7 +113,7 @@ const css = `
   width: 100%;
   max-width: 100%;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-bigTitle {
     align-items: center !important;
     text-align: center !important;
@@ -143,7 +144,7 @@ const css = `
   overflow-wrap: normal;
 }
 
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-word {
     font-size: clamp(2.5rem, 11.5vw, 4.2rem);
     line-height: 1.15;
@@ -279,7 +280,7 @@ const css = `
   align-items: baseline;
   max-width: 100%;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-heroSubtitle {
     font-size: clamp(1.35rem, 6vw, 2.1rem);
     margin: 1.6rem auto 0 auto;
@@ -367,7 +368,7 @@ const css = `
   white-space: nowrap;
   border: 0;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-topicRotator {
     margin: 1.1rem auto 0 auto !important;
     min-height: 2.8em;
@@ -410,7 +411,7 @@ const css = `
   width: min(500px, 75vw);
   opacity: 1;
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-titleBar {
     margin: 1.25rem auto 0 auto !important;
   }
@@ -453,7 +454,7 @@ const css = `
   opacity: 1;
   transform: translateY(0);
 }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-titleBtns {
     justify-content: center !important;
     margin: 1.6rem auto 0 auto !important;
@@ -497,7 +498,7 @@ const css = `
   transition: opacity 0.8s ease 0.9s;
 }
 .hm-scrollHintVisible { opacity: 1; }
-@media(max-width: 860px) {
+@media(max-width: 1024px) {
   .hm-scrollHint {
     align-items: center !important;
     margin: 2rem auto 0 auto !important;
@@ -1023,6 +1024,9 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       {/* Minimal dark star/particle field — fixed full-page background */}
       {splashDone && <HeroCanvas fixed />}
 
+      {/* ── TICKER ────────────────────────────────────────── */}
+      <TickerBar />
+
       {/* ── HERO ──────────────────────────────────────────── */}
       <section className={"hm-hero"}>
         {/* Dark futuristic robotics/AI laboratory background visual system */}
@@ -1051,9 +1055,6 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
           </div>
         </div>
       </section>
-
-      {/* ── TICKER ────────────────────────────────────────── */}
-      <TickerBar />
 
       {/* ── ABOUT TRS ─────────────────────────────────────── */}
       <section className={`section section-dark ${"hm-aboutSection"}`}>

@@ -41,7 +41,7 @@ export default function HeroTitle({ active }: { active: boolean }) {
     const run = () => {
       if (cancelled) return;
 
-      const isMobile = window.innerWidth <= 860;
+      const isMobile = window.innerWidth < 1024;
       const robotSize = isMobile ? 30 : 34;
       const startOffsetX = isMobile ? 22 : 40;
       const startOffsetY = isMobile ? 18 : 24;
