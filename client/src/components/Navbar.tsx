@@ -20,13 +20,15 @@ const css = `
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7) !important;
 }
 .nav-wrap {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 0 2rem 0 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  box-sizing: border-box;
 }
 
 /* Logo & TRS Text */
@@ -35,25 +37,25 @@ const css = `
   align-items: center;
   gap: 13px;
   text-decoration: none;
-  margin-left: -6px;
+  margin-left: 0;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 .nav-logo:hover {
-  opacity: 0.95;
+  opacity: 0.92;
+  transform: translateY(-1px);
 }
 .nav-logoImg {
-  width: 54px;
-  height: 54px;
-  object-fit: cover;
-  border-radius: 50%;
-  border: 1.5px solid rgba(0, 212, 255, 0.4);
-  box-shadow: 0 0 16px rgba(0, 212, 255, 0.28);
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  background: transparent;
   flex-shrink: 0;
   transition: all 0.25s ease;
+  filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.4));
 }
 .nav-logoText {
   font-family: var(--font-display);
-  font-size: 1.88rem;
+  font-size: 1.95rem;
   font-weight: 850;
   letter-spacing: 0.06em;
   color: #ffffff;
@@ -63,11 +65,11 @@ const css = `
 }
 
 .nav-stuck .nav-logoImg {
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
 }
 .nav-stuck .nav-logoText {
-  font-size: 1.62rem;
+  font-size: 1.68rem;
 }
 
 /* Desktop links */
@@ -155,6 +157,91 @@ const css = `
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.75), 0 0 12px rgba(0, 212, 255, 0.18);
   transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   outline: none;
+}
+
+/* Mobile Join CTA Button (Magic UI / Modern Component Treatment) */
+.nav-mobile-join {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(4, 10, 28, 0.85) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 212, 255, 0.38);
+  color: #ffffff;
+  text-decoration: none;
+  font-family: var(--font-display, sans-serif);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.65), 0 0 12px rgba(0, 212, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  box-sizing: border-box;
+  z-index: 1055;
+}
+
+/* Shimmer sheen effect */
+.nav-mobile-join::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent,
+    rgba(0, 212, 255, 0.24),
+    transparent
+  );
+  transform: skewX(-20deg);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.nav-mobile-join:hover::before,
+.nav-mobile-join:focus-visible::before {
+  transform: skewX(-20deg) translateX(360%);
+}
+
+.nav-mobile-join:hover,
+.nav-mobile-join:focus-visible {
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(6, 16, 42, 0.95) 100%);
+  border-color: rgba(0, 212, 255, 0.75);
+  color: #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 212, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.nav-mobile-join:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 212, 255, 0.25);
+}
+
+.nav-mobile-join-icon {
+  width: 12px;
+  height: 12px;
+  color: var(--cyan, #00d4ff);
+  stroke-width: 2.6;
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.25s ease;
+}
+
+.nav-mobile-join:hover .nav-mobile-join-icon {
+  transform: translate(1.5px, -1.5px);
+  color: #ffffff;
+}
+
+.nav-stuck .nav-mobile-join {
+  height: 38px;
+  padding: 0 11px;
 }
 
 .nav-ham:hover,
@@ -296,35 +383,54 @@ const css = `
 }
 
 @media (max-width: 1024px) {
-  .nav-wrap { padding: 0 1.25rem 0 0.5rem; }
-  .nav-logo { margin-left: -4px; }
-  .nav-logoImg { width: 50px; height: 50px; }
-  .nav-logoText { font-size: 1.75rem; }
+  .nav-wrap { padding: 0 1.5rem; }
+  .nav-logo { margin-left: 0; }
+  .nav-logoImg { width: 56px; height: 56px; }
+  .nav-logoText { font-size: 1.8rem; }
   .nav-links { gap: 1.4rem; margin-right: 1.25rem; }
 }
 
 @media (max-width: 860px) {
-  .nav-wrap { padding: 0 1rem 0 0.4rem; }
   .nav-links { display: none; }
   .nav-btn { display: none; }
+  .nav-mobile-join { display: inline-flex; }
   .nav-ham { display: flex; }
-  .nav-logo { margin-left: -3px; }
+  .nav-right { gap: 0.65rem; }
+  .nav-logo { margin-left: 0; }
+  .nav-logoImg { width: 52px; height: 52px; }
+  .nav-logoText { font-size: 1.7rem; }
+}
+
+@media (max-width: 640px) {
+  .nav-wrap { padding: 0 1.15rem; }
+  .nav-logo { gap: 10px; margin-left: 0; }
   .nav-logoImg { width: 48px; height: 48px; }
-  .nav-logoText { font-size: 1.65rem; }
+  .nav-logoText { font-size: 1.55rem; }
+  .nav-mobile-join { height: 40px; padding: 0 11px; font-size: 0.74rem; }
+  .nav-ham { min-width: 40px; min-height: 40px; padding: 8px 9px; }
+  .nav-right { gap: 0.55rem; }
 }
 
-@media (max-width: 480px) {
-  .nav-wrap { padding: 0 0.85rem 0 0.35rem; }
-  .nav-logo { gap: 11px; margin-left: -2px; }
-  .nav-logoImg { width: 44px; height: 44px; }
-  .nav-logoText { font-size: 1.5rem; }
-}
-
-@media (max-width: 360px) {
-  .nav-wrap { padding: 0 0.65rem 0 0.25rem; }
+@media (max-width: 390px) {
+  .nav-wrap { padding: 0 0.85rem; }
   .nav-logo { gap: 8px; margin-left: 0; }
-  .nav-logoImg { width: 40px; height: 40px; }
-  .nav-logoText { font-size: 1.35rem; }
+  .nav-logoImg { width: 42px; height: 42px; }
+  .nav-logoText { font-size: 1.38rem; }
+  .nav-mobile-join { height: 38px; padding: 0 9px; font-size: 0.7rem; gap: 4px; border-radius: 9px; }
+  .nav-mobile-join-icon { width: 11px; height: 11px; }
+  .nav-ham { min-width: 38px; min-height: 38px; padding: 7px 8px; border-radius: 9px; }
+  .nav-right { gap: 0.45rem; }
+}
+
+@media (max-width: 340px) {
+  .nav-wrap { padding: 0 0.65rem; }
+  .nav-logo { gap: 6px; }
+  .nav-logoImg { width: 36px; height: 36px; }
+  .nav-logoText { font-size: 1.25rem; }
+  .nav-mobile-join { height: 36px; padding: 0 8px; font-size: 0.68rem; gap: 3.5px; border-radius: 8px; }
+  .nav-mobile-join-icon { width: 10px; height: 10px; }
+  .nav-ham { min-width: 36px; min-height: 36px; padding: 6px 7px; border-radius: 8px; }
+  .nav-right { gap: 0.35rem; }
 }
 `;
 
@@ -400,8 +506,8 @@ export default function Navbar() {
 
         <NavLink to="/" className={"nav-logo"} onClick={handleLogoClick}>
           <img
-            src="/assets/logos/trs-logo.jpg"
-            alt="TRS"
+            src="/assets/logos/trs-transparent-logo.png"
+            alt="The Robotics Society — Sathyabama"
             className={"nav-logoImg"}
           />
           <span className={"nav-logoText"}>TRS</span>
@@ -424,6 +530,26 @@ export default function Navbar() {
           <NavLink to="/join" className={"nav-btn"}>
             Join TRS
           </NavLink>
+          <NavLink
+            to="/join"
+            className={"nav-mobile-join"}
+            onClick={() => setOpen(false)}
+            aria-label="Join TRS"
+          >
+            <span>JOIN</span>
+            <svg
+              className={"nav-mobile-join-icon"}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="7" y1="17" x2="17" y2="7" />
+              <polyline points="7 7 17 7 17 17" />
+            </svg>
+          </NavLink>
           <button
             className={`${"nav-ham"} ${open ? "nav-hamOpen" : ''}`}
             onClick={() => setOpen(o => !o)}
@@ -440,7 +566,12 @@ export default function Navbar() {
           <div className={"nav-drawer"}>
             <div className={"nav-drawerHeader"}>
               <span className={"nav-drawerTitle"}>Navigation</span>
-              <button className={"nav-drawerClose"} onClick={() => setOpen(false)} aria-label="Close menu">✕</button>
+              <button className={"nav-drawerClose"} onClick={() => setOpen(false)} aria-label="Close menu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
             </div>
             {NAV_LINKS.map(({ to, label }) => (
               <NavLink

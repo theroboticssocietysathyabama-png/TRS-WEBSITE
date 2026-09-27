@@ -37,7 +37,13 @@ const css = `
   line-height: 1.95;
   letter-spacing: 0.015em;
   margin: 0 auto;
-  text-align: center;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   max-width: 920px;
 }
 
@@ -119,6 +125,13 @@ const css = `
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-bottom: 1.5rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .bl-cardMeta {
@@ -215,11 +228,17 @@ const css = `
   .bl-hero { padding: 3.5rem 0 2.5rem; }
 }
 @media (max-width: 640px) {
-  .bl-grid { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; gap: 1.5rem; }
-  .bl-card { padding: 1.4rem 1.2rem; border-radius: 16px; }
+  .bl-grid { grid-template-columns: 1fr; width: 100%; max-width: 100%; margin: 0; gap: 1.25rem; }
+  .bl-card { padding: 1.4rem 1.2rem; border-radius: 16px; width: 100%; }
   .bl-card-cover { height: 180px; margin-bottom: 1.15rem; }
   .bl-cardTitle { font-size: 1.15rem; }
   .bl-cardExcerpt { font-size: 0.9rem; line-height: 1.65; }
+}
+@media (max-width: 480px) {
+  .bl-hero { padding: 2.75rem 0 2rem; }
+  .bl-heroTitle { margin-bottom: 1rem; }
+  .bl-heroDesc { font-size: 0.98rem; line-height: 1.7; }
+  .bl-card { padding: 1.25rem 1.15rem; }
 }
 `;
 
@@ -232,6 +251,7 @@ import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
 import type { TeamMember } from '../../types';
+import { parseBlogCover } from '../../utils/blogCover';
 
 interface ParsedAuthor {
   name: string;
@@ -314,7 +334,7 @@ export default function Blog() {
 
   const renderAuthorInfo = (p: BlogItem) => {
     const { primary, coAuthors } = parseAuthors(p);
-    const primaryInitial = primary.name[0]?.toUpperCase() ?? 'T';
+    const primaryInitial = primary.name?.[0]?.toUpperCase() ?? 'T';
 
     let coAuthorsText = '';
     if (coAuthors.length === 1) {
@@ -332,7 +352,14 @@ export default function Blog() {
         <div className="bl-author-line">
           <div className="bl-author-pill">
             {primary.photo ? (
-              <img src={primary.photo} alt={primary.name} className="bl-avatar-img" />
+              <img
+                src={primary.photo}
+                alt={primary.name}
+                className="bl-avatar-img"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = 'none';
+                }}
+              />
             ) : (
               <div className="bl-avatar-fallback">{primaryInitial}</div>
             )}
@@ -380,11 +407,21 @@ export default function Blog() {
 
           {!loading && posts.length > 0 && (
             <div className={"bl-grid"} data-reveal-group data-reveal-stagger="0.08">
-              {posts.map(p => (
-                <Link key={p.blogId || p._id} to={`/blog/${p.blogId || p._id}`} className={"bl-card"} data-reveal-item data-reveal="up" data-hover-tilt>
-                  {p.featuredImage && (
-                    <img src={p.featuredImage} alt={p.title} className="bl-card-cover" />
-                  )}
+              {posts.map(p => {
+                const cover = parseBlogCover(p.featuredImage, p.title);
+                return (
+                  <Link key={p.blogId || p._id} to={`/blog/${p.blogId || p._id}`} className={"bl-card"} data-reveal-item data-reveal="up" data-hover-tilt>
+                    {cover.src && (
+                      <img
+                        src={cover.src}
+                        alt={cover.alt || p.title}
+                        className="bl-card-cover"
+                        style={{ objectFit: cover.fit, objectPosition: cover.position }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    )}
                   <div className={"bl-cardTag"}>{p.category || 'BLOG'}</div>
                   <h3 className={"bl-cardTitle"}>{p.title}</h3>
                   <p className={"bl-cardExcerpt"}>{p.description}</p>
@@ -393,7 +430,8 @@ export default function Blog() {
                     <span style={{ flexShrink: 0 }}>{new Date(p.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>
                   </div>
                 </Link>
-              ))}
+              );
+            })}
             </div>
           )}
         </div>

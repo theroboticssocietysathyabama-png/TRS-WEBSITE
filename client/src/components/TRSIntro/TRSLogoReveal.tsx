@@ -33,11 +33,20 @@ function ProgressDriver({
 }) {
   const firedRef = useRef(false);
   const elapsedRef = useRef(0);
+  const startClockRef = useRef<number | null>(null);
 
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
+    if (startClockRef.current === null) {
+      startClockRef.current = state.clock.getElapsedTime();
+    }
+    const wallElapsed = state.clock.getElapsedTime() - startClockRef.current;
     elapsedRef.current += Math.min(delta, 0.08);
-    const p = Math.min(elapsedRef.current / duration, 1);
+
+    // Keep progress smooth but ensure it never falls behind wall-clock time
+    const effectiveElapsed = Math.max(elapsedRef.current, wallElapsed * 0.95);
+    const p = Math.min(effectiveElapsed / duration, 1);
     progressRef.current = p;
+
     if (p >= 1 && !firedRef.current) {
       firedRef.current = true;
       onComplete?.();
@@ -63,7 +72,14 @@ export default function TRSLogoReveal({
       camera={{ fov: 35, near: 0.1, far: 50, position: [0, 0, 9] }}
       style={{ width: '100%', height: '100%' }}
       onCreated={({ gl, scene, camera }) => {
-        gl.compile(scene, camera);
+        try {
+          gl.compile(scene, camera);
+        } catch {
+          // Ignore compile warnings in restricted WebGL environments
+        }
+      }}
+      onError={() => {
+        onComplete?.();
       }}
     >
       <Suspense fallback={null}>

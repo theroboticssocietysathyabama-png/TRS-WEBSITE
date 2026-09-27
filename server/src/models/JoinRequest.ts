@@ -10,8 +10,10 @@ export interface IJoinRequest extends Document {
   skills: string;
   interestReason: string;
   reason?: string;
-  resumeUrl: string;
-  resumeName: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  resumeUrl?: string;
+  resumeName?: string;
   feeAmount: number;
   createdAt: Date;
 }
@@ -26,8 +28,10 @@ const JoinRequestSchema = new Schema<IJoinRequest>({
   skills: { type: String, required: true, trim: true, maxlength: 1000 },
   interestReason: { type: String, required: true, trim: true, maxlength: 3000 },
   reason: { type: String, maxlength: 3000 },
-  resumeUrl: { type: String, required: true, trim: true },
-  resumeName: { type: String, required: true, trim: true },
+  linkedinUrl: { type: String, trim: true, default: '' },
+  githubUrl: { type: String, trim: true, default: '' },
+  resumeUrl: { type: String, trim: true, default: '' },
+  resumeName: { type: String, trim: true, default: '' },
   feeAmount: { type: Number, default: 650 },
   createdAt: { type: Date, default: Date.now }
 });

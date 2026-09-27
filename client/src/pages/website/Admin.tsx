@@ -225,8 +225,8 @@ function BlogPanel({ posts, reload }: { posts: BlogPost[]; reload: () => void })
                 <td title={p.title}>{p.title.slice(0, 40)}{p.title.length > 40 ? '…' : ''}</td>
                 <td>{p.author}</td><td>{p.tag}</td><td>{p.date}</td>
                 <td>
-                  <button className="adm-aa adm-edit" onClick={() => openEdit(p)}>✎ Edit</button>
-                  <button className="adm-aa adm-del" onClick={() => del(p._id)}>✕</button>
+                  <button className="adm-aa adm-edit" onClick={() => openEdit(p)}>Edit</button>
+                  <button className="adm-aa adm-del" onClick={() => del(p._id)}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -308,8 +308,8 @@ function TeamPanel({ members, reload }: { members: TeamMember[]; reload: () => v
               <tr key={m._id}>
                 <td>{i + 1}</td><td>{m.name}</td><td>{m.role}</td><td>{m.division}</td>
                 <td>
-                  <button className="adm-aa adm-edit" onClick={() => openEdit(m)}>✎ Edit</button>
-                  <button className="adm-aa adm-del" onClick={() => del(m._id)}>✕</button>
+                  <button className="adm-aa adm-edit" onClick={() => openEdit(m)}>Edit</button>
+                  <button className="adm-aa adm-del" onClick={() => del(m._id)}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -398,8 +398,8 @@ function EventsPanel({ events, reload }: { events: ClubEvent[]; reload: () => vo
                   <td><span className={`status-badge status-${status}`}>{status}</span></td>
                   <td>{e.category}</td>
                   <td>
-                    <button className="adm-aa adm-edit" onClick={() => openEdit(e)}>✎ Edit</button>
-                    <button className="adm-aa adm-del" onClick={() => del(e._id)}>✕</button>
+                    <button className="adm-aa adm-edit" onClick={() => openEdit(e)}>Edit</button>
+                    <button className="adm-aa adm-del" onClick={() => del(e._id)}>Delete</button>
                   </td>
                 </tr>
               );

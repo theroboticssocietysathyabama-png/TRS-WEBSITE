@@ -1,6 +1,21 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import Loader from '../../components/Loader';
+import {
+  IconPlus,
+  IconEdit,
+  IconTrash,
+  IconEye,
+  IconImage,
+  IconSearch,
+  IconFile,
+  IconUsers,
+  IconAward,
+  IconSave,
+  IconSend,
+  IconAlertTriangle,
+  IconClose,
+} from '../../components/admin/AdminIcons';
 import { fetchTeam } from '../../services/website/websiteService';
 import {
   fetchBlogs,
@@ -8,6 +23,8 @@ import {
   updateBlog,
   deleteBlog,
 } from '../../services/blogService';
+import BlogCoverManager from '../../components/admin/BlogCoverManager';
+import { parseBlogCover } from '../../utils/blogCover';
 import type { TeamMember } from '../../types';
 import type { BlogItem, BlogAuthor, BlogPayload } from '../../types/blog';
 
@@ -753,6 +770,7 @@ export default function BlogManagement() {
   // Modals & Toast State
   const [showEditorModal, setShowEditorModal] = useState<boolean>(false);
   const [previewModalBlog, setPreviewModalBlog] = useState<BlogItem | null>(null);
+  const [standaloneCoverBlog, setStandaloneCoverBlog] = useState<BlogItem | null>(null);
   const [editingBlog, setEditingBlog] = useState<BlogItem | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [showUnsavedGuard, setShowUnsavedGuard] = useState<boolean>(false);
@@ -784,7 +802,6 @@ export default function BlogManagement() {
   const [isDirty, setIsDirty] = useState<boolean>(false);
 
   const contentTextAreaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -918,47 +935,6 @@ export default function BlogManagement() {
     });
   };
 
-  // Image Upload Compression
-  const handleImageFile = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      triggerToast('⚠️ Please select a valid image file (JPG, PNG, WEBP)');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      triggerToast('⚠️ Image size must be under 5MB');
-      return;
-    }
-    setIsDirty(true);
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const MAX = 1400;
-        let w = img.width;
-        let h = img.height;
-        if (w > h && w > MAX) {
-          h = Math.round((h * MAX) / w);
-          w = MAX;
-        } else if (h > MAX) {
-          w = Math.round((w * MAX) / h);
-          h = MAX;
-        }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, w, h);
-          setFormImage(canvas.toDataURL('image/jpeg', 0.82));
-        } else {
-          setFormImage(e.target?.result as string);
-        }
-      };
-      img.src = e.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-  };
-
   // Rich Text Insertion Helper
   const insertRichText = (tagBefore: string, tagAfter: string = '') => {
     setIsDirty(true);
@@ -986,7 +962,7 @@ export default function BlogManagement() {
 
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
-      triggerToast('⚠️ Please fix the highlighted errors');
+      triggerToast('Please fix the highlighted errors');
       return;
     }
 
@@ -1041,27 +1017,29 @@ export default function BlogManagement() {
     try {
       if (editingBlog) {
         await updateBlog(editingBlog.blogId || (editingBlog as any)._id, payload);
-        triggerToast('✏️ Blog post updated successfully!');
+        triggerToast('Blog post updated successfully!');
       } else {
         await createBlog(payload);
-        triggerToast('🎉 Blog post saved successfully!');
+        triggerToast('Blog post saved successfully!');
       }
       setIsDirty(false);
       setShowEditorModal(false);
       loadData();
     } catch (err: any) {
-      triggerToast(err.message || '❌ Failed to save blog post');
+      const msg = err.response?.data?.message || err.response?.data?.error || err.message || 'Failed to save blog post. Please check required fields and try again.';
+      triggerToast(msg);
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await deleteBlog(id);
-      triggerToast('🗑️ Blog post deleted!');
+      triggerToast('Blog post deleted!');
       setConfirmDeleteId(null);
       loadData();
-    } catch {
-      triggerToast('❌ Failed to delete blog post');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to delete blog post';
+      triggerToast(msg);
     }
   };
 
@@ -1273,11 +1251,21 @@ export default function BlogManagement() {
 
             return (
               <div key={b.blogId || b._id} className="bm-card">
-                {b.featuredImage ? (
-                  <img src={b.featuredImage} alt={b.title} className="bm-card-cover" />
-                ) : (
-                  <div className="bm-card-cover-fallback">📝</div>
-                )}
+                {(() => {
+                  const cover = parseBlogCover(b.featuredImage, b.title);
+                  return cover.src ? (
+                    <img
+                      src={cover.src}
+                      alt={cover.alt || b.title}
+                      className="bm-card-cover"
+                      style={{ objectFit: cover.fit, objectPosition: cover.position }}
+                    />
+                  ) : (
+                    <div className="bm-card-cover-fallback">
+                      <IconFile size={32} />
+                    </div>
+                  );
+                })()}
 
                 <div className="bm-card-body">
                   <div className="bm-card-meta-top">
@@ -1311,8 +1299,8 @@ export default function BlogManagement() {
                     </div>
 
                     {coCount > 0 && (
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', color: 'rgba(232, 240, 255, 0.75)', paddingLeft: 36 }}>
-                        🤝 +{coCount} Co-Author{coCount > 1 ? 's' : ''}
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', color: 'rgba(232, 240, 255, 0.75)', paddingLeft: 36, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <IconUsers size={12} /> +{coCount} Co-Author{coCount > 1 ? 's' : ''}
                       </div>
                     )}
                   </div>
@@ -1326,29 +1314,38 @@ export default function BlogManagement() {
                       <button
                         type="button"
                         className="btn-edit"
-                        style={{ padding: '0.35rem 0.65rem' }}
+                        style={{ padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                         onClick={() => setPreviewModalBlog(b)}
                         title="Preview Article"
                       >
-                        👁️
+                        <IconEye size={14} />
                       </button>
                       <button
                         type="button"
                         className="btn-edit"
-                        style={{ padding: '0.35rem 0.65rem' }}
+                        style={{ padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        onClick={() => setStandaloneCoverBlog(b)}
+                        title="Manage Cover Image"
+                      >
+                        <IconImage size={14} /> Cover
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-edit"
+                        style={{ padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                         onClick={() => openEditModal(b)}
                         title="Edit Article"
                       >
-                        ✏️ Edit
+                        <IconEdit size={14} /> Edit
                       </button>
                       <button
                         type="button"
                         className="btn-danger"
-                        style={{ padding: '0.35rem 0.65rem' }}
+                        style={{ padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center' }}
                         onClick={() => setConfirmDeleteId(b.blogId || (b as any)._id)}
                         title="Delete Article"
                       >
-                        🗑️
+                        <IconTrash size={14} />
                       </button>
                     </div>
                   </div>
@@ -1365,7 +1362,7 @@ export default function BlogManagement() {
           <div className="bm-modal" onClick={e => e.stopPropagation()}>
             <div className="bm-modal-header">
               <h2 className="bm-modal-title">
-                {editingBlog ? '✏️ Edit Blog Article' : '✍️ Create New Blog Article'}
+                {editingBlog ? 'Edit Blog Article' : 'Create New Blog Article'}
               </h2>
               <button type="button" className="bm-modal-close" onClick={requestCloseEditor}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1377,7 +1374,7 @@ export default function BlogManagement() {
 
             {/* 1. Basic Information Section */}
             <div className="bm-section">
-              <div className="bm-section-heading">📌 1. Article Details</div>
+              <div className="bm-section-heading">1. Article Details</div>
 
               <div className="bm-form-grid">
                 <div className="bm-form-field bm-field-full">
@@ -1452,90 +1449,36 @@ export default function BlogManagement() {
 
             {/* 2. Featured Cover Image Section */}
             <div className="bm-section">
-              <div className="bm-section-heading">🖼️ 2. Featured Cover Image</div>
-
-              <div className="bm-form-field">
-                <label className="bm-form-label">Image URL or Upload Below</label>
-                <input
-                  type="text"
-                  value={formImage}
-                  onChange={e => {
-                    setFormImage(e.target.value);
-                    setIsDirty(true);
-                  }}
-                  placeholder="https://... or click below to upload"
-                  className="bm-input"
-                />
-              </div>
-
-              {formImage ? (
-                <div style={{ position: 'relative' }}>
-                  <img
-                    src={formImage}
-                    alt="Cover Preview"
-                    style={{ width: '100%', height: '180px', objectFit: 'cover', borderRadius: '10px', border: '1px solid rgba(0, 212, 255, 0.3)' }}
-                  />
-                  <div style={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: '6px' }}>
-                    <button
-                      type="button"
-                      className="btn-edit"
-                      style={{ background: 'rgba(0,0,0,0.85)', padding: '4px 10px' }}
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      Replace
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      style={{ background: 'rgba(0,0,0,0.85)', padding: '4px 10px' }}
-                      onClick={() => {
-                        setFormImage('');
-                        setIsDirty(true);
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    border: '2px dashed rgba(0, 212, 255, 0.25)',
-                    background: 'rgba(0, 212, 255, 0.03)',
-                    borderRadius: '10px',
-                    padding: '1.5rem',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <div style={{ fontSize: '1.6rem', color: 'var(--accent)' }}>🖼️</div>
-                  <div style={{ color: '#fff', fontSize: '0.88rem', fontWeight: 700, marginTop: 4 }}>
-                    Click to browse or drop cover image
-                  </div>
-                  <div style={{ color: 'var(--text-dim)', fontSize: '0.7rem', marginTop: 2 }}>
-                    JPG, PNG, WEBP allowed (Auto-compressed to under 5MB)
-                  </div>
-                </div>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/jpg"
-                style={{ display: 'none' }}
-                onChange={e => e.target.files?.[0] && handleImageFile(e.target.files[0])}
+              <div className="bm-section-heading">2. Featured Cover Image</div>
+              <BlogCoverManager
+                value={formImage}
+                onChange={val => {
+                  setFormImage(val);
+                  setIsDirty(true);
+                }}
+                onSaveDirect={editingBlog ? async (val) => {
+                  await updateBlog(editingBlog.blogId || (editingBlog as any)._id, { featuredImage: val });
+                  setBlogs(prev =>
+                    prev.map(b =>
+                      (b.blogId === editingBlog.blogId || b._id === editingBlog._id)
+                        ? { ...b, featuredImage: val }
+                        : b
+                    )
+                  );
+                } : undefined}
+                title={formTitle}
               />
             </div>
 
             {/* 3. Authorship Section */}
             <div className="bm-section">
-              <div className="bm-section-heading">👥 3. Authorship & Collaborators</div>
+              <div className="bm-section-heading">3. Authorship & Collaborators</div>
 
               {/* Primary Author */}
               <div className="bm-author-box">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent)' }}>
-                    👑 PRIMARY AUTHOR (Required)
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <IconAward size={14} /> PRIMARY AUTHOR (Required)
                   </span>
                   <div style={{ display: 'flex', gap: '1rem' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#fff', cursor: 'pointer', fontSize: '0.76rem' }}>
@@ -1608,8 +1551,8 @@ export default function BlogManagement() {
 
               {/* Co-Authors List */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.4rem' }}>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'rgba(232, 240, 255, 0.85)' }}>
-                  🤝 CO-AUTHOR(S) (Optional)
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', fontWeight: 800, color: 'rgba(232, 240, 255, 0.85)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <IconUsers size={14} /> CO-AUTHOR(S) (Optional)
                 </span>
                 <button type="button" className="btn-edit" onClick={addCoAuthor}>
                   + Add Co-Author
@@ -1696,7 +1639,7 @@ export default function BlogManagement() {
             <div className="bm-section">
               <div className="bm-editor-top">
                 <div className="bm-section-heading">
-                  <span>📝 4. Content & Formatting *</span>
+                  <span>4. Content & Formatting *</span>
                   {errors.content && <span className="bm-error-msg">{errors.content}</span>}
                 </div>
 
@@ -1706,21 +1649,21 @@ export default function BlogManagement() {
                     className={`bm-mode-pill ${editorMode === 'write' ? 'active' : ''}`}
                     onClick={() => setEditorMode('write')}
                   >
-                    ✍️ Write
+                    Write
                   </button>
                   <button
                     type="button"
                     className={`bm-mode-pill ${editorMode === 'split' ? 'active' : ''}`}
                     onClick={() => setEditorMode('split')}
                   >
-                    ◫ Split
+                    Split
                   </button>
                   <button
                     type="button"
                     className={`bm-mode-pill ${editorMode === 'preview' ? 'active' : ''}`}
                     onClick={() => setEditorMode('preview')}
                   >
-                    👁️ Preview
+                    Preview
                   </button>
                 </div>
               </div>
@@ -1739,9 +1682,9 @@ export default function BlogManagement() {
                   <button type="button" className="bm-rt-btn" onClick={() => insertRichText('> ')} title="Quote">“ Quote</button>
                   <button type="button" className="bm-rt-btn" onClick={() => insertRichText('`', '`')} title="Inline Code">Code</button>
                   <button type="button" className="bm-rt-btn" onClick={() => insertRichText('```\n', '\n```')} title="Code Block">Block</button>
-                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('[Link Text](', ')')} title="Link">🔗 Link</button>
-                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('![Image Alt](', ')')} title="Image">🖼️ Image</button>
-                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('\n| Column 1 | Column 2 |\n| --- | --- |\n| Data 1 | Data 2 |\n')} title="Table">📊 Table</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('[Link Text](', ')')} title="Link">Link</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('![Image Alt](', ')')} title="Image">Image</button>
+                  <button type="button" className="bm-rt-btn" onClick={() => insertRichText('\n| Column 1 | Column 2 |\n| --- | --- |\n| Data 1 | Data 2 |\n')} title="Table">Table</button>
                   <button type="button" className="bm-rt-btn" onClick={() => insertRichText('\n---\n')} title="Divider">─ HR</button>
                 </div>
               )}
@@ -1811,17 +1754,18 @@ export default function BlogManagement() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  style={{ color: '#ffd200', borderColor: 'rgba(255, 210, 0, 0.4)' }}
+                  style={{ color: '#ffd200', borderColor: 'rgba(255, 210, 0, 0.4)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   onClick={() => handleSaveBlog('Draft')}
                 >
-                  💾 Save Draft
+                  <IconSave size={14} /> Save Draft
                 </button>
                 <button
                   type="button"
                   className="btn-primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   onClick={() => handleSaveBlog('Published')}
                 >
-                  🚀 {editingBlog ? 'Save Changes' : 'Publish Article'}
+                  <IconSend size={14} /> {editingBlog ? 'Save Changes' : 'Publish Article'}
                 </button>
               </div>
             </div>
@@ -1850,13 +1794,23 @@ export default function BlogManagement() {
               </button>
             </div>
 
-            {previewModalBlog.featuredImage && (
-              <img
-                src={previewModalBlog.featuredImage}
-                alt=""
-                style={{ width: '100%', maxHeight: '280px', objectFit: 'cover', borderRadius: '12px', border: '1px solid rgba(0, 212, 255, 0.2)' }}
-              />
-            )}
+            {(() => {
+              const cover = parseBlogCover(previewModalBlog.featuredImage, previewModalBlog.title);
+              return cover.src ? (
+                <img
+                  src={cover.src}
+                  alt={cover.alt || previewModalBlog.title}
+                  style={{
+                    width: '100%',
+                    maxHeight: '280px',
+                    objectFit: cover.fit,
+                    objectPosition: cover.position,
+                    borderRadius: '12px',
+                    border: '1px solid rgba(0, 212, 255, 0.2)',
+                  }}
+                />
+              ) : null;
+            })()}
 
             <h1 style={{ fontFamily: 'var(--font-display)', color: '#fff', fontSize: '1.6rem', lineHeight: 1.25, margin: 0 }}>
               {previewModalBlog.title}
@@ -1876,13 +1830,71 @@ export default function BlogManagement() {
               <button
                 type="button"
                 className="btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 onClick={() => {
                   const b = previewModalBlog;
                   setPreviewModalBlog(null);
                   openEditModal(b);
                 }}
               >
-                ✏️ Edit This Article
+                <IconEdit size={14} /> Edit This Article
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Standalone Cover Management Modal ── */}
+      {standaloneCoverBlog && (
+        <div className="bm-modal-bg" onClick={() => setStandaloneCoverBlog(null)}>
+          <div className="bm-modal" style={{ maxWidth: 680 }} onClick={e => e.stopPropagation()}>
+            <div className="bm-modal-header">
+              <h2 className="bm-modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <IconImage size={18} /> Cover • {standaloneCoverBlog.title}
+              </h2>
+              <button
+                type="button"
+                className="bm-modal-close"
+                onClick={() => setStandaloneCoverBlog(null)}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <div style={{ padding: '0.75rem 0' }}>
+              <BlogCoverManager
+                value={standaloneCoverBlog.featuredImage}
+                onChange={async (newCover) => {
+                  try {
+                    await updateBlog(standaloneCoverBlog.blogId || (standaloneCoverBlog as any)._id, {
+                      featuredImage: newCover,
+                    });
+                    setBlogs(prev =>
+                      prev.map(item =>
+                        (item.blogId === standaloneCoverBlog.blogId || item._id === standaloneCoverBlog._id)
+                          ? { ...item, featuredImage: newCover }
+                          : item
+                      )
+                    );
+                    setStandaloneCoverBlog(prev => prev ? { ...prev, featuredImage: newCover } : null);
+                    triggerToast('Blog cover updated successfully.');
+                  } catch (err) {
+                    console.error('Failed to update cover:', err);
+                    triggerToast('Unable to save cover image. Please try again.');
+                  }
+                }}
+                title={standaloneCoverBlog.title}
+              />
+            </div>
+            <div className="bm-modal-footer">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setStandaloneCoverBlog(null)}
+              >
+                Close
               </button>
             </div>
           </div>
@@ -1893,8 +1905,8 @@ export default function BlogManagement() {
       {showUnsavedGuard && (
         <div className="bm-modal-bg" style={{ zIndex: 10002 }} onClick={() => setShowUnsavedGuard(false)}>
           <div className="bm-modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ffd200', margin: 0 }}>
-              ⚠️ Unsaved Changes
+            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ffd200', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <IconAlertTriangle size={18} /> Unsaved Changes
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'rgba(232, 240, 255, 0.8)', lineHeight: 1.6, margin: 0 }}>
               You have unsaved changes in this article. Are you sure you want to discard your work and close the editor?
@@ -1923,8 +1935,8 @@ export default function BlogManagement() {
       {confirmDeleteId && (
         <div className="bm-modal-bg" onClick={() => setConfirmDeleteId(null)}>
           <div className="bm-modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ff5050', margin: 0 }}>
-              ⚠️ Confirm Delete
+            <h3 style={{ fontFamily: 'var(--font-display)', color: '#ff5050', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <IconAlertTriangle size={18} /> Confirm Delete
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'var(--text-dim)', lineHeight: 1.6, margin: 0 }}>
               Are you sure you want to permanently delete this blog post? This action cannot be undone.

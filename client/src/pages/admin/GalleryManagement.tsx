@@ -416,6 +416,17 @@ const css = `
 
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import Loader from '../../components/Loader';
+import {
+  IconPlus,
+  IconEdit,
+  IconTrash,
+  IconEye,
+  IconUpload,
+  IconCalendar,
+  IconFolder,
+  IconClose,
+  IconArrowLeft,
+} from '../../components/admin/AdminIcons';
 import { fetchEvents } from '../../services/website/websiteService';
 import {
   fetchGalleries,
@@ -599,10 +610,19 @@ export default function GalleryManagement() {
       category: 'Photos' | 'Posters' | 'Certificates' | 'Videos';
       tags: string;
     }> = [];
+    let skippedCount = 0;
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'video/mp4'];
+
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'video/mp4'];
-      if (!validTypes.includes(file.type)) continue;
+      if (!validTypes.includes(file.type)) {
+        skippedCount++;
+        continue;
+      }
+      if (file.size > 25 * 1024 * 1024) {
+        skippedCount++;
+        continue;
+      }
 
       const base64 = await readFileAsCompressedBase64(file);
       newItems.push({
@@ -614,6 +634,10 @@ export default function GalleryManagement() {
       });
     }
 
+    if (skippedCount > 0) {
+      triggerToast(`${skippedCount} file(s) skipped (unsupported format or exceeded 25MB).`);
+    }
+
     setUploadFiles(prev => [...prev, ...newItems]);
   };
 
@@ -621,7 +645,7 @@ export default function GalleryManagement() {
     if (uploadFiles.length === 0) return;
     const targetGalId = uploadTargetGallery || viewingGallery?.galleryId || galleries[0]?.galleryId;
     if (!targetGalId) {
-      triggerToast('⚠️ Please select or create an event gallery first.');
+      triggerToast('Please select or create an event gallery first.');
       return;
     }
 
@@ -639,20 +663,21 @@ export default function GalleryManagement() {
       await uploadGalleryImages(payload);
       setUploadProgress(100);
 
-      triggerToast(`✨ Successfully uploaded ${uploadFiles.length} photos!`);
+      triggerToast(`Successfully uploaded ${uploadFiles.length} photos!`);
       setUploadFiles([]);
       setShowUploadModal(false);
       setUploadProgress(0);
       loadData();
-    } catch {
-      triggerToast('❌ Failed to upload photos. Please try again.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to upload photos. Please check file sizes and try again.';
+      triggerToast(msg);
       setUploadProgress(0);
     }
   };
 
   const handleCreateGallery = async () => {
     if (!newGalleryTitle.trim()) {
-      triggerToast('⚠️ Please enter an event name');
+      triggerToast('Please enter an event name');
       return;
     }
 
@@ -664,15 +689,16 @@ export default function GalleryManagement() {
         eventId: newGalleryEventId,
       });
 
-      triggerToast('✨ New Event Gallery created!');
+      triggerToast('New Event Gallery created!');
       setShowCreateGalleryModal(false);
       setNewGalleryTitle('');
       setNewGalleryDate(new Date().toISOString().slice(0, 10));
       setNewGalleryDesc('');
       setNewGalleryEventId('');
       loadData();
-    } catch {
-      triggerToast('❌ Failed to create event gallery.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to create event gallery.';
+      triggerToast(msg);
     }
   };
 
@@ -684,11 +710,12 @@ export default function GalleryManagement() {
         eventDate: editDate || editGalleryModal.eventDate,
         description: editDesc,
       });
-      triggerToast('✨ Event gallery details updated!');
+      triggerToast('Event gallery details updated!');
       setEditGalleryModal(null);
       loadData();
-    } catch {
-      triggerToast('❌ Failed to update gallery.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to update gallery.';
+      triggerToast(msg);
     }
   };
 
@@ -696,24 +723,26 @@ export default function GalleryManagement() {
     if (!confirm('Are you sure you want to delete this Event Gallery and all its photos?')) return;
     try {
       await deleteGallery(galleryId);
-      triggerToast('🗑️ Event gallery deleted successfully');
+      triggerToast('Event gallery deleted successfully');
       if (viewingGallery?.galleryId === galleryId) {
         setViewingGallery(null);
       }
       loadData();
-    } catch {
-      triggerToast('❌ Failed to delete gallery.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to delete gallery.';
+      triggerToast(msg);
     }
   };
 
   const handleDeleteImage = async (imageId: string) => {
     try {
       await deleteGalleryImage(imageId);
-      triggerToast('🗑️ Photo deleted');
+      triggerToast('Photo deleted');
       setConfirmDeleteId(null);
       loadData();
-    } catch {
-      triggerToast('❌ Failed to delete photo.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to delete photo.';
+      triggerToast(msg);
     }
   };
 
@@ -722,11 +751,12 @@ export default function GalleryManagement() {
     if (!confirm(`Delete ${selectedImageIds.length} selected photos?`)) return;
     try {
       await bulkDeleteGalleryImages(selectedImageIds);
-      triggerToast(`🗑️ ${selectedImageIds.length} photos deleted`);
+      triggerToast(`${selectedImageIds.length} photos deleted`);
       setSelectedImageIds([]);
       loadData();
-    } catch {
-      triggerToast('❌ Bulk delete failed.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Bulk delete failed.';
+      triggerToast(msg);
     }
   };
 
@@ -734,11 +764,12 @@ export default function GalleryManagement() {
     if (selectedImageIds.length === 0 || !targetGalleryId) return;
     try {
       await bulkMoveGalleryImages(selectedImageIds, targetGalleryId);
-      triggerToast(`📦 Moved ${selectedImageIds.length} photos!`);
+      triggerToast(`Moved ${selectedImageIds.length} photos!`);
       setSelectedImageIds([]);
       loadData();
-    } catch {
-      triggerToast('❌ Failed to move photos.');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to move photos.';
+      triggerToast(msg);
     }
   };
 
@@ -804,7 +835,7 @@ export default function GalleryManagement() {
               setShowUploadModal(true);
             }}
           >
-            📤 Upload Photos
+            <IconUpload size={14} /> Upload Photos
           </button>
         </div>
       </div>
@@ -842,7 +873,7 @@ export default function GalleryManagement() {
               className="gm-btn gm-btn-ghost"
               onClick={() => setViewingGallery(null)}
             >
-              ← Back to All Event Galleries
+              <IconArrowLeft size={14} /> Back to All Event Galleries
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -858,7 +889,7 @@ export default function GalleryManagement() {
                   setShowUploadModal(true);
                 }}
               >
-                + Add Photos to this Event
+                <IconPlus size={14} /> Add Photos to this Event
               </button>
             </div>
           </div>
@@ -872,7 +903,7 @@ export default function GalleryManagement() {
 
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
                 <button type="button" className="gm-btn gm-btn-danger" onClick={handleBulkDelete}>
-                  🗑️ Delete Selected
+                  <IconTrash size={14} /> Delete Selected
                 </button>
                 <select
                   className="gm-input"
@@ -922,7 +953,7 @@ export default function GalleryManagement() {
                           style={{ padding: '3px 8px', fontSize: '0.68rem' }}
                           onClick={() => setEditImageModal(img)}
                         >
-                          ✏️ Edit
+                          <IconEdit size={13} /> Edit
                         </button>
                         <button
                           type="button"
@@ -930,7 +961,7 @@ export default function GalleryManagement() {
                           style={{ padding: '3px 8px', fontSize: '0.68rem' }}
                           onClick={() => handleDeleteImage(img.imageId)}
                         >
-                          🗑️ Delete
+                          <IconTrash size={13} /> Delete
                         </button>
                       </div>
                     </div>
@@ -1007,7 +1038,9 @@ export default function GalleryManagement() {
 
                     <div className="gm-gal-body">
                       <div className="gm-gal-meta-row">
-                        <span className="gm-gal-date">📅 {gallery.eventDate || 'No Date'}</span>
+                        <span className="gm-gal-date" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <IconCalendar size={13} /> {gallery.eventDate || 'No Date'}
+                        </span>
                         <span className="gm-gal-count">{gallery.imageCount || 0} Photos</span>
                       </div>
 
@@ -1021,7 +1054,7 @@ export default function GalleryManagement() {
                           style={{ padding: '6px 10px', fontSize: '0.72rem', justifyContent: 'center' }}
                           onClick={() => setViewingGallery(gallery)}
                         >
-                          👁️ View / Manage
+                          <IconEye size={13} /> View / Manage
                         </button>
                         <button
                           type="button"
@@ -1032,7 +1065,7 @@ export default function GalleryManagement() {
                             setShowUploadModal(true);
                           }}
                         >
-                          📤 Add Photos
+                          <IconUpload size={13} /> Add Photos
                         </button>
                         <button
                           type="button"
@@ -1045,7 +1078,7 @@ export default function GalleryManagement() {
                             setEditDesc(gallery.description || '');
                           }}
                         >
-                          ✏️ Edit
+                          <IconEdit size={13} /> Edit
                         </button>
                         <button
                           type="button"
@@ -1053,7 +1086,7 @@ export default function GalleryManagement() {
                           style={{ padding: '6px 10px', fontSize: '0.72rem', justifyContent: 'center' }}
                           onClick={() => handleDeleteGallery(gallery.galleryId)}
                         >
-                          🗑️ Delete
+                          <IconTrash size={13} /> Delete
                         </button>
                       </div>
                     </div>
@@ -1230,7 +1263,7 @@ export default function GalleryManagement() {
               }}
               onClick={() => fileInputRef.current?.click()}
             >
-              <div className="gm-upload-icon">📁</div>
+              <div className="gm-upload-icon"><IconFolder size={36} /></div>
               <p style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: '#ffffff', margin: '0 0 4px 0' }}>
                 Drag & Drop photos or click to browse
               </p>
@@ -1262,10 +1295,10 @@ export default function GalleryManagement() {
                     </span>
                     <button
                       type="button"
-                      style={{ background: 'transparent', border: 'none', color: '#ff6060', cursor: 'pointer', fontSize: '0.8rem' }}
+                      style={{ background: 'transparent', border: 'none', color: '#ff6060', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                       onClick={() => setUploadFiles(prev => prev.filter((_, idx) => idx !== i))}
                     >
-                      ✕
+                      <IconClose size={14} />
                     </button>
                   </div>
                 ))}
@@ -1349,11 +1382,11 @@ export default function GalleryManagement() {
                 onClick={async () => {
                   try {
                     await updateGalleryImage(editImageModal.imageId, editImageModal);
-                    triggerToast('✨ Photo details updated!');
+                    triggerToast('Photo details updated!');
                     setEditImageModal(null);
                     loadData();
                   } catch {
-                    triggerToast('❌ Failed to update photo.');
+                    triggerToast('Failed to update photo.');
                   }
                 }}
               >

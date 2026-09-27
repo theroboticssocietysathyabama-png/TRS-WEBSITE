@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { loginUser } from '../../services/authService';
 import HeroCanvas from '../../components/HeroCanvas';
@@ -83,10 +83,11 @@ const css = `
   margin-bottom: 2rem; gap: .6rem;
 }
 .lp-logo {
-  width: 64px; height: 64px; object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid rgba(0,212,255,.4);
-  box-shadow: 0 0 18px rgba(0,212,255,.25);
+  width: 72px; height: 72px; object-fit: contain;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 16px rgba(0,212,255,.55));
   margin-bottom: .5rem;
 }
 .lp-club {
@@ -163,6 +164,19 @@ const css = `
   font-size: .72rem; color: #ff8080; letter-spacing: .06em;
   margin-bottom: 1rem;
   animation: errSlide .25s ease;
+}
+
+/* Notice (e.g. Session Expired) */
+.lp-notice {
+  background: rgba(0,212,255,.08);
+  border: 1px solid rgba(0,212,255,.3);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .72rem; color: var(--accent); letter-spacing: .06em;
+  margin-bottom: 1rem;
+  animation: errSlide .25s ease;
+  text-align: center;
 }
 
 /* Forgot */
@@ -245,10 +259,24 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
-  const { login } = useAuth();
+  const { login, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (isAdmin && searchParams.get('expired') !== '1') {
+      navigate('/admin', { replace: true });
+    }
+  }, [isAdmin, navigate, searchParams]);
+
+  useEffect(() => {
+    if (searchParams.get('expired') === '1') {
+      setNotice('Your session has expired. Please sign in again.');
+    }
+  }, [searchParams]);
 
   const triggerShake = () => {
     setShake(true);
@@ -292,7 +320,7 @@ export default function Login() {
 
           {/* Header */}
           <div className="lp-head">
-            <img src="/assets/logos/trs-logo.jpg" alt="TRS" className="lp-logo" />
+            <img src="/assets/logos/trs-transparent-logo.png" alt="TRS" className="lp-logo" />
             <div className="lp-club">The Robotics Society — Sathyabama</div>
             <div className="lp-portal">◈ Secure Admin Portal</div>
             <p className="lp-desc">
@@ -302,7 +330,8 @@ export default function Login() {
 
           <div className="lp-divider" />
 
-          {/* Error */}
+          {/* Notice & Error */}
+          {notice && !error && <div className="lp-notice">{notice}</div>}
           {error && <div className="lp-err" role="alert">{error}</div>}
 
           {/* Email */}

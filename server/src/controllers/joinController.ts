@@ -105,10 +105,22 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       return;
     }
 
-    const { name, email, phone, year, branch, team, skills, interestReason, reason } = req.body;
+    const {
+      name,
+      email,
+      phone,
+      year,
+      branch,
+      team,
+      skills,
+      interestReason,
+      reason,
+      linkedinUrl,
+      githubUrl,
+    } = req.body;
     const finalReason = (interestReason || reason || '').trim();
 
-    // 2. Validate EVERY field is mandatory
+    // 2. Validate mandatory fields
     if (!name || !name.trim()) {
       res.status(400).json({ message: 'Full Name is required.' });
       return;
@@ -188,7 +200,41 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       return;
     }
 
-    // 4. Resume handling (Mandatory)
+    // Optional LinkedIn URL Validation
+    let cleanLinkedIn = (linkedinUrl || '').trim();
+    if (cleanLinkedIn) {
+      const urlToTest = /^https?:\/\//i.test(cleanLinkedIn) ? cleanLinkedIn : `https://${cleanLinkedIn}`;
+      try {
+        const parsed = new URL(urlToTest);
+        if (!parsed.hostname.toLowerCase().includes('linkedin.com')) {
+          res.status(400).json({ message: 'Please provide a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).' });
+          return;
+        }
+        cleanLinkedIn = urlToTest;
+      } catch {
+        res.status(400).json({ message: 'Please provide a valid LinkedIn profile URL.' });
+        return;
+      }
+    }
+
+    // Optional GitHub URL Validation
+    let cleanGitHub = (githubUrl || '').trim();
+    if (cleanGitHub) {
+      const urlToTest = /^https?:\/\//i.test(cleanGitHub) ? cleanGitHub : `https://${cleanGitHub}`;
+      try {
+        const parsed = new URL(urlToTest);
+        if (!parsed.hostname.toLowerCase().includes('github.com')) {
+          res.status(400).json({ message: 'Please provide a valid GitHub profile URL (e.g. https://github.com/username).' });
+          return;
+        }
+        cleanGitHub = urlToTest;
+      } catch {
+        res.status(400).json({ message: 'Please provide a valid GitHub profile URL.' });
+        return;
+      }
+    }
+
+    // 4. Resume handling (Optional)
     let resumeUrl = (req.body.resumeUrl || '').trim();
     let resumeName = (req.body.resumeName || '').trim();
 
@@ -196,6 +242,11 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       const allowedExt = /\.(pdf|doc|docx)$/i;
       if (!allowedExt.test(req.file.originalname)) {
         res.status(400).json({ message: 'Invalid resume file type. Only PDF, DOC, and DOCX files are allowed.' });
+        return;
+      }
+
+      if (req.file.size > 10 * 1024 * 1024) {
+        res.status(400).json({ message: 'Resume file must be under 10MB.' });
         return;
       }
 
@@ -209,7 +260,7 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       resumeUrl = `/api/media/${asset._id}`;
       resumeName = req.file.originalname;
     } else if (req.body.resumeDataUrl || req.body.resumeBase64) {
-      // Decode DataURL / Base64 fallback
+      // Decode DataURL / Base64 fallback if provided
       try {
         const rawStr = (req.body.resumeDataUrl || req.body.resumeBase64) as string;
         const matches = rawStr.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
@@ -221,6 +272,11 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
           buffer = Buffer.from(matches[2], 'base64');
         } else {
           buffer = Buffer.from(rawStr, 'base64');
+        }
+
+        if (buffer.length > 10 * 1024 * 1024) {
+          res.status(400).json({ message: 'Resume file must be under 10MB.' });
+          return;
         }
 
         const asset = new MediaAsset({
@@ -235,11 +291,6 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       } catch (err) {
         console.error('Error saving base64 resume:', err);
       }
-    }
-
-    if (!resumeUrl) {
-      res.status(400).json({ message: 'Resume upload is mandatory. Please attach your resume (PDF, DOC, or DOCX).' });
-      return;
     }
 
     // 5. Check for duplicate application by email
@@ -260,8 +311,10 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       skills: skills.trim(),
       interestReason: finalReason,
       reason: finalReason,
-      resumeUrl,
-      resumeName: resumeName || 'Resume.pdf',
+      linkedinUrl: cleanLinkedIn,
+      githubUrl: cleanGitHub,
+      resumeUrl: resumeUrl || '',
+      resumeName: resumeName || '',
       feeAmount: FIXED_RECRUITMENT_FEE,
     });
 

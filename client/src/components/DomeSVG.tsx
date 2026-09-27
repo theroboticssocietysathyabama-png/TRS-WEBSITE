@@ -264,13 +264,6 @@ export default function DomeSVG({ active = true }: { active?: boolean }) {
         <path d="M 50 330 L 110 330 L 160 290" stroke="#00d4ff" strokeWidth="1.2" opacity="0.85" filter="url(#g1)" fill="none" />
       </g>
 
-      {/* ── Step 9: Centered Technical Coordinates Badge (Bottom Margin, Zero Dome Collision) ── */}
-      <g className="dome-part-extra">
-        <rect x="150" y="452" width="260" height="34" rx="6"
-          fill="rgba(2, 8, 24, 0.92)" stroke="rgba(0, 212, 255, 0.35)" strokeWidth="1.2" filter="url(#g1)" />
-        <text x="280" y="474" textAnchor="middle" fontFamily="Share Tech Mono, monospace" fontSize="14" fontWeight="700"
-          fill="#00d4ff" letterSpacing="1.5">LAT 12.878°N  LON 80.220°E</text>
-      </g>
     </svg>
   );
 }

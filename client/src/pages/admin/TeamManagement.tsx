@@ -7,6 +7,7 @@ import ImageCropper from '../../components/ImageCropper';
 import type { TeamMember } from '../../types';
 import Loader from '../../components/Loader';
 import TeamHeroManager from './TeamHeroManager';
+import { IconUsers, IconImage } from '../../components/admin/AdminIcons';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
 
 /* ── Divisions (Official Five TRS Teams) ── */
@@ -676,15 +677,17 @@ export default function TeamManagement() {
             type="button"
             className={`tm-subtab ${adminTab === 'members' ? 'active' : ''}`}
             onClick={() => setAdminTab('members')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            👥 Team Members ({members.length})
+            <IconUsers size={15} /> Team Members ({members.length})
           </button>
           <button
             type="button"
             className={`tm-subtab ${adminTab === 'hero' ? 'active' : ''}`}
             onClick={() => setAdminTab('hero')}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            🖼️ Team Page Hero
+            <IconImage size={15} /> Team Page Hero
           </button>
         </div>
 

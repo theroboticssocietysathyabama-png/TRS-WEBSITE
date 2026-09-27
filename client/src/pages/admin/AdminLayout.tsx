@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 const css = `
@@ -87,38 +87,53 @@ const css = `
 }
 
 .al-header {
-  padding: 30px 24px 24px;
+  padding: 24px 20px 20px;
   display: flex;
   align-items: center;
-  gap: 14px;
   flex-shrink: 0;
 }
+.al-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-decoration: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.al-brand:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
 .al-logo-img {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 1px solid var(--border2);
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  background: transparent;
   flex-shrink: 0;
-  box-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(0, 212, 255, 0.45));
+  transition: all 0.25s ease;
+}
+.al-brand:hover .al-logo-img {
+  filter: drop-shadow(0 0 16px rgba(0, 212, 255, 0.7));
 }
 .al-logo-title {
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 900;
+  font-size: 1.35rem;
+  font-weight: 850;
   color: #fff;
-  letter-spacing: .08em;
-  line-height: 1.2;
-  text-shadow: 0 0 8px rgba(0, 212, 255, 0.3);
+  letter-spacing: .06em;
+  line-height: 1.1;
+  text-shadow: 0 0 14px rgba(0, 212, 255, 0.45);
 }
 .al-logo-sub {
   font-family: var(--font-mono);
-  font-size: .64rem;
-  font-weight: 500;
+  font-size: .62rem;
+  font-weight: 600;
   color: var(--accent);
   letter-spacing: .12em;
   text-transform: uppercase;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .al-hr {
@@ -265,20 +280,8 @@ const css = `
   z-index: 2;
 }
 
-.al-mobile-ham {
+.al-mobile-header {
   display: none;
-  position: fixed;
-  top: 14px; left: 14px;
-  z-index: 105;
-  background: var(--sidebar);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--border2);
-  border-radius: 8px;
-  width: 38px; height: 38px;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-  cursor: pointer;
 }
 .al-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(4px); z-index: 99; }
 .al-overlay.show { display: block; }
@@ -287,7 +290,57 @@ const css = `
   .al-sidebar { transform: translateX(-100%); }
   .al-sidebar.open { transform: translateX(0); }
   .al-main { margin-left: 0; }
-  .al-mobile-ham { display: flex; }
+  .al-mobile-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 62px;
+    padding: 0 16px;
+    background: rgba(2, 5, 20, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border2);
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  }
+  .al-mobile-ham-btn {
+    background: rgba(0, 212, 255, 0.06);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .al-mobile-ham-btn:hover {
+    background: rgba(0, 212, 255, 0.16);
+    border-color: var(--accent);
+  }
+  .al-mobile-brand {
+    gap: 10px;
+  }
+  .al-mobile-logo-img {
+    width: 38px;
+    height: 38px;
+  }
+  .al-mobile-logo-title {
+    font-size: 1.15rem;
+  }
+  .al-mobile-logo-sub {
+    font-size: .56rem;
+  }
+  .al-content {
+    padding: 1.5rem 1rem;
+  }
 }
 `;
 
@@ -321,7 +374,7 @@ const NAV = [
     icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5V4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>,
   },
   {
-    to: '/admin/joiners', end: false, label: 'New Joiners',
+    to: '/admin/join-requests', end: false, label: 'Join Responses',
     icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>,
   },
   {
@@ -341,6 +394,29 @@ export default function AdminLayout() {
     }
   }, [isAdmin, navigate]);
 
+  // Prevent background scrolling when mobile drawer is open
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+
+  // Close mobile drawer on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && open) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
+
   const initials = admin?.name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() ?? 'A';
 
   if (!isAdmin) {
@@ -358,11 +434,17 @@ export default function AdminLayout() {
 
         <aside className={`al-sidebar${open ? ' open' : ''}`}>
           <div className="al-header">
-            <img src="/assets/logos/trs-logo.jpg" alt="TRS" className="al-logo-img" />
-            <div className="al-logo-text">
-              <div className="al-logo-title">TRS</div>
-              <div className="al-logo-sub">THE ROBOTICS SOCIETY</div>
-            </div>
+            <Link to="/admin" className="al-brand" onClick={() => setOpen(false)}>
+              <img
+                src="/assets/logos/trs-transparent-logo.png"
+                alt="TRS Logo"
+                className="al-logo-img"
+              />
+              <div className="al-logo-text">
+                <div className="al-logo-title">TRS</div>
+                <div className="al-logo-sub">THE ROBOTICS SOCIETY</div>
+              </div>
+            </Link>
           </div>
 
           <div className="al-hr" />
@@ -407,13 +489,26 @@ export default function AdminLayout() {
         </aside>
 
         <div className="al-main">
-          <button className="al-mobile-ham" onClick={() => setOpen(o => !o)} aria-label="Open menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-          </button>
+          <header className="al-mobile-header">
+            <button className="al-mobile-ham-btn" onClick={() => setOpen(o => !o)} aria-label="Toggle navigation menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+            <Link to="/admin" className="al-brand al-mobile-brand">
+              <img
+                src="/assets/logos/trs-transparent-logo.png"
+                alt="TRS Logo"
+                className="al-logo-img al-mobile-logo-img"
+              />
+              <div className="al-logo-text">
+                <div className="al-logo-title al-mobile-logo-title">TRS</div>
+                <div className="al-logo-sub al-mobile-logo-sub">ADMIN PORTAL</div>
+              </div>
+            </Link>
+          </header>
           <main className="al-content">
             <Outlet />
           </main>

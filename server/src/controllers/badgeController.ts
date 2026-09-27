@@ -8,14 +8,20 @@ const BADGE_LABELS: Record<string, string> = {
   'event-architect': 'Event Architect',
   'innovation-builder': 'Innovation Builder',
   'top-performer': 'Top Performer',
-  'hall-of-innovators': 'Hall of Innovators ★',
+  'hall-of-innovators': 'Hall of Innovators',
 };
 
 // GET /api/badges - Get all assigned badges
 export const getBadges = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const badges = await Badge.find().sort({ assignedAt: -1 });
-    res.json(badges);
+    const badges = await Badge.find().sort({ assignedAt: -1 }).lean();
+    const sanitized = badges.map(b => ({
+      ...b,
+      badgeLabel: (BADGE_LABELS[b.badgeType] || b.badgeLabel || b.badgeType)
+        .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|★|⭐/gu, '')
+        .trim(),
+    }));
+    res.json(sanitized);
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch badges', error: (error as Error).message });
   }

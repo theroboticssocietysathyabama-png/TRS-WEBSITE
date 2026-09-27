@@ -9,6 +9,7 @@ import {
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import type { TeamBackgroundConfig } from '../../types';
 import Loader from '../../components/Loader';
+import { IconImage, IconSave, IconTrash, IconEye, IconClose } from '../../components/admin/AdminIcons';
 
 const css = `
 .tbm-root {
@@ -501,9 +502,9 @@ export default function TeamBackgroundManager() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1rem' }}
+            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
           >
-            ✕
+            <IconClose size={14} />
           </button>
         </div>
       )}
@@ -511,8 +512,8 @@ export default function TeamBackgroundManager() {
       {/* Main Settings Card */}
       <div className="tbm-card">
         <div className="tbm-card-header">
-          <div className="tbm-card-title">
-            <span>🖼️</span> Team Page Background Configuration
+          <div className="tbm-card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <IconImage size={20} /> Team Page Background Configuration
           </div>
           <div className="tbm-toggle-wrap">
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: config.enabled ? '#00d4ff' : 'var(--text-dim)', fontWeight: 700 }}>
@@ -684,8 +685,9 @@ export default function TeamBackgroundManager() {
             className="tbm-btn tbm-btn-primary"
             onClick={handleSave}
             disabled={saving || uploading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            {saving ? 'Saving...' : '💾 Save Changes'}
+            <IconSave size={14} /> {saving ? 'Saving...' : 'Save Changes'}
           </button>
 
           <button
@@ -703,7 +705,7 @@ export default function TeamBackgroundManager() {
             onClick={handleRestoreDefault}
             disabled={saving || uploading}
           >
-            ↺ Restore Default
+            Restore Default
           </button>
 
           <button
@@ -711,8 +713,9 @@ export default function TeamBackgroundManager() {
             className="tbm-btn tbm-btn-danger"
             onClick={handleRemove}
             disabled={saving || uploading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            🗑️ Disable / Remove
+            <IconTrash size={14} /> Disable / Remove
           </button>
         </div>
       </div>
@@ -720,8 +723,8 @@ export default function TeamBackgroundManager() {
       {/* Real-time Interactive Live Preview */}
       <div className="tbm-card">
         <div className="tbm-card-header">
-          <div className="tbm-card-title">
-            <span>👁️</span> Real-time Live Preview
+          <div className="tbm-card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <IconEye size={18} /> Real-time Live Preview
           </div>
           <div className="tbm-view-toggle">
             <button

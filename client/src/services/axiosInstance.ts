@@ -78,6 +78,9 @@ axiosInstance.interceptors.response.use(
     if (error.response?.status === 401) {
       sessionStorage.removeItem('trs_jwt');
       sessionStorage.removeItem('trs_adm');
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+        window.location.href = '/login?expired=1';
+      }
     }
 
     // If server is unreachable or request timed out (common on poor mobile connections)

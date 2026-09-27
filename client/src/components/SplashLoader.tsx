@@ -53,25 +53,46 @@ const FADE_MS = 900; // matches the .splash-out opacity transition above
 export default function SplashLoader({ onDone }: { onDone: () => void }) {
   const [phase, setPhase] = useState<'in' | 'hold' | 'grow' | 'out'>('in');
   const timers = useRef<number[]>([]);
+  const completedRef = useRef(false);
 
+  // Lock body scroll while splash loader is active, restore on unmount
   useEffect(() => {
+    const origOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      timers.current.forEach((id) => window.clearTimeout(id));
+      document.body.style.overflow = origOverflow;
     };
   }, []);
 
-  const handleRevealComplete = useCallback(() => {
+  const triggerCompletion = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+
     setPhase('hold');
     timers.current.push(window.setTimeout(() => setPhase('grow'), HOLD_MS));
     timers.current.push(window.setTimeout(() => setPhase('out'), HOLD_MS + FADE_START_MS));
     timers.current.push(window.setTimeout(() => onDone(), HOLD_MS + FADE_START_MS + FADE_MS));
   }, [onDone]);
 
+  // Safety watchdog timer: if WebGL or device stalls, ensure website always appears cleanly
+  useEffect(() => {
+    const safetyTimeout = window.setTimeout(() => {
+      if (!completedRef.current) {
+        triggerCompletion();
+      }
+    }, (REVEAL_DURATION * 1000) + 1200);
+
+    return () => {
+      window.clearTimeout(safetyTimeout);
+      timers.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, [triggerCompletion]);
+
   return (
-    <div className={`splash-splash splash-${phase}`}>
+    <div className={`splash-splash splash-${phase}`} role="progressbar" aria-label="Loading The Robotics Society">
       <style>{css}</style>
       <div className="splash-canvasWrap">
-        <TRSLogoReveal duration={REVEAL_DURATION} onComplete={handleRevealComplete} />
+        <TRSLogoReveal duration={REVEAL_DURATION} onComplete={triggerCompletion} />
       </div>
     </div>
   );

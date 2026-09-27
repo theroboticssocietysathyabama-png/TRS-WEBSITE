@@ -1,5 +1,15 @@
 const css = `
-.hm-page { padding-top: 0; }
+.hm-page {
+  padding-top: 0;
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100vw;
+}
+
+/* Home page ticker placement: flush between Hero and Section 2 */
+.hm-page .ongoing-ticker-wrap {
+  margin-top: 0 !important;
+}
 
 /* ── Hero ─────────────────────────────────────────────── */
 .hm-hero {
@@ -42,20 +52,88 @@ const css = `
   background: transparent !important;
 }
 
-/* Dome — desktop only (>= 1024px), completely removed on screens < 1024px (lg) */
+/* ── Dome Architectural Blueprint System (Two-Layer Decoupled Architecture) ── */
 .hm-domeWrap {
   position: absolute;
-  right: -4%; top: 28%;
-  transform: translateY(-50%) scaleY(1.15);
-  transform-origin: center center;
-  width: 58%; max-width: 740px;
-  aspect-ratio: 1;
-  z-index: 2; pointer-events: none;
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(400px, 44vw, 680px);
+  max-height: 82vh;
+  aspect-ratio: 560 / 500;
+  z-index: 2;
+  pointer-events: none;
   opacity: 0.92;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-@media(max-width: 1024px) {
+
+.hm-domeParallax {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@media (min-width: 1024px) and (max-width: 1280px) {
   .hm-domeWrap {
-    display: none !important;
+    right: 1%;
+    width: clamp(370px, 42vw, 520px);
+    max-height: 76vh;
+    opacity: 0.88;
+  }
+}
+
+/* Tablet (768px - 1023px): Centered ambient blueprint watermark */
+@media (max-width: 1023px) {
+  .hm-domeWrap {
+    right: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(340px, 60vw, 480px);
+    max-height: 70vh;
+    opacity: 0.36;
+  }
+}
+
+/* Mobile Screens (< 768px down to 320px): Layered dome composition behind & around hero text */
+@media (max-width: 767px) {
+  .hm-domeWrap {
+    right: auto;
+    left: 50%;
+    top: calc(50% - clamp(140px, 20vh, 175px));
+    transform: translate(-50%, -50%);
+    width: min(88vw, 360px);
+    max-height: 65vh;
+    opacity: 0.36;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 700px) {
+  .hm-domeWrap {
+    top: calc(50% - 150px);
+  }
+}
+
+/* Compact Mobile (<= 360px) */
+@media (max-width: 360px) {
+  .hm-domeWrap {
+    top: calc(50% - 135px);
+    width: min(90vw, 310px);
+    opacity: 0.34;
+  }
+}
+
+/* Ultra-compact Mobile (<= 330px) */
+@media (max-width: 330px) {
+  .hm-domeWrap {
+    top: calc(50% - 120px);
+    width: min(92vw, 280px);
   }
 }
 
@@ -77,7 +155,7 @@ const css = `
     width: 100%;
     max-width: 600px;
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 1.5rem;
     align-items: center !important;
     text-align: center !important;
     display: flex;
@@ -85,15 +163,15 @@ const css = `
     justify-content: center;
   }
 }
-@media(max-width: 480px) {
+@media(max-width: 640px) {
   .hm-titleWrap {
-    padding: 0 1rem;
+    padding: 0 1.15rem;
     max-width: 100%;
   }
 }
-@media(max-width: 360px) {
+@media(max-width: 380px) {
   .hm-titleWrap {
-    padding: 0 0.75rem;
+    padding: 0 0.95rem;
   }
 }
 
@@ -548,14 +626,8 @@ const css = `
 .hm-aboutSection {
   position: relative;
   overflow: hidden;
-  padding: 5.5rem 0 5rem;
+  padding: 4.8rem 0;
   background: #010208;
-}
-.hm-aboutSection .container {
-  max-width: 1440px;
-  padding-left: 2rem;
-  padding-right: 2rem;
-  width: 100%;
 }
 .hm-aboutContainer {
   width: 100%;
@@ -569,56 +641,67 @@ const css = `
 }
 .hm-aboutHeading {
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.7vw, 2.25rem);
+  font-size: clamp(1.4rem, 2.3vw, 2.2rem);
   font-weight: 900;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #ffffff;
-  margin: 0 auto 2.2rem auto;
+  margin: 0 0 0.85rem 0;
   text-shadow: 0 0 25px rgba(0, 212, 255, 0.35);
   line-height: 1.25;
-  text-align: center;
+  text-align: left;
   width: 100%;
+}
+@media (min-width: 1024px) {
+  .hm-aboutHeading {
+    white-space: nowrap;
+  }
 }
 .hm-aboutTagline {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 4.2vw, 3rem);
+  font-size: clamp(1.75rem, 3.8vw, 2.8rem);
   font-weight: 900;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   background: linear-gradient(90deg, #ffffff 0%, #00d4ff 50%, #7de8ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 0 30px rgba(0, 212, 255, 0.35);
-  margin: 0 auto 1.75rem auto;
+  margin: 0 0 1.25rem 0;
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  align-self: center;
+  align-items: flex-start;
+  align-self: flex-start;
   line-height: 1.15;
-  text-align: center;
+  text-align: left;
   width: 100%;
 }
 .hm-aboutTagline::after {
   content: '';
   display: block;
-  width: 90px;
+  width: 70px;
   height: 2px;
-  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-  margin: 0.85rem auto 0;
+  background: linear-gradient(90deg, var(--cyan), transparent);
+  margin: 0.65rem 0 0 0;
   border-radius: 2px;
 }
 .hm-aboutParagraph {
   font-family: var(--font-body);
-  font-size: clamp(1.02rem, 1.45vw, 1.16rem);
+  font-size: clamp(1.02rem, 1.4vw, 1.15rem);
   font-weight: 500;
-  line-height: 1.58;
-  color: #ffffff;
+  line-height: 1.65;
+  color: rgba(225, 235, 255, 0.82);
   letter-spacing: 0.015em;
   margin: 0;
-  text-align: left;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   width: 100%;
   max-width: 100%;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
@@ -627,48 +710,56 @@ const css = `
 
 @media(max-width: 768px) {
   .hm-aboutSection {
-    padding: 4rem 0;
-  }
-  .hm-aboutSection .container {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+    padding: 3rem 0;
   }
   .hm-aboutHeading {
-    font-size: clamp(1.15rem, 4vw, 1.5rem);
+    font-size: clamp(1.25rem, 4.8vw, 1.65rem);
     letter-spacing: 0.08em;
-    margin-bottom: 1.75rem;
+    margin-bottom: 0.75rem;
+    white-space: normal;
   }
   .hm-aboutTagline {
-    font-size: clamp(1.6rem, 5.5vw, 2.2rem);
+    font-size: clamp(1.5rem, 5.2vw, 2.1rem);
     letter-spacing: 0.08em;
-    margin-bottom: 1rem;
+    margin-bottom: 1.15rem;
   }
   .hm-aboutTagline::after {
-    margin-top: 0.65rem;
+    margin-top: 0.55rem;
   }
   .hm-aboutParagraph {
-    line-height: 1.52;
+    line-height: 1.6;
+    font-size: 0.98rem;
   }
 }
 @media(max-width: 480px) {
   .hm-aboutSection {
-    padding: 3.2rem 0;
-  }
-  .hm-aboutSection .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding: 2.4rem 0;
   }
   .hm-aboutHeading {
-    font-size: 1.1rem;
+    font-size: clamp(1.2rem, 5.2vw, 1.5rem);
     letter-spacing: 0.06em;
+    margin-bottom: 0.7rem;
   }
   .hm-aboutTagline {
-    font-size: 1.55rem;
+    font-size: 1.5rem;
     letter-spacing: 0.06em;
+    margin-bottom: 1rem;
   }
   .hm-aboutParagraph {
     font-size: 0.95rem;
-    line-height: 1.5;
+    line-height: 1.58;
+  }
+}
+@media(max-width: 360px) {
+  .hm-aboutHeading {
+    font-size: 1.16rem;
+    letter-spacing: 0.05em;
+  }
+}
+@media(max-width: 330px) {
+  .hm-aboutHeading {
+    font-size: 1.12rem;
+    letter-spacing: 0.04em;
   }
 }
 .hm-sectionHeader { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:2.5rem; flex-wrap:wrap; gap:1rem; }
@@ -708,7 +799,7 @@ const css = `
 
 /* ── Robot 3D ─────────────────────────────────────── */
 .hm-robotSection {
-  padding: 6rem 0;
+  padding: 4.8rem 0;
   background: var(--bg1);
   position: relative;
   overflow: hidden;
@@ -729,7 +820,7 @@ const css = `
   text-transform: uppercase;
   color: #ffffff;
   text-align: center;
-  margin: 0 auto 2rem;
+  margin: 0 auto 1.75rem;
   text-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
   line-height: 1.25;
 }
@@ -784,8 +875,14 @@ const css = `
   line-height: 1.85;
   color: #e8f0ff;
   letter-spacing: 0.02em;
-  margin: 2.5rem auto 0;
-  text-align: center;
+  margin: 2rem auto 0;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   max-width: 920px;
 }
 
@@ -793,7 +890,7 @@ const css = `
 .hm-campusSection {
   position: relative;
   min-height: 520px;
-  padding: 5.5rem 0;
+  padding: 4.8rem 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -833,8 +930,14 @@ const css = `
   line-height: 1.85;
   color: #e8f0ff;
   letter-spacing: 0.02em;
-  margin: 1.5rem auto 2.5rem;
-  text-align: center;
+  margin: 1.25rem auto 2.2rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   max-width: 900px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
 }
@@ -881,9 +984,20 @@ const css = `
 }
 
 @media(max-width: 768px) {
+  .hm-robotSection {
+    padding: 3rem 0;
+  }
+  .hm-robotHeading {
+    margin-bottom: 1.4rem;
+  }
+  .hm-robotDesc {
+    font-size: 0.96rem;
+    line-height: 1.75;
+    margin-top: 1.5rem;
+  }
   .hm-campusSection {
-    padding: 4rem 0;
-    min-height: 480px;
+    padding: 3rem 0;
+    min-height: 440px;
   }
   .hm-campusBg {
     background-position: center 20%;
@@ -895,8 +1009,8 @@ const css = `
   }
   .hm-campusDesc {
     font-size: 0.96rem;
-    line-height: 1.8;
-    margin: 1.25rem auto 2rem;
+    line-height: 1.75;
+    margin: 1rem auto 1.75rem;
   }
 }
 @media(max-width: 600px) {
@@ -924,8 +1038,12 @@ const css = `
   }
 }
 @media(max-width: 480px) {
+  .hm-robotSection {
+    padding: 2.4rem 0;
+  }
   .hm-campusSection {
-    padding: 3.5rem 0;
+    padding: 2.4rem 0;
+    min-height: 400px;
   }
   .hm-campusBg {
     background-position: center 18%;
@@ -938,7 +1056,23 @@ const css = `
 /* ── CTA ──────────────────────────────────────────── */
 .hm-ctaSection { background:var(--bg1); }
 .hm-ctaContent { text-align:center; position:relative; z-index:1; }
-.hm-ctaDesc { font-size:1.05rem; color:rgba(232,240,255,1); max-width:540px; margin:1.25rem auto 0; line-height:1.8; }
+.hm-ctaDesc {
+  font-size: 1.05rem;
+  color: rgba(232,240,255,1);
+  max-width: 540px;
+  margin: 1.25rem auto 0;
+  line-height: 1.8;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+@media(max-width: 480px) {
+  .hm-ctaDesc { font-size:0.95rem; line-height:1.68; margin:0.85rem auto 0; }
+}
 
 /* ── Responsive ───────────────────────────────────── */
 @media(max-width:900px) {
@@ -1024,17 +1158,16 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       {/* Minimal dark star/particle field — fixed full-page background */}
       {splashDone && <HeroCanvas fixed />}
 
-      {/* ── TICKER ────────────────────────────────────────── */}
-      <TickerBar />
-
       {/* ── HERO ──────────────────────────────────────────── */}
       <section className={"hm-hero"}>
         {/* Dark futuristic robotics/AI laboratory background visual system */}
         <HeroLabBackground active={splashDone} />
 
-        {/* Dome SVG — right decorative element with step-by-step progressive reveal */}
-        <div className={"hm-domeWrap"} data-parallax="0.18">
-          <DomeSVG active={splashDone} />
+        {/* Dome SVG — architectural blueprint with two-layer decoupled positioning & parallax */}
+        <div className={"hm-domeWrap"}>
+          <div className={"hm-domeParallax"} data-parallax="0.08">
+            <DomeSVG active={splashDone} />
+          </div>
         </div>
 
         {/* Title + sub — left aligned */}
@@ -1056,6 +1189,9 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
         </div>
       </section>
 
+      {/* ── TICKER ────────────────────────────────────────── */}
+      <TickerBar />
+
       {/* ── ABOUT TRS ─────────────────────────────────────── */}
       <section className={`section section-dark ${"hm-aboutSection"}`}>
         <div className="container">
@@ -1074,7 +1210,7 @@ export default function Home({ splashDone = false }: { splashDone?: boolean }) {
       </section>
 
       {/* ── CAMPUS ────────────────────────────────────────── */}
-      <section className={"hm-campusSection"}>
+      <section id="campus" className={"hm-campusSection"}>
         <div className={"hm-campusBg"} style={{ backgroundImage: "url('/assets/backgrounds/campus-bg.jpg')" }} data-parallax="0.06" />
         <div className={"hm-campusOverlay"} />
         <div className={`container ${"hm-campusContent"}`} data-reveal="up">

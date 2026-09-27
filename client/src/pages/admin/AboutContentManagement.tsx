@@ -430,25 +430,25 @@ export default function AboutContentManagement() {
         {/* Sub-navigation tabs for maximum user-friendliness */}
         <div className="ac-subtabs">
           <button className={`ac-subtab ${activeTab === 'hero' ? 'active' : ''}`} onClick={() => setActiveTab('hero')}>
-            ⬡ Hero & Media
+            Hero &amp; Media
           </button>
           <button className={`ac-subtab ${activeTab === 'mission' ? 'active' : ''}`} onClick={() => setActiveTab('mission')}>
-            🎯 Mission & Stats
+            Mission &amp; Stats
           </button>
           <button className={`ac-subtab ${activeTab === 'values' ? 'active' : ''}`} onClick={() => setActiveTab('values')}>
-            💎 Values & Culture
+            Values &amp; Culture
           </button>
           <button className={`ac-subtab ${activeTab === 'timeline' ? 'active' : ''}`} onClick={() => setActiveTab('timeline')}>
-            ⏳ Timeline
+            Timeline
           </button>
           <button className={`ac-subtab ${activeTab === 'faculty' ? 'active' : ''}`} onClick={() => setActiveTab('faculty')}>
-            👨‍🏫 Faculty
+            Faculty
           </button>
           <button className={`ac-subtab ${activeTab === 'ticker' ? 'active' : ''}`} onClick={() => setActiveTab('ticker')}>
-            📡 Ticker Manager
+            Ticker Manager
           </button>
           <button className={`ac-subtab ${activeTab === 'preview' ? 'active' : ''}`} onClick={() => setActiveTab('preview')}>
-            👁 Live Preview
+            Live Preview
           </button>
         </div>
 
@@ -459,7 +459,7 @@ export default function AboutContentManagement() {
           <div className="ac-panel">
             <section className="ac-section">
               <div className="ac-section-head">
-                <div className="ac-section-title">Hero Section & Visual Media</div>
+                <div className="ac-section-title">Hero Section &amp; Visual Media</div>
                 <div className="ac-section-sub">Configure top headers, buttons, and background slideshow/videos</div>
               </div>
               <div className="ac-section-body">
@@ -493,7 +493,7 @@ export default function AboutContentManagement() {
                 </div>
                 <div className="ac-field" style={{ background: 'rgba(0,212,255,.05)', border: '1px solid rgba(0,212,255,.2)', padding: '1rem', borderRadius: 10, margin: '1rem 0' }}>
                   <label className="ac-label" style={{ color: 'var(--accent)', fontWeight: 800, fontSize: '.78rem', marginBottom: '.4rem' }}>
-                    🎬 HERO MEDIA TRANSITION MODE
+                    HERO MEDIA TRANSITION MODE
                   </label>
                   <div style={{ fontSize: '.8rem', color: 'var(--text-dim)', marginBottom: '.75rem' }}>
                     Choose transition animation style for background hero media slideshow on public About page.
@@ -507,7 +507,7 @@ export default function AboutContentManagement() {
                         style={{ padding: '.65rem 1.4rem', textTransform: 'uppercase', fontWeight: 800 }}
                         onClick={() => setContent(c => ({ ...c, hero: { ...c.hero, mediaTransition: mode } }))}
                       >
-                        {mode === 'fade' ? '✨ Fade Transition' : '↔ Slide Transition'}
+                        {mode === 'fade' ? 'Fade Transition' : 'Slide Transition'}
                       </button>
                     ))}
                   </div>
@@ -1044,7 +1044,7 @@ export default function AboutContentManagement() {
             <section className="ac-section">
               <div className="ac-section-head">
                 <div>
-                  <div className="ac-section-title">📡 Live Website Ticker Manager</div>
+                  <div className="ac-section-title">Live Website Ticker Manager</div>
                   <div className="ac-section-sub">Manage scrolling announcements, event alerts, top performers, and news</div>
                 </div>
                 <button

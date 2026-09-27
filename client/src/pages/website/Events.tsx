@@ -57,7 +57,13 @@ const css = `
   line-height: 1.95;
   letter-spacing: 0.015em;
   margin: 0 auto;
-  text-align: center;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   max-width: 920px;
 }
 
@@ -205,102 +211,16 @@ const css = `
   font-size: 0.95rem;
   color: rgba(232, 240, 255, 0.72);
   line-height: 1.75;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
-/* Event Coordinators Block */
-.ev-coordinators-block {
-  margin-top: 1.25rem;
-  padding-top: 1.1rem;
-  border-top: 1px solid rgba(0, 212, 255, 0.14);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.ev-coordinators-label {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--cyan);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ev-coordinators-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-.ev-coord-card-public {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(2, 6, 22, 0.7);
-  border: 1px solid rgba(0, 212, 255, 0.18);
-  border-radius: 12px;
-  padding: 8px 12px;
-  transition: all 0.25s ease;
-}
-.ev-coord-card-public:hover {
-  background: rgba(0, 212, 255, 0.06);
-  border-color: rgba(0, 212, 255, 0.4);
-  transform: translateX(3px);
-}
-.ev-coord-photo-circle {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center;
-  border: 2px solid var(--cyan);
-  box-shadow: 0 0 12px rgba(0, 212, 255, 0.35);
-  flex-shrink: 0;
-  background: #010208;
-}
-.ev-coord-fallback-circle {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, rgba(0, 212, 255, 0.2), rgba(3, 8, 28, 0.9));
-  border: 2px solid var(--cyan);
-  color: var(--cyan);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 0 12px rgba(0, 212, 255, 0.3);
-}
-.ev-coord-details {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.ev-coord-name {
-  font-family: var(--font-display);
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ev-coord-designation {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cyan);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
+
 
 /* Event Meta */
 .ev-card-bottom {
@@ -463,21 +383,25 @@ const css = `
 
 @media (max-width: 768px) {
   .ev-hero { padding: 3.5rem 0 2.5rem; }
-  .ev-grid { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; gap: 1.5rem; }
+  .ev-grid { grid-template-columns: 1fr; width: 100%; max-width: 100%; margin: 0; gap: 1.5rem; }
 }
 
 @media (max-width: 640px) {
-  .ev-grid { grid-template-columns: 1fr; gap: 1.25rem; max-width: 100%; }
-  .ev-card { padding: 1.4rem 1.2rem; min-height: auto; }
+  .ev-grid { grid-template-columns: 1fr; gap: 1.25rem; max-width: 100%; width: 100%; margin: 0; }
+  .ev-card { padding: 1.4rem 1.2rem; min-height: auto; width: 100%; }
   .ev-meta-grid { grid-template-columns: 1fr; gap: 0.45rem; }
   .ev-tabs { gap: 0.5rem; margin-bottom: 2rem; }
   .ev-tab { padding: 8px 18px; font-size: 0.74rem; letter-spacing: 0.1em; min-height: 44px; }
 }
 
 @media (max-width: 480px) {
-  .ev-card { padding: 1.25rem 1rem; border-radius: 16px; }
+  .ev-hero { padding: 2.75rem 0 2rem; }
+  .ev-heroTitle { margin-bottom: 1rem; }
+  .ev-heroDesc { font-size: 0.98rem; line-height: 1.7; }
+  .ev-tabs { margin-bottom: 1.75rem; }
+  .ev-card { padding: 1.25rem 1.15rem; border-radius: 16px; width: 100%; }
   .ev-title { font-size: 1.25rem; }
-  .ev-desc { font-size: 0.92rem; line-height: 1.72; }
+  .ev-desc { font-size: 0.92rem; line-height: 1.68; }
 }
 `;
 
@@ -586,46 +510,6 @@ export default function Events() {
 
                       <h3 className="ev-title">{e.title}</h3>
                       <p className="ev-desc">{e.desc || e.description}</p>
-
-                      {/* ── Event Coordinators Section (Hidden if none) ── */}
-                      {e.coordinators && e.coordinators.length > 0 && (
-                        <div className="ev-coordinators-block">
-                          <div className="ev-coordinators-label">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                              <circle cx="9" cy="7" r="4" />
-                              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                            </svg>
-                            Event Coordinators
-                          </div>
-                          <div className="ev-coordinators-grid">
-                            {e.coordinators.map((c, idx) => {
-                              const isObj = c.memberId && typeof c.memberId === 'object';
-                              const name = (isObj ? (c.memberId as any).name : c.name) || 'Event Coordinator';
-                              const photo = (isObj ? (c.memberId as any).photo : c.photo) || '';
-                              const initial = name ? name[0]?.toUpperCase() : 'C';
-
-                              return (
-                                <div key={idx} className="ev-coord-card-public">
-                                  {photo ? (
-                                    <img src={photo} alt={name} className="ev-coord-photo-circle" />
-                                  ) : (
-                                    <div className="ev-coord-fallback-circle">{initial}</div>
-                                  )}
-                                  <div className="ev-coord-details">
-                                    <span className="ev-coord-name">{name}</span>
-                                    <span className="ev-coord-designation">
-                                      <span style={{ width: 4, height: 4, borderRadius: '50%', background: 'var(--cyan)' }} />
-                                      Event Coordinator
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
                     </div>
 
                     <div className="ev-card-bottom">
@@ -659,11 +543,6 @@ export default function Events() {
                             className="ev-cta-btn"
                             onClick={() => handleViewGallery(e._id)}
                           >
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                              <circle cx="8.5" cy="8.5" r="1.5"/>
-                              <polyline points="21 15 16 10 5 21"/>
-                            </svg>
                             View Gallery →
                           </button>
                         ) : (

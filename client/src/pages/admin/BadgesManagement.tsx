@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Loader from '../../components/Loader';
 import { getBadges, assignBadge, deleteBadge, clearAllBadges } from '../../services/badgeService';
 import axiosInstance from '../../services/axiosInstance';
+import { getBadgeIcon, cleanBadgeLabel } from '../../utils/badgeIcons';
 import type { Badge, BadgeType } from '../../types/badge';
 import type { TeamMember } from '../../types';
 
@@ -34,7 +35,7 @@ const css = `
 .badge-table th { font-family:var(--font-mono); font-size:.68rem; color:var(--accent); letter-spacing:.1em; text-transform:uppercase; background:rgba(1,2,8,.5); }
 .badge-table tr:hover td { background:rgba(0,212,255,.03); }
 
-.t-badge-pill { font-family:var(--font-mono); font-size:.7rem; font-weight:700; padding:.2rem .6rem; border-radius:4px; text-transform:uppercase; display:inline-block; border:1px solid currentColor; }
+.t-badge-pill { font-family:var(--font-mono); font-size:.7rem; font-weight:700; padding:.22rem .65rem; border-radius:4px; text-transform:uppercase; display:inline-flex; align-items:center; gap:6px; border:1px solid currentColor; }
 .t-badge-pill.future-builder { color:#00d4ff; border-color:rgba(0,212,255,.4); background:rgba(0,212,255,.1); }
 .t-badge-pill.event-architect { color:#a078ff; border-color:rgba(160,120,255,.4); background:rgba(160,120,255,.1); }
 .t-badge-pill.innovation-builder { color:#00ffa0; border-color:rgba(0,255,160,.4); background:rgba(0,255,160,.1); }
@@ -170,24 +171,39 @@ export default function BadgesManagement() {
         {/* Category Cards */}
         <div className="bm-cards">
           <div className="bm-card">
-            <div className="bm-card-val" style={{ color: '#00d4ff' }}>{counts['future-builder']}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="bm-card-val" style={{ color: '#00d4ff' }}>{counts['future-builder']}</div>
+              <span style={{ color: '#00d4ff', opacity: 0.85 }}>{getBadgeIcon('future-builder', 20)}</span>
+            </div>
             <div className="bm-card-lbl">Future Builders</div>
           </div>
           <div className="bm-card">
-            <div className="bm-card-val" style={{ color: '#a078ff' }}>{counts['event-architect']}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="bm-card-val" style={{ color: '#a078ff' }}>{counts['event-architect']}</div>
+              <span style={{ color: '#a078ff', opacity: 0.85 }}>{getBadgeIcon('event-architect', 20)}</span>
+            </div>
             <div className="bm-card-lbl">Event Architects</div>
           </div>
           <div className="bm-card">
-            <div className="bm-card-val" style={{ color: '#00ffa0' }}>{counts['innovation-builder']}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="bm-card-val" style={{ color: '#00ffa0' }}>{counts['innovation-builder']}</div>
+              <span style={{ color: '#00ffa0', opacity: 0.85 }}>{getBadgeIcon('innovation-builder', 20)}</span>
+            </div>
             <div className="bm-card-lbl">Innovation Builders</div>
           </div>
           <div className="bm-card">
-            <div className="bm-card-val" style={{ color: '#ffd200' }}>{counts['top-performer']}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="bm-card-val" style={{ color: '#ffd200' }}>{counts['top-performer']}</div>
+              <span style={{ color: '#ffd200', opacity: 0.85 }}>{getBadgeIcon('top-performer', 20)}</span>
+            </div>
             <div className="bm-card-lbl">Top Performers</div>
           </div>
           <div className="bm-card">
-            <div className="bm-card-val" style={{ color: '#ff8200' }}>{counts['hall-of-innovators']}</div>
-            <div className="bm-card-lbl">Hall of Innovators ★</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="bm-card-val" style={{ color: '#ff8200' }}>{counts['hall-of-innovators']}</div>
+              <span style={{ color: '#ff8200', opacity: 0.85 }}>{getBadgeIcon('hall-of-innovators', 20)}</span>
+            </div>
+            <div className="bm-card-lbl">Hall of Innovators</div>
           </div>
         </div>
 
@@ -277,14 +293,17 @@ export default function BadgesManagement() {
                         <strong style={{ color: '#fff' }}>{b.memberName}</strong>
                       </td>
                       <td>
-                        <span className={`t-badge-pill ${b.badgeType}`}>{b.badgeLabel}</span>
+                        <span className={`t-badge-pill ${b.badgeType}`}>
+                          {getBadgeIcon(b.badgeType, 12)}
+                          <span>{cleanBadgeLabel(b.badgeLabel, b.badgeType)}</span>
+                        </span>
                       </td>
                       <td style={{ color: 'var(--text-dim)', fontSize: '.78rem' }}>
                         {new Date(b.assignedAt).toLocaleDateString()}
                       </td>
                       <td>
                         <button className="btn-danger" onClick={() => handleDelete(b._id)}>
-                          ✕ Remove
+                          Remove
                         </button>
                       </td>
                     </tr>

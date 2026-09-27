@@ -13,7 +13,7 @@ const css = `
   z-index: 1;
   pointer-events: none;
   overflow: hidden;
-  background: radial-gradient(ellipse at 55% 42%, #02071a 0%, #01040f 55%, #000206 100%);
+  background: radial-gradient(ellipse at 50% 45%, #02071a 0%, #01040f 55%, #000206 100%);
 }
 
 .lab-bg-svg {
@@ -67,16 +67,16 @@ function HeroLabBackgroundComponent({ active = true }: HeroLabBackgroundProps) {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* Fading mask for upper-left perspective matrix grid */}
-          <linearGradient id="matrixFade" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
-            <stop offset="45%" stopColor="#ffffff" stopOpacity="0.25" />
-            <stop offset="75%" stopColor="#ffffff" stopOpacity="0.06" />
+          {/* Fading mask for centered perspective matrix grid */}
+          <radialGradient id="matrixFade" cx="50%" cy="20%" r="55%">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
+            <stop offset="45%" stopColor="#ffffff" stopOpacity="0.3" />
+            <stop offset="75%" stopColor="#ffffff" stopOpacity="0.08" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
-          </linearGradient>
+          </radialGradient>
 
           <mask id="matrixMask">
-            <rect x="0" y="0" width="700" height="420" fill="url(#matrixFade)" />
+            <rect x="120" y="0" width="1200" height="460" fill="url(#matrixFade)" />
           </mask>
 
           {/* Restrained subtle glow for optical nodes */}
@@ -107,73 +107,82 @@ function HeroLabBackgroundComponent({ active = true }: HeroLabBackgroundProps) {
         </defs>
 
         {/* ══════════════════════════════════════════════════════════════════
-            LAYER 2: PERSPECTIVE MATRIX (Upper-Left 3D CAD Grid)
-            Receding into distance towards vanishing point (420, 60)
+            LAYER 2: PERSPECTIVE MATRIX (Centered 3D CAD Grid)
+            Receding into distance towards center vanishing point (720, 75)
            ══════════════════════════════════════════════════════════════════ */}
         <g className="lab-perspective-matrix" mask="url(#matrixMask)">
-          {/* Vanishing converging depth rays */}
-          <line x1="-80" y1="460" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="-30" y1="380" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="20" y1="300" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="70" y1="230" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="130" y1="170" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="200" y1="120" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="280" y1="85" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
-          <line x1="360" y1="68" x2="420" y2="60" stroke="#0077aa" strokeWidth="0.85" />
+          {/* Converging depth rays centered towards VP (720, 75) */}
+          <line x1="220" y1="460" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="330" y1="390" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="450" y1="320" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="560" y1="250" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="650" y1="180" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="720" y1="480" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="790" y1="180" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="880" y1="250" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="990" y1="320" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="1110" y1="390" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
+          <line x1="1220" y1="460" x2="720" y2="75" stroke="#0077aa" strokeWidth="0.85" />
 
-          {/* Perspective transverse grid lines (depth spacing exponentially compresses) */}
-          <line x1="-50" y1="440" x2="460" y2="120" stroke="#005588" strokeWidth="0.75" />
-          <line x1="-20" y1="360" x2="450" y2="105" stroke="#005588" strokeWidth="0.75" />
-          <line x1="20" y1="290" x2="445" y2="92" stroke="#005588" strokeWidth="0.75" />
-          <line x1="70" y1="230" x2="440" y2="82" stroke="#005588" strokeWidth="0.7" />
-          <line x1="130" y1="180" x2="435" y2="74" stroke="#005588" strokeWidth="0.65" />
-          <line x1="200" y1="140" x2="430" y2="68" stroke="#005588" strokeWidth="0.6" />
-          <line x1="280" y1="105" x2="426" y2="64" stroke="#005588" strokeWidth="0.55" />
-          <line x1="360" y1="80" x2="423" y2="61" stroke="#005588" strokeWidth="0.5" />
+          {/* Perspective transverse grid lines */}
+          <line x1="240" y1="440" x2="1200" y2="440" stroke="#005588" strokeWidth="0.75" />
+          <line x1="310" y1="360" x2="1130" y2="360" stroke="#005588" strokeWidth="0.75" />
+          <line x1="390" y1="290" x2="1050" y2="290" stroke="#005588" strokeWidth="0.75" />
+          <line x1="470" y1="230" x2="970" y2="230" stroke="#005588" strokeWidth="0.7" />
+          <line x1="540" y1="180" x2="900" y2="180" stroke="#005588" strokeWidth="0.65" />
+          <line x1="600" y1="140" x2="840" y2="140" stroke="#005588" strokeWidth="0.6" />
+          <line x1="650" y1="110" x2="790" y2="110" stroke="#005588" strokeWidth="0.55" />
+          <line x1="685" y1="90" x2="755" y2="90" stroke="#005588" strokeWidth="0.5" />
 
-          {/* Axis labels in CAD matrix */}
-          <text x="32" y="48" fontFamily="Share Tech Mono, monospace" fontSize="8" fill="rgba(0, 150, 220, 0.45)" letterSpacing="1.5">
+          {/* Axis labels in CAD matrix centered */}
+          <text x="720" y="48" textAnchor="middle" fontFamily="Share Tech Mono, monospace" fontSize="8" fill="rgba(0, 150, 220, 0.45)" letterSpacing="1.5">
             GRID_AXIS // 3D_CAD_PERSPECTIVE
           </text>
-          <text x="32" y="60" fontFamily="Share Tech Mono, monospace" fontSize="7" fill="rgba(0, 120, 180, 0.35)" letterSpacing="1">
-            VP [420.0, 060.0] // FOV 54°
+          <text x="720" y="60" textAnchor="middle" fontFamily="Share Tech Mono, monospace" fontSize="7" fill="rgba(0, 120, 180, 0.35)" letterSpacing="1">
+            VP [720.0, 075.0] // FOV 68°
           </text>
         </g>
 
         {/* ══════════════════════════════════════════════════════════════════
             LAYER 3 & 6: CIRCUIT-BOARD TRACES & VISUAL CONNECTIONS
-            Continuous horizontal PCB traces flowing across behind center to right machine
+            Continuous horizontal PCB traces centered across hero
            ══════════════════════════════════════════════════════════════════ */}
         <g className="lab-circuit-traces" stroke="url(#traceGrad)" fill="none">
-          {/* Main Bus Line 1 (Upper Horizontal Conduit - terminates before dome zone) */}
-          <path d="M 60 210 L 240 210 L 270 240 L 480 240 L 510 270 L 710 270" strokeWidth="1.1" />
-          <circle cx="240" cy="210" r="2.5" fill="#0077aa" />
-          <circle cx="510" cy="270" r="2" fill="#0077aa" />
-          <circle cx="710" cy="270" r="2.5" fill="#0088bb" />
+          {/* Main Bus Line 1 (Upper Horizontal Conduit - centered) */}
+          <path d="M 240 210 L 440 210 L 470 240 L 680 240 L 710 270 L 760 270 L 790 240 L 1000 240 L 1030 210 L 1200 210" strokeWidth="1.1" />
+          <circle cx="440" cy="210" r="2.5" fill="#0077aa" />
+          <circle cx="680" cy="240" r="2" fill="#0077aa" />
+          <circle cx="760" cy="270" r="2.5" fill="#0088bb" />
+          <circle cx="1000" cy="240" r="2.5" fill="#00aacc" />
 
-          {/* Main Bus Line 2 (Mid Center Conduit - terminates before dome zone) */}
-          <path d="M 120 342 L 310 342 L 340 312 L 560 312 L 590 342 L 720 342" strokeWidth="1.3" />
-          <circle cx="310" cy="342" r="2.5" fill="#0077aa" />
-          <circle cx="590" cy="342" r="2.5" fill="#0099cc" />
-          <circle cx="720" cy="342" r="2.5" fill="#00aacc" />
+          {/* Main Bus Line 2 (Mid Center Conduit - centered) */}
+          <path d="M 180 342 L 390 342 L 420 312 L 660 312 L 690 342 L 750 342 L 780 312 L 1020 312 L 1050 342 L 1260 342" strokeWidth="1.3" />
+          <circle cx="390" cy="342" r="2.5" fill="#0077aa" />
+          <circle cx="660" cy="312" r="2.5" fill="#0099cc" />
+          <circle cx="750" cy="342" r="2.5" fill="#00aacc" />
+          <circle cx="1020" cy="312" r="2.5" fill="#00bbdd" />
+          <circle cx="1050" cy="342" r="3" fill="#00d4ff" />
 
-          {/* Lower Bus Line 3 (Lower Horizontal Conduit - terminates before dome zone) */}
-          <path d="M 180 474 L 390 474 L 420 444 L 670 444 L 700 474" strokeWidth="1.0" />
-          <circle cx="390" cy="474" r="2" fill="#005588" />
-          <circle cx="700" cy="474" r="2.5" fill="#0088bb" />
+          {/* Lower Bus Line 3 (Lower Horizontal Conduit - centered) */}
+          <path d="M 220 474 L 440 474 L 470 444 L 700 444 L 730 474 L 770 474 L 800 444 L 1030 444 L 1060 474 L 1220 474" strokeWidth="1.0" />
+          <circle cx="440" cy="474" r="2" fill="#005588" />
+          <circle cx="700" cy="444" r="2.5" fill="#0088bb" />
+          <circle cx="770" cy="474" r="2.5" fill="#0088bb" />
+          <circle cx="1030" cy="444" r="2.5" fill="#00aacc" />
 
           {/* Secondary branching traces & IC pads */}
-          <path d="M 480 240 L 480 190 L 530 190" strokeWidth="0.8" />
-          <rect x="530" y="184" width="28" height="12" stroke="#0077aa" strokeWidth="0.8" fill="rgba(0, 119, 170, 0.05)" />
-          <text x="534" y="193" fontFamily="Share Tech Mono, monospace" fontSize="5.5" fill="rgba(0, 170, 220, 0.45)">IC_PWR</text>
+          <path d="M 470 240 L 470 190 L 520 190" strokeWidth="0.8" />
+          <rect x="520" y="184" width="28" height="12" stroke="#0077aa" strokeWidth="0.8" fill="rgba(0, 119, 170, 0.05)" />
+          <text x="524" y="193" fontFamily="Share Tech Mono, monospace" fontSize="5.5" fill="rgba(0, 170, 220, 0.45)">IC_PWR</text>
 
-          <path d="M 640 444 L 640 400 L 680 400" strokeWidth="0.8" />
-          <circle cx="680" cy="400" r="2" fill="#0077aa" />
+          <path d="M 970 342 L 970 388 L 1040 388" strokeWidth="0.8" />
+          <rect x="1040" y="382" width="34" height="12" stroke="#0099cc" strokeWidth="0.8" fill="rgba(0, 153, 204, 0.05)" />
+          <text x="1044" y="391" fontFamily="Share Tech Mono, monospace" fontSize="5.5" fill="rgba(0, 212, 255, 0.5)">BUS_LINK</text>
 
           {/* Animated data pulses moving through main circuit lines */}
-          <path d="M 60 210 L 240 210 L 270 240 L 480 240 L 510 270 L 710 270"
+          <path d="M 240 210 L 440 210 L 470 240 L 680 240 L 710 270 L 760 270 L 790 240 L 1000 240 L 1030 210 L 1200 210"
             stroke="#00d4ff" strokeWidth="1.4" className="lab-trace-pulse" opacity="0.6" />
-          <path d="M 120 342 L 310 342 L 340 312 L 560 312 L 590 342 L 720 342"
+          <path d="M 180 342 L 390 342 L 420 312 L 660 312 L 690 342 L 750 342 L 780 312 L 1020 312 L 1050 342 L 1260 342"
             stroke="#00d4ff" strokeWidth="1.4" className="lab-trace-pulse" opacity="0.65" />
         </g>
 

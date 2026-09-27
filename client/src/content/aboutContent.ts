@@ -11,12 +11,11 @@ import type {
 export const ABOUT_CONTENT_KEY = 'trs_aboutContent';
 
 const DEFAULT_STATS: AboutStat[] = [
-  { value: '120+', label: 'Active Members' },
-  { value: '34', label: 'Projects Built' },
-  { value: '18', label: 'Awards Won' },
+  { value: '20+', label: 'Active Members' },
+  { value: '2+', label: 'Projects Built' },
+  { value: '0', label: 'Awards Won' },
   { value: '2', label: 'Years Active' },
-  { value: '8', label: 'Workshops/Yr' },
-  { value: '5', label: 'Partner Labs' },
+  { value: '2', label: 'Workshops/Yr' },
 ];
 
 const DEFAULT_HISTORY: AboutHistoryItem[] = [
@@ -57,9 +56,9 @@ export const DEFAULT_FACULTY_CONTENT: AboutFacultyContent = {
   coordinatorsTitleAccent: 'Coordinators',
   convenors: [
     {
-      name: 'Dr. G. Sundar',
-      role: 'Professor & Head',
-      dept: 'Department of Mechatronics & Automation',
+      name: 'Dr. SENENDURU SRINIVASALU',
+      role: 'Head of the Department',
+      dept: 'Department of Computer Science and Engineering Specialization',
       photo: '',
       email: 'convenor.trs@sathyabama.ac.in',
       linkedin: '',
@@ -67,19 +66,27 @@ export const DEFAULT_FACULTY_CONTENT: AboutFacultyContent = {
   ],
   coordinators: [
     {
-      name: 'Dr. S. Ramesh',
-      role: 'Associate Professor',
-      dept: 'Department of Electronics & Communication',
+      name: 'Dr.B. Sathiyaprasad',
+      role: 'Assistant Professor',
+      dept: 'Department of Computer Science and Engineering',
       photo: '',
       email: 'coordinator1.trs@sathyabama.ac.in',
       linkedin: '',
     },
     {
-      name: 'Dr. M. Lakshmi',
+      name: 'Dr.S. Sreeji',
       role: 'Assistant Professor',
-      dept: 'Department of Computer Science & AI',
+      dept: 'Department of Computer Science and Engineering',
       photo: '',
       email: 'coordinator2.trs@sathyabama.ac.in',
+      linkedin: '',
+    },
+    {
+      name: 'Dr.D. Menaka',
+      role: 'Assistant Professor',
+      dept: 'Department of Computer Science and Engineering',
+      photo: '',
+      email: 'coordinator3.trs@sathyabama.ac.in',
       linkedin: '',
     },
   ],
@@ -98,7 +105,7 @@ export const DEFAULT_ABOUT_CONTENT: AboutContent = {
       { value: '2', label: 'Years Active' },
     ],
     media: [
-      { type: 'image', src: '/assets/backgrounds/sist-dome.jpg', title: 'Sathyabama Dome' },
+      { type: 'video', src: '/api/media/6a8db6424fa8ec018f80f2bd', title: 'About TRS Video' },
     ],
     mediaTransition: 'fade',
   },

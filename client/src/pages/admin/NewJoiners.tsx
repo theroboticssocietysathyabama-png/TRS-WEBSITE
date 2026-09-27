@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchJoinRequests, fetchRecruitmentStatus, updateRecruitmentStatus } from '../../services/website/websiteService';
 import Loader from '../../components/Loader';
+import { IconDownload, IconInfo, IconFile, IconExternalLink } from '../../components/admin/AdminIcons';
 
 interface JoinRequest {
   _id: string;
@@ -13,6 +14,8 @@ interface JoinRequest {
   skills?: string;
   interestReason?: string;
   reason?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
   resumeUrl?: string;
   resumeName?: string;
   feeAmount?: number;
@@ -21,7 +24,7 @@ interface JoinRequest {
 
 const css = `
 .nj-root { display: flex; flex-direction: column; gap: 2rem; }
-.nj-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.nj-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.25rem; flex-wrap: wrap; }
 .nj-title {
   font-family: var(--font-display);
   font-size: 1.8rem;
@@ -31,6 +34,41 @@ const css = `
   text-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
 }
 .nj-subtitle { font-size: 0.95rem; color: var(--text-dim); margin-top: 0.4rem; }
+
+.nj-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.nj-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 212, 255, 0.12);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+.nj-export-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: #010208;
+  box-shadow: 0 0 16px rgba(0, 212, 255, 0.35);
+  transform: translateY(-1px);
+}
+.nj-export-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 /* ── Recruitment Status Control Bar ── */
 .nj-status-bar {
@@ -146,6 +184,33 @@ const css = `
   box-shadow: 0 0 16px rgba(0, 212, 255, 0.15);
 }
 
+@media (max-width: 640px) {
+  .nj-header-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nj-search-input {
+    width: 100%;
+  }
+  .nj-export-btn {
+    justify-content: center;
+  }
+}
+
+.nj-notice-banner {
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  color: #00d4ff;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  padding: 8px 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .nj-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -213,12 +278,13 @@ const css = `
   color: var(--text-dim);
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   padding-bottom: 0.85rem;
 }
-.nj-meta-item { display: flex; align-items: flex-start; gap: 6px; }
-.nj-meta-label { color: rgba(255,255,255,0.45); min-width: 55px; font-family: var(--font-mono); font-size: 0.7rem; }
+.nj-meta-item { display: flex; align-items: flex-start; gap: 8px; }
+.nj-meta-label { color: rgba(255,255,255,0.45); min-width: 68px; font-family: var(--font-mono); font-size: 0.7rem; flex-shrink: 0; }
+.nj-meta-val { color: rgba(232, 240, 255, 0.88); word-break: break-word; font-size: 0.82rem; }
 
 .nj-card-reason { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
 .nj-reason-title {
@@ -279,6 +345,20 @@ const css = `
   box-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
   transform: translateY(-1px);
 }
+
+.nj-no-resume {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(232, 240, 255, 0.45);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  padding: 8px 14px;
+  border-radius: 8px;
+  margin-top: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 `;
 
 function getResumeUrl(url?: string): string {
@@ -299,6 +379,8 @@ export default function NewJoiners() {
   const [recruitmentOpen, setRecruitmentOpen] = useState(true);
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState('');
 
   useEffect(() => {
     Promise.all([
@@ -327,6 +409,82 @@ export default function NewJoiners() {
     setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const handleExportCSV = () => {
+    if (requests.length === 0) {
+      setExportNotice('No responses available to export.');
+      setTimeout(() => setExportNotice(''), 3500);
+      return;
+    }
+
+    setIsExporting(true);
+    setExportNotice('');
+
+    try {
+      const headers = [
+        'Full Name',
+        'Email Address',
+        'Phone Number',
+        'Academic Year',
+        'Branch / Department',
+        'Preferred Team',
+        'Skills & Expertise',
+        'LinkedIn Profile',
+        'GitHub Profile',
+        'Statement of Interest',
+        'Resume Name',
+        'Resume URL',
+        'Submission Date'
+      ];
+
+      const escapeCSV = (val: unknown): string => {
+        if (val === null || val === undefined) return '""';
+        const str = String(val).replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const rows = requests.map(r => {
+        const resumeLink = r.resumeUrl ? getResumeUrl(r.resumeUrl) : 'Not provided';
+        const resumeName = r.resumeName || (r.resumeUrl ? 'Document' : 'Not provided');
+        const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleString() : 'N/A';
+        const statement = r.interestReason || r.reason || 'Not provided';
+
+        return [
+          escapeCSV(r.name || 'Not provided'),
+          escapeCSV(r.email || 'Not provided'),
+          escapeCSV(r.phone || 'Not provided'),
+          escapeCSV(r.year || 'Not provided'),
+          escapeCSV(r.branch || 'Not provided'),
+          escapeCSV(r.team || 'General'),
+          escapeCSV(r.skills || 'Not provided'),
+          escapeCSV(r.linkedinUrl || 'Not provided'),
+          escapeCSV(r.githubUrl || 'Not provided'),
+          escapeCSV(statement),
+          escapeCSV(resumeName),
+          escapeCSV(resumeLink),
+          escapeCSV(dateStr)
+        ].join(',');
+      });
+
+      const csvContent = [headers.map(escapeCSV).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.setAttribute('download', `trs-join-responses-${today}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Failed to export responses:', err);
+      setExportNotice('Failed to generate export file. Please try again.');
+      setTimeout(() => setExportNotice(''), 3500);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const filtered = requests.filter(r => {
     const s = search.toLowerCase();
     const reasonText = r.interestReason || r.reason || '';
@@ -337,6 +495,8 @@ export default function NewJoiners() {
       (r.branch && r.branch.toLowerCase().includes(s)) ||
       (r.team && r.team.toLowerCase().includes(s)) ||
       (r.skills && r.skills.toLowerCase().includes(s)) ||
+      (r.linkedinUrl && r.linkedinUrl.toLowerCase().includes(s)) ||
+      (r.githubUrl && r.githubUrl.toLowerCase().includes(s)) ||
       reasonText.toLowerCase().includes(s)
     );
   });
@@ -349,16 +509,34 @@ export default function NewJoiners() {
       <div className="nj-header">
         <div>
           <h1 className="nj-title">New Joiners & Recruitment</h1>
-          <p className="nj-subtitle">Review applications, examine resumes, and control the recruitment status.</p>
+          <p className="nj-subtitle">Review applications, examine portfolios, and control recruitment status.</p>
         </div>
-        <input
-          type="text"
-          className="nj-search-input"
-          placeholder="Search by name, email, skills, team..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
+        <div className="nj-header-controls">
+          <button
+            type="button"
+            className="nj-export-btn"
+            onClick={handleExportCSV}
+            disabled={isExporting}
+          >
+            <IconDownload size={14} />
+            <span>{isExporting ? 'Exporting...' : 'Export Responses (CSV)'}</span>
+          </button>
+          <input
+            type="text"
+            className="nj-search-input"
+            placeholder="Search by name, email, skills, team..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </div>
       </div>
+
+      {exportNotice && (
+        <div className="nj-notice-banner">
+          <IconInfo size={14} />
+          <span>{exportNotice}</span>
+        </div>
+      )}
 
       {/* Recruitment Status Control Bar */}
       <div className="nj-status-bar">
@@ -384,8 +562,8 @@ export default function NewJoiners() {
           {statusLoading
             ? 'Updating Status...'
             : recruitmentOpen
-            ? '✕ Close Recruitment'
-            : '✓ Reopen Recruitment'}
+            ? 'Close Recruitment'
+            : 'Reopen Recruitment'}
         </button>
       </div>
 
@@ -424,36 +602,68 @@ export default function NewJoiners() {
                     </div>
                     <div className="nj-meta-item">
                       <span className="nj-meta-label">Year:</span>
-                      <span style={{ color: '#fff' }}>{r.year}</span>
+                      <span className="nj-meta-val">{r.year || 'Not provided'}</span>
                     </div>
-                    {r.branch && (
-                      <div className="nj-meta-item">
-                        <span className="nj-meta-label">Branch:</span>
-                        <span style={{ color: '#fff' }}>{r.branch}</span>
-                      </div>
-                    )}
-                    {r.skills && (
-                      <div className="nj-meta-item">
-                        <span className="nj-meta-label">Skills:</span>
-                        <span style={{ color: '#00d4ff' }}>{r.skills}</span>
-                      </div>
-                    )}
+                    <div className="nj-meta-item">
+                      <span className="nj-meta-label">Branch:</span>
+                      <span className="nj-meta-val">{r.branch || 'Not provided'}</span>
+                    </div>
+                    <div className="nj-meta-item">
+                      <span className="nj-meta-label">Skills:</span>
+                      <span className="nj-meta-val" style={{ color: r.skills ? '#00d4ff' : 'rgba(232, 240, 255, 0.45)' }}>
+                        {r.skills || 'Not provided'}
+                      </span>
+                    </div>
+                    <div className="nj-meta-item">
+                      <span className="nj-meta-label">LinkedIn:</span>
+                      {r.linkedinUrl ? (
+                        <a
+                          href={r.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        >
+                          View Profile ↗
+                        </a>
+                      ) : (
+                        <span className="nj-meta-val" style={{ color: 'rgba(232, 240, 255, 0.45)' }}>Not provided</span>
+                      )}
+                    </div>
+                    <div className="nj-meta-item">
+                      <span className="nj-meta-label">GitHub:</span>
+                      {r.githubUrl ? (
+                        <a
+                          href={r.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                        >
+                          View Profile ↗
+                        </a>
+                      ) : (
+                        <span className="nj-meta-val" style={{ color: 'rgba(232, 240, 255, 0.45)' }}>Not provided</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {reasonText && (
-                  <div className="nj-card-reason">
-                    <span className="nj-reason-title">Team Interest / Statement:</span>
-                    <p className={`nj-reason-text ${!isExp ? 'nj-reason-collapsed' : ''}`}>
-                      {reasonText}
-                    </p>
-                    {reasonText.length > 90 && (
-                      <button className="nj-expand-btn" onClick={() => toggleExpand(r._id)}>
-                        {isExp ? 'Show Less ▴' : 'Read Full Statement ▾'}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <div className="nj-card-reason">
+                  <span className="nj-reason-title">Team Interest / Statement:</span>
+                  {reasonText ? (
+                    <>
+                      <p className={`nj-reason-text ${!isExp ? 'nj-reason-collapsed' : ''}`}>
+                        {reasonText}
+                      </p>
+                      {reasonText.length > 90 && (
+                        <button className="nj-expand-btn" onClick={() => toggleExpand(r._id)}>
+                          {isExp ? 'Show Less ▴' : 'Read Full Statement ▾'}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <span style={{ fontSize: '0.82rem', color: 'rgba(232, 240, 255, 0.45)' }}>Not provided</span>
+                  )}
+                </div>
 
                 {r.resumeUrl ? (
                   <a
@@ -462,11 +672,15 @@ export default function NewJoiners() {
                     rel="noopener noreferrer"
                     className="nj-resume-btn"
                   >
-                    <span>📄 View Resume ({r.resumeName || 'Document'}) ↗</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <IconFile size={13} /> View Resume ({r.resumeName || 'Document'}) <IconExternalLink size={12} />
+                    </span>
                   </a>
                 ) : (
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'rgba(232,240,255,0.45)', marginTop: '0.5rem' }}>
-                    📄 No resume attached (legacy application)
+                  <div className="nj-no-resume">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <IconFile size={13} /> Resume: Not provided
+                    </span>
                   </div>
                 )}
               </div>

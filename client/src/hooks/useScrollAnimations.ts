@@ -46,16 +46,17 @@ export function useScrollAnimations(containerRef: RefObject<HTMLElement | null>,
       }
 
       const fromVarsFor = (style: string): gsap.TweenVars => {
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
         switch (style) {
           case 'down':    return { opacity: 0, y: -48 };
-          case 'left':    return { opacity: 0, x: -60 };
-          case 'right':   return { opacity: 0, x: 60 };
+          case 'left':    return { opacity: 0, x: isMobile ? 0 : -60, y: isMobile ? 40 : 0 };
+          case 'right':   return { opacity: 0, x: isMobile ? 0 : 60, y: isMobile ? 40 : 0 };
           case 'fade':    return { opacity: 0 };
           case 'scale':   return { opacity: 0, scale: 0.86 };
           case 'clip-y':  return { opacity: 0, clipPath: 'inset(100% 0% 0% 0%)' };
           case 'clip-x':  return { opacity: 0, clipPath: 'inset(0% 100% 0% 0%)' };
           case 'up':
-          default:        return { opacity: 0, y: 56 };
+          default:        return { opacity: 0, y: isMobile ? 40 : 56 };
         }
       };
       const toVarsFor = (style: string): gsap.TweenVars => {

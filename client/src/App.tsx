@@ -106,6 +106,38 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
     }
   }, []);
 
+  // Update dynamic document.title per route for SEO and tab usability
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      '/': 'The Robotics Society — Sathyabama',
+      '/about': 'About | The Robotics Society — Sathyabama',
+      '/team': 'Team & Divisions | The Robotics Society — Sathyabama',
+      '/events': 'Events & Workshops | The Robotics Society — Sathyabama',
+      '/gallery': 'Gallery | The Robotics Society — Sathyabama',
+      '/blog': 'Blogs & Research | The Robotics Society — Sathyabama',
+      '/join': 'Join TRS | Membership Intake',
+      '/login': 'Admin Portal | TRS Sathyabama',
+      '/admin': 'Admin Dashboard | TRS',
+      '/admin/team': 'Team Management | TRS Admin',
+      '/admin/events': 'Events Management | TRS Admin',
+      '/admin/gallery': 'Gallery Management | TRS Admin',
+      '/admin/blog': 'Blog Management | TRS Admin',
+      '/admin/badges': 'Badges Management | TRS Admin',
+      '/admin/about': 'About CMS | TRS Admin',
+      '/admin/settings': 'Settings | TRS Admin',
+      '/admin/join-requests': 'Join Responses | TRS Admin',
+      '/admin/joiners': 'Join Responses | TRS Admin',
+    };
+
+    if (titles[pathname]) {
+      document.title = titles[pathname];
+    } else if (pathname.startsWith('/admin')) {
+      document.title = 'Admin Portal | TRS';
+    } else if (!pathname.startsWith('/blog/')) {
+      document.title = 'The Robotics Society — Sathyabama';
+    }
+  }, [pathname]);
+
   // Second safety net for the same reset
   useLayoutEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -149,6 +181,7 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
             <Route path="about" element={<AboutContentManagement />} />
             <Route path="settings" element={<Settings />} />
             <Route path="joiners" element={<NewJoiners />} />
+            <Route path="join-requests" element={<NewJoiners />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

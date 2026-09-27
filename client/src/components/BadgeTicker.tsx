@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getBadges } from '../services/badgeService';
+import { getBadgeIcon, cleanBadgeLabel } from '../utils/badgeIcons';
 import type { Badge } from '../types/badge';
-
-
 
 const css = `
 .ach-ticker-outer {
@@ -60,6 +59,9 @@ const css = `
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 .ach-ticker-item .t-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 800;
@@ -162,7 +164,10 @@ export default function BadgeTicker() {
             {displayBadges.map((badge, idx) => (
               <div className="ach-ticker-item" key={`${badge._id}-${idx}`}>
                 <span className="t-name">{badge.memberName}</span>
-                <span className={`t-badge ${badge.badgeType}`}>{badge.badgeLabel}</span>
+                <span className={`t-badge ${badge.badgeType}`}>
+                  {getBadgeIcon(badge.badgeType, 12)}
+                  <span>{cleanBadgeLabel(badge.badgeLabel, badge.badgeType)}</span>
+                </span>
                 <span className="ach-ticker-sep">✦</span>
               </div>
             ))}

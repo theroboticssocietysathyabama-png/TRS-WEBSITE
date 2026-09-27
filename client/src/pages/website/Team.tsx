@@ -138,14 +138,23 @@ const css = `
   line-height: 1.72;
   letter-spacing: 0.015em;
   margin: 0 auto;
-  text-align: center;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 .tm-heroDesc p {
   margin: 0 0 0.6rem 0;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 .tm-heroDesc p:last-child {
   margin-bottom: 0;
+}
+.tm-heroSubtitle {
+  text-align: center !important;
 }
 
 /* Tablet Responsive Breakpoints (768px - 1024px) */
@@ -234,67 +243,316 @@ const css = `
   }
 }
 
-/* ── Division / Team Filter Tabs ── */
-.tm-tabs-wrap {
+/* ── Members Section & Sticky Navigation Bar ── */
+.tm-members-section {
+  padding-top: 0 !important;
+  position: relative;
+}
+
+.tm-sticky-division-bar {
+  position: sticky;
+  top: 72px; /* Sticks right below the fixed website header */
+  z-index: 95;
+  background: rgba(1, 4, 16, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(0, 212, 255, 0.16);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(0, 212, 255, 0.05);
+  padding: 0.85rem 0;
+  margin-bottom: 2.5rem;
+  transition: top 0.25s ease, background 0.25s ease, padding 0.25s ease;
+}
+
+/* ── Desktop Horizontal Segmented Navigation Bar ── */
+.tm-division-desktop-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: 100%;
+  background: rgba(4, 9, 28, 0.82);
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  border-radius: 12px;
+  padding: 5px;
+  box-sizing: border-box;
+  box-shadow: 
+    0 8px 30px rgba(0, 0, 0, 0.55), 
+    inset 0 1px 1px rgba(255, 255, 255, 0.08);
+}
+
+.tm-division-tab-btn {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin: 0 auto 2.5rem auto;
-  max-width: 1000px;
-  padding: 0 0.75rem;
-}
-@media (max-width: 480px) {
-  .tm-tabs-wrap {
-    gap: 0.5rem;
-    margin-bottom: 2rem;
-    padding: 0 0.25rem;
-  }
-}
-
-.tm-tab-btn {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  gap: 8px;
+  height: 44px;
+  padding: 0 0.85rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8fa5c5;
+  font-family: var(--font-display, sans-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 0.7rem 1.4rem;
-  border-radius: 24px;
-  background: rgba(4, 12, 34, 0.85);
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  color: #e8f0ff;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   outline: none;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(0, 212, 255, 0.04);
+  white-space: nowrap;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  box-sizing: border-box;
   touch-action: manipulation;
 }
-@media (max-width: 480px) {
-  .tm-tab-btn {
-    font-size: 0.72rem;
-    padding: 0.55rem 1.1rem;
-    letter-spacing: 0.1em;
+
+.tm-division-tab-btn:hover {
+  color: #f0f6ff;
+  background: rgba(0, 212, 255, 0.06);
+  border-color: rgba(0, 212, 255, 0.16);
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.35);
+}
+
+.tm-division-tab-btn.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.22) 0%, rgba(2, 22, 54, 0.85) 100%);
+  border-color: rgba(0, 212, 255, 0.6);
+  box-shadow: 
+    0 0 18px rgba(0, 212, 255, 0.28), 
+    inset 0 0 10px rgba(0, 212, 255, 0.15), 
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.7);
+  font-weight: 800;
+}
+
+.tm-division-tab-laser {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: #00d4ff;
+  box-shadow: 0 0 8px #00d4ff, 0 0 14px rgba(0, 212, 255, 0.8);
+}
+
+.tm-division-tab-count {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--cyan);
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  transition: all 0.2s ease;
+}
+
+.tm-division-tab-btn.active .tm-division-tab-count {
+  background: rgba(0, 212, 255, 0.25);
+  border-color: rgba(0, 212, 255, 0.55);
+  color: #ffffff;
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.4);
+}
+
+.tm-division-tab-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* ── Mobile / Tablet Compact Division Selector ── */
+.tm-division-mobile-nav {
+  display: none;
+  position: relative;
+  width: 100%;
+}
+
+.tm-division-trigger-btn {
+  width: 100%;
+  height: 48px;
+  padding: 0 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(3, 8, 26, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), 0 0 14px rgba(0, 212, 255, 0.12);
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  box-sizing: border-box;
+  outline: none;
+  touch-action: manipulation;
+}
+
+.tm-division-trigger-btn:hover,
+.tm-division-trigger-btn:focus-visible {
+  border-color: rgba(0, 212, 255, 0.65);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 212, 255, 0.25);
+}
+
+.tm-division-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tm-division-trigger-prefix {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  opacity: 0.85;
+}
+
+.tm-division-trigger-name {
+  font-family: var(--font-display, sans-serif);
+  font-size: 0.95rem;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.5);
+}
+
+.tm-division-trigger-count {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  color: #8fa5c5;
+  font-weight: 600;
+}
+
+.tm-division-chevron {
+  color: var(--cyan);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+
+.tm-division-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* Dropdown popover list */
+.tm-division-dropdown-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: rgba(2, 6, 22, 0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 212, 255, 0.38);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9), 0 0 25px rgba(0, 212, 255, 0.2);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: tmDropIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tmDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-.tm-tab-btn:hover {
-  color: #ffffff;
-  border-color: var(--cyan);
-  background: rgba(0, 212, 255, 0.18);
-  box-shadow: 0 0 20px rgba(0, 212, 255, 0.35);
-  transform: translateY(-2px);
+.tm-division-dropdown-item {
+  width: 100%;
+  height: 44px;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8fa5c5;
+  font-family: var(--font-display, sans-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-sizing: border-box;
+  text-decoration: none;
+  outline: none;
+  touch-action: manipulation;
 }
 
-.tm-tab-btn.active {
-  color: #010208;
-  background: #00d4ff;
-  border-color: #00d4ff;
-  font-weight: 900;
-  box-shadow: 0 0 24px rgba(0, 212, 255, 0.65), 0 0 8px #ffffff;
-  transform: translateY(-1px);
+.tm-division-dropdown-item:hover,
+.tm-division-dropdown-item:focus-visible {
+  background: rgba(0, 212, 255, 0.08);
+  color: #ffffff;
+  border-color: rgba(0, 212, 255, 0.2);
+}
+
+.tm-division-dropdown-item.active {
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.2) 0%, rgba(3, 16, 42, 0.85) 100%);
+  color: #ffffff;
+  border-color: rgba(0, 212, 255, 0.55);
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
+  font-weight: 800;
+}
+
+.tm-division-item-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tm-division-item-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tm-division-item-count {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  color: #8fa5c5;
+}
+
+.tm-division-dropdown-item.active .tm-division-item-count {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+/* ── Responsive Switching ── */
+@media (max-width: 860px) {
+  .tm-sticky-division-bar {
+    top: 66px;
+    padding: 0.65rem 0;
+    margin-bottom: 2rem;
+  }
+  .tm-division-desktop-nav {
+    display: none;
+  }
+  .tm-division-mobile-nav {
+    display: block;
+  }
+}
+
+@media (max-width: 480px) {
+  .tm-sticky-division-bar {
+    top: 66px;
+    padding: 0.55rem 0;
+    margin-bottom: 1.5rem;
+  }
+  .tm-division-trigger-btn {
+    height: 46px;
+    padding: 0 0.95rem;
+  }
+  .tm-division-trigger-name {
+    font-size: 0.88rem;
+  }
 }
 
 /* ── Members Grid ── */
@@ -515,54 +773,109 @@ const css = `
 
 .tm-member-role {
   font-family: var(--font-body);
-  font-size: 0.92rem;
+  font-size: 1.04rem;
   font-weight: 700;
-  color: #00d4ff;
-  margin: 0 0 3px 0;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  color: #30d8ff;
+  margin: 0 0 2px 0;
+  line-height: 1.25;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  letter-spacing: 0.01em;
 }
 
-.tm-member-role.purple { color: #c084fc; }
-.tm-member-role.gold { color: #facc15; }
-.tm-member-role.orange { color: #fb923c; }
-.tm-member-role.green { color: #4ade80; }
+.tm-member-role.purple { color: #d8b4fe; }
+.tm-member-role.gold { color: #fde047; }
+.tm-member-role.orange { color: #fdba74; }
+.tm-member-role.green { color: #86efac; }
+
+.tm-member-dept {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #cce3ff;
+  margin: 0 0 0.35rem 0;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
 
 .tm-member-team {
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 600;
-  color: rgba(240, 246, 255, 0.9);
+  color: rgba(200, 220, 250, 0.85);
   margin: 0 0 2px 0;
   letter-spacing: 0.01em;
 }
 
-.tm-member-dept {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: rgba(0, 212, 255, 0.8);
-  margin: 0 0 0.4rem 0;
-  letter-spacing: 0.04em;
-}
-
-/* Skills Tag Chips */
+/* ── Premium Technical Chip Skills ── */
 .tm-skills-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 0.4rem 0 0.85rem;
+  align-items: center;
+  gap: 6px 7px;
+  margin: 0.45rem 0 0.85rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .tm-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: rgba(4, 12, 32, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(0, 212, 255, 0.32);
+  box-shadow: inset 0 0 8px rgba(0, 212, 255, 0.08), 0 2px 5px rgba(0, 0, 0, 0.45);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+  max-width: 100%;
+}
+
+.tm-skill-chip:hover {
+  background: rgba(0, 212, 255, 0.18);
+  border-color: rgba(0, 212, 255, 0.75);
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.4), inset 0 0 10px rgba(0, 212, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+.tm-skill-icon {
+  width: 6.5px;
+  height: 6.5px;
+  color: var(--cyan);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 3px rgba(0, 212, 255, 0.8));
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.tm-skill-chip:hover .tm-skill-icon {
+  transform: scale(1.2);
+  filter: drop-shadow(0 0 6px rgba(0, 212, 255, 1));
+}
+
+.tm-skill-text {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  color: #00d4ff;
-  background: rgba(0, 212, 255, 0.12);
-  border: 1px solid rgba(0, 212, 255, 0.35);
-  padding: 3px 9px;
-  border-radius: 6px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #f0f7ff;
+  text-shadow: 0 0 8px rgba(0, 212, 255, 0.35);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+  transition: color 0.25s ease, text-shadow 0.25s ease;
+}
+
+.tm-skill-chip:hover .tm-skill-text {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(0, 212, 255, 0.65);
 }
 
 /* Circular Glass Social Buttons */
@@ -630,18 +943,27 @@ const css = `
 @media (max-width: 480px) {
   .tm-grid {
     grid-template-columns: 1fr;
-    max-width: 340px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    gap: 1.25rem;
   }
   .tm-card {
     border-radius: 16px;
-    min-height: 380px;
+    min-height: 360px;
+    width: 100%;
   }
   .tm-card-photo {
     object-position: center 15%;
   }
   .tm-member-name {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
+  }
+  .tm-member-role {
+    font-size: 0.96rem;
+  }
+  .tm-member-dept {
+    font-size: 0.78rem;
   }
   .tm-default-strip {
     padding: 2rem 1.15rem 1rem;
@@ -649,10 +971,28 @@ const css = `
   .tm-hover-overlay {
     padding: 1.4rem 1.15rem;
   }
+  .tm-skills-wrap {
+    gap: 5px 6px;
+    margin: 0.35rem 0 0.75rem;
+  }
+  .tm-skill-chip {
+    height: 22px;
+    padding: 0 7px;
+    gap: 5px;
+    border-radius: 4px;
+  }
+  .tm-skill-icon {
+    width: 6px;
+    height: 6px;
+  }
+  .tm-skill-text {
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
+  }
 }
 `;
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import BadgeTicker from '../../components/BadgeTicker';
@@ -660,11 +1000,14 @@ import { fetchTeam } from '../../services/website/websiteService';
 import { getBadges } from '../../services/badgeService';
 import { fetchTeamBackground } from '../../services/admin/teamBackgroundService';
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
-import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
+import { normalizeTeam } from '../../constants/teams';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
+import { getBadgeIcon, cleanBadgeLabel } from '../../utils/badgeIcons';
 import type { TeamMember, TeamBackgroundConfig } from '../../types';
 import type { Badge } from '../../types/badge';
+
+const DIVISIONS = ['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'] as const;
 
 export default function Team() {
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -673,10 +1016,68 @@ export default function Team() {
   const [bgImageError, setBgImageError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [selectedDivision, setSelectedDivision] = useState<string>('Admin');
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [tappedCardId, setTappedCardId] = useState<string | null>(null);
 
   const heroRef = useRef<HTMLElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const divisionCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      'Admin': 0,
+      'Technical': 0,
+      'Management': 0,
+      'Design & Media': 0,
+      'Logistics': 0,
+    };
+    members.forEach(m => {
+      const norm = normalizeTeam(m.division || m.team);
+      counts[norm] = (counts[norm] || 0) + 1;
+    });
+    return counts;
+  }, [members]);
+
+  const handleDivisionClick = (divName: string) => {
+    setSelectedDivision(divName);
+    setIsDropdownOpen(false);
+
+    const sectionEl = document.getElementById('members-section');
+    if (sectionEl) {
+      const rect = sectionEl.getBoundingClientRect();
+      const navOffset = window.innerWidth <= 860 ? 66 : 72;
+      if (rect.top < navOffset) {
+        window.scrollTo({
+          top: window.scrollY + rect.top - navOffset,
+          behavior: 'smooth'
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside, { passive: true });
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDropdownOpen]);
 
   useEffect(() => {
     const heroEl = heroRef.current;
@@ -711,59 +1112,36 @@ export default function Team() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Official Five TRS Teams
-  const DIVISIONS = OFFICIAL_TEAMS;
-
   // Filter members strictly by selected division (source of truth is m.team or m.division)
-  const filteredMembers = members.filter(m => {
-    const memberTeam = normalizeTeam(m.division || m.team);
-    return memberTeam.toLowerCase() === selectedDivision.toLowerCase();
-  });
+  // Badge-assigned members are sorted to the top within each division
+  const filteredMembers = members
+    .filter(m => {
+      const memberTeam = normalizeTeam(m.division || m.team);
+      return memberTeam.toLowerCase() === selectedDivision.toLowerCase();
+    })
+    .sort((a, b) => {
+      const aBadge = badges.some(
+        bd => (bd.memberId && bd.memberId === a._id) || (bd.memberName && bd.memberName.toLowerCase() === a.name.toLowerCase())
+      );
+      const bBadge = badges.some(
+        bd => (bd.memberId && bd.memberId === b._id) || (bd.memberName && bd.memberName.toLowerCase() === b.name.toLowerCase())
+      );
+      if (aBadge && !bBadge) return -1;
+      if (!aBadge && bBadge) return 1;
+      return 0;
+    });
 
   const getMemberBadge = (m: TeamMember) => {
     const assigned = badges.find(
       b => (b.memberId && b.memberId === m._id) || (b.memberName && b.memberName.toLowerCase() === m.name.toLowerCase())
     );
     if (assigned && assigned.badgeType) {
-      return { label: assigned.badgeLabel || assigned.badgeType, type: assigned.badgeType };
+      return {
+        label: cleanBadgeLabel(assigned.badgeLabel, assigned.badgeType),
+        type: assigned.badgeType,
+      };
     }
     return null;
-  };
-
-  const getBadgeIcon = (badgeType: string) => {
-    switch (badgeType) {
-      case 'event-architect':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#c084fc' }}>
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-          </svg>
-        );
-      case 'hall-of-innovators':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#fb923c' }}>
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-          </svg>
-        );
-      case 'top-performer':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#facc15' }}>
-            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z"/><path d="M17 5h2a2 2 0 010 4h-1M7 5H5a2 2 0 000 4h1"/>
-          </svg>
-        );
-      case 'innovation-builder':
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ color: '#4ade80' }}>
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-          </svg>
-        );
-      case 'future-builder':
-      default:
-        return (
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ color: '#38bdf8' }}>
-            <circle cx="12" cy="12" r="9"/><polygon points="12 8 16 12 12 16 8 12 12 8"/>
-          </svg>
-        );
-    }
   };
 
   const getRoleColorClass = (roleStr?: string) => {
@@ -818,7 +1196,7 @@ export default function Team() {
                 <div className="tm-hero-text-backdrop">
                   <h1 className="tm-heroTitle">OUR <span className="accent">TEAM</span></h1>
                   <div className="tm-heroDesc">
-                    <p style={{ color: 'var(--cyan)', fontWeight: 700, marginBottom: '0.45rem' }}>
+                    <p className="tm-heroSubtitle" style={{ color: 'var(--cyan)', fontWeight: 700, marginBottom: '0.45rem', textAlign: 'center' }}>
                       Meet the people behind The Robotics Society
                     </p>
                     <p>
@@ -836,23 +1214,98 @@ export default function Team() {
       <BadgeTicker />
 
       {/* ── MEMBERS GRID ── */}
-      <section id="members-section" className={`section section-dark`}>
-        <div className="container">
-          {/* Division Filter Buttons / Tabs (Strictly 5 Divisions) */}
-          {!loading && members.length > 0 && (
-            <div className="tm-tabs-wrap" data-reveal="fade">
-              {DIVISIONS.map(divName => (
+      <section id="members-section" className={`section section-dark tm-members-section`}>
+        {/* Sticky Division Navigation Bar */}
+        {!loading && members.length > 0 && (
+          <div className="tm-sticky-division-bar">
+            <div className="container">
+              {/* Desktop Horizontal Segmented Navigation Bar */}
+              <div className="tm-division-desktop-nav" role="tablist" aria-label="TRS Divisions">
+                {DIVISIONS.map(divName => {
+                  const isActive = selectedDivision.toLowerCase() === divName.toLowerCase();
+                  const count = divisionCounts[divName] || 0;
+                  return (
+                    <button
+                      key={divName}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      tabIndex={0}
+                      className={`tm-division-tab-btn ${isActive ? 'active' : ''}`}
+                      onClick={() => handleDivisionClick(divName)}
+                    >
+                      <span>{divName.toUpperCase()}</span>
+                      <span className="tm-division-tab-count">{count}</span>
+                      {isActive && <span className="tm-division-tab-laser" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Mobile / Tablet Compact Division Selector */}
+              <div className="tm-division-mobile-nav" ref={dropdownRef}>
                 <button
-                  key={divName}
                   type="button"
-                  className={`tm-tab-btn ${selectedDivision === divName ? 'active' : ''}`}
-                  onClick={() => setSelectedDivision(divName)}
+                  className="tm-division-trigger-btn"
+                  onClick={() => setIsDropdownOpen(prev => !prev)}
+                  aria-expanded={isDropdownOpen}
+                  aria-haspopup="listbox"
+                  aria-label={`Select division. Currently selected: ${selectedDivision}`}
                 >
-                  {divName.toUpperCase()}
+                  <div className="tm-division-trigger-left">
+                    <span className="tm-division-trigger-prefix">DIVISION:</span>
+                    <span className="tm-division-trigger-name">{selectedDivision.toUpperCase()}</span>
+                    <span className="tm-division-trigger-count">({divisionCounts[selectedDivision] || 0})</span>
+                  </div>
+                  <svg
+                    className={`tm-division-chevron ${isDropdownOpen ? 'open' : ''}`}
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
                 </button>
-              ))}
+
+                {isDropdownOpen && (
+                  <div className="tm-division-dropdown-popover" role="listbox">
+                    {DIVISIONS.map(divName => {
+                      const isActive = selectedDivision.toLowerCase() === divName.toLowerCase();
+                      const count = divisionCounts[divName] || 0;
+                      return (
+                        <button
+                          key={divName}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          className={`tm-division-dropdown-item ${isActive ? 'active' : ''}`}
+                          onClick={() => handleDivisionClick(divName)}
+                        >
+                          <span className="tm-division-item-name">{divName.toUpperCase()}</span>
+                          <div className="tm-division-item-right">
+                            <span className="tm-division-item-count">{count}</span>
+                            {isActive && (
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
-          )}
+          </div>
+        )}
+
+        <div className="container">
 
           {loading && <Loader fullScreen={false} />}
           {!loading && filteredMembers.length === 0 && (
@@ -900,14 +1353,19 @@ export default function Team() {
                     <div className="tm-card-initials">{initials}</div>
                   )}
 
-                  {/* Default State Strip: Clean Bottom Name, Role & Direct Social Links */}
+                  {/* Default State Strip: Clean Bottom Name, Role, Department & Direct Social Links */}
                   <div className="tm-default-strip">
                     <h3 className="tm-member-name">{m.name}</h3>
                     <div className={`tm-member-role ${roleColorClass}`}>
                       {m.role || 'Team Member'}
                     </div>
+                    {m.dept && (
+                      <div className="tm-member-dept">
+                        {m.dept}
+                      </div>
+                    )}
                     {(m.linkedin || m.instagram || m.github) && (
-                      <div className="tm-social-row" style={{ marginTop: '0.6rem' }}>
+                      <div className="tm-social-row" style={{ marginTop: '0.5rem' }}>
                         {m.linkedin && (
                           <a
                             href={m.linkedin}
@@ -960,21 +1418,24 @@ export default function Team() {
                     <div className={`tm-member-role ${roleColorClass}`}>
                       {m.role || 'Team Member'}
                     </div>
+                    {m.dept && (
+                      <div className="tm-member-dept">
+                        {m.dept}
+                      </div>
+                    )}
                     <div className="tm-member-team">
                       {displayTeamName}
                     </div>
-                    {m.dept && (
-                      <div className="tm-member-dept">
-                        DEPARTMENT: {m.dept}
-                      </div>
-                    )}
 
-                    {/* Dynamically Rendered Skills Tag Chips */}
+                    {/* Dynamically Rendered Technical Chip Skills */}
                     {skillsList.length > 0 && (
                       <div className="tm-skills-wrap">
                         {skillsList.map((skill, idx) => (
-                          <span key={idx} className="tm-skill-chip">
-                            {skill}
+                          <span key={idx} className="tm-skill-chip" title={skill}>
+                            <svg className="tm-skill-icon" viewBox="0 0 8 8" fill="none" aria-hidden="true">
+                              <polygon points="4,0.8 7.2,4 4,7.2 0.8,4" fill="currentColor" />
+                            </svg>
+                            <span className="tm-skill-text">{skill}</span>
                           </span>
                         ))}
                       </div>

@@ -1,6 +1,6 @@
 
 const css = `
-.jn-page { padding-top: 70px; min-height: 100vh; }
+.jn-page { padding-top: 70px; min-height: 100vh; overflow-x: hidden; width: 100%; max-width: 100vw; }
 .jn-hero { padding: 5.5rem 0 4rem; background: var(--bg1); border-bottom: 1px solid var(--border); position: relative; overflow: hidden; text-align: center; }
 .jn-heroContent { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
 .jn-heroTitle {
@@ -22,7 +22,13 @@ const css = `
   line-height: 1.95;
   letter-spacing: 0.015em;
   margin: 0 auto 1.2rem auto;
-  text-align: center;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   max-width: 900px;
 }
 .jn-heroSupport {
@@ -31,7 +37,13 @@ const css = `
   color: rgba(232, 240, 255, 0.8);
   line-height: 1.75;
   margin: 0 auto;
-  text-align: center;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
   max-width: 860px;
 }
 
@@ -69,13 +81,21 @@ const css = `
 .jn-field { display: flex; flex-direction: column; gap: 0.4rem; }
 .jn-label {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(232, 240, 255, 0.75);
+  color: rgba(232, 240, 255, 0.85);
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
-.jn-req { color: #ff5555; margin-left: 3px; font-weight: 900; }
+.jn-req {
+  color: var(--cyan);
+  font-weight: 900;
+  font-size: 0.85rem;
+  line-height: 1;
+}
 .jn-input {
   background: rgba(3, 8, 28, 0.7);
   border: 1px solid rgba(0, 212, 255, 0.2);
@@ -94,8 +114,9 @@ const css = `
   background: rgba(3, 8, 28, 0.9);
 }
 .jn-input.error {
-  border-color: #ff5555;
-  background: rgba(255, 85, 85, 0.05);
+  border-color: rgba(255, 120, 120, 0.65);
+  background: rgba(255, 120, 120, 0.04);
+  box-shadow: 0 0 12px rgba(255, 120, 120, 0.12);
 }
 .jn-input::placeholder { color: rgba(232, 240, 255, 0.35); }
 .jn-input option { background: #03081c; color: #fff; }
@@ -122,8 +143,8 @@ const css = `
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
 }
 .jn-uploadBox.error {
-  border-color: #ff5555;
-  background: rgba(255, 85, 85, 0.04);
+  border-color: rgba(255, 120, 120, 0.5);
+  background: rgba(255, 120, 120, 0.03);
 }
 .jn-uploadIcon { font-size: 2rem; color: var(--cyan); line-height: 1; }
 .jn-uploadPrompt {
@@ -175,60 +196,74 @@ const css = `
   white-space: nowrap;
 }
 .jn-fileRemove {
-  background: rgba(255, 85, 85, 0.12);
-  border: 1px solid rgba(255, 85, 85, 0.35);
-  color: #ff6b6b;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(232, 240, 255, 0.8);
   cursor: pointer;
   font-family: var(--font-mono);
   font-weight: 700;
   font-size: 0.72rem;
-  padding: 5px 10px;
+  padding: 6px 12px;
   border-radius: 6px;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
   flex-shrink: 0;
 }
 .jn-fileRemove:hover {
-  background: #ff5555;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(0, 212, 255, 0.4);
   color: #fff;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
 }
 
 .jn-error {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: #ff6b6b;
-  letter-spacing: 0.05em;
-  margin-top: 2px;
+  color: #ff9999;
+  letter-spacing: 0.04em;
+  margin-top: 3px;
 }
 .jn-submitError {
-  background: rgba(255, 85, 85, 0.1);
-  border: 1px solid rgba(255, 85, 85, 0.35);
-  color: #ff7777;
-  padding: 10px 14px;
+  background: rgba(255, 120, 120, 0.08);
+  border: 1px solid rgba(255, 120, 120, 0.28);
+  color: #ffb3b3;
+  padding: 12px 16px;
   border-radius: 8px;
   font-family: var(--font-mono);
   font-size: 0.82rem;
+  line-height: 1.5;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Closed Banner ── */
 .jn-closedCard {
-  background: rgba(255, 50, 50, 0.04);
-  border: 1px solid rgba(255, 80, 80, 0.35);
-  border-radius: 14px;
-  padding: 3rem 2rem;
+  background: rgba(3, 8, 28, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 16px;
+  padding: 3.5rem 2rem;
   text-align: center;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  position: relative;
+  overflow: hidden;
+}
+.jn-closedCard::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.5), transparent);
 }
 .jn-closedBadge {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 800;
   letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: #ff5555;
-  background: rgba(255, 85, 85, 0.12);
-  border: 1px solid rgba(255, 85, 85, 0.4);
-  padding: 6px 16px;
+  color: rgba(232, 240, 255, 0.75);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 6px 18px;
   border-radius: 20px;
   margin-bottom: 1.25rem;
 }
@@ -247,6 +282,13 @@ const css = `
   max-width: 500px;
   margin: 0 auto;
   line-height: 1.7;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .jn-success {
@@ -259,7 +301,19 @@ const css = `
 }
 .jn-checkIcon { font-size: 3rem; color: var(--cyan); text-shadow: 0 0 24px rgba(0,212,255,0.7); margin-bottom: 1.25rem; }
 .jn-success h3 { font-family: var(--font-display); font-size: 1.4rem; color: var(--white); margin-bottom: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; }
-.jn-success p { color: rgba(232,240,255,0.75); line-height: 1.8; max-width: 480px; margin: 0 auto; }
+.jn-success p {
+  color: rgba(232,240,255,0.75);
+  line-height: 1.8;
+  max-width: 480px;
+  margin: 0 auto;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 
 .jn-contactCard { margin-top: 1.5rem; border: 1px solid rgba(0,212,255,0.15); background: rgba(0,212,255,0.03); padding: 1.4rem; border-radius: 10px; }
 .jn-contactTitle { font-family: var(--font-display); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.9rem; }
@@ -276,8 +330,7 @@ const css = `
 .jn-planPrice { font-family: var(--font-display); font-size: 2.6rem; font-weight: 900; color: var(--cyan); text-shadow: 0 0 20px rgba(0,212,255,0.35); }
 .jn-planPeriod { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.12em; color: #e8f0ff; margin-bottom: 1.5rem; font-weight: 700; }
 .jn-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.jn-perk { font-size: 0.88rem; color: rgba(232,240,255,0.85); display: flex; align-items: center; gap: 6px; }
-.jn-perk::first-letter { color: var(--cyan); font-weight: 700; }
+.jn-perk { font-size: 0.88rem; color: rgba(232,240,255,0.85); display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
 
 .jn-stepsCard { border: 1px solid var(--border); background: rgba(0,212,255,0.02); padding: 1.4rem; border-radius: 10px; }
 .jn-stepsTitle { font-family: var(--font-display); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
@@ -296,14 +349,17 @@ const css = `
   .jn-card { padding: 1.5rem 1.15rem; border-radius: 14px; }
 }
 @media (max-width: 480px) {
-  .jn-heroTitle { font-size: clamp(1.8rem, 8.5vw, 2.4rem); margin-bottom: 1rem; }
-  .jn-card { padding: 1.25rem 0.95rem; }
+  .jn-hero { padding: 2.75rem 0 2rem; }
+  .jn-heroTitle { font-size: clamp(1.8rem, 8.5vw, 2.4rem); margin-bottom: 0.85rem; }
+  .jn-heroDesc { font-size: 0.98rem; line-height: 1.7; margin-bottom: 0.85rem; }
+  .jn-layout { gap: 2rem; }
+  .jn-card { padding: 1.25rem 1.15rem; }
   .jn-input { padding: 10px 12px; font-size: 0.92rem; min-height: 44px; }
   .jn-textarea { min-height: 100px; }
   .jn-plan { padding: 1.4rem 1.15rem; }
   .jn-planPrice { font-size: 2.2rem; }
-  .jn-stepsCard { padding: 1.25rem 1rem; }
-  .jn-uploadBox { padding: 1.25rem 0.85rem; }
+  .jn-stepsCard { padding: 1.25rem 1.15rem; }
+  .jn-uploadBox { padding: 1.25rem 1rem; }
   .jn-heroSupport { font-size: 0.92rem; }
 }
 `;
@@ -332,6 +388,8 @@ export default function Join() {
     team: '',
     skills: '',
     interestReason: '',
+    linkedinUrl: '',
+    githubUrl: '',
   });
 
   const [resumeFile, setResumeFile] = useState<File | null>(null);
@@ -412,6 +470,11 @@ export default function Join() {
     setResumeFile(null);
     setResumeBase64('');
     if (fileInputRef.current) fileInputRef.current.value = '';
+    setErrors(prev => {
+      const copy = { ...prev };
+      delete copy.resume;
+      return copy;
+    });
   };
 
   const readFileAsBase64 = (file: File): Promise<string> =>
@@ -440,6 +503,7 @@ export default function Join() {
     }
 
     if (!form.year) newErrors.year = 'Please select your Year of Study.';
+    if (!form.branch.trim()) newErrors.branch = 'Branch / Department is required.';
     if (!form.team) {
       newErrors.team = 'Please select your preferred team.';
     } else if (form.team.toLowerCase() === 'admin') {
@@ -450,8 +514,42 @@ export default function Join() {
       newErrors.interestReason = 'Please explain your interest in the selected team.';
     }
 
-    if (!resumeFile) {
-      newErrors.resume = 'Resume upload is mandatory. Please attach your resume.';
+    // Optional LinkedIn URL Validation
+    const cleanLinkedIn = form.linkedinUrl.trim();
+    if (cleanLinkedIn) {
+      const urlToTest = /^https?:\/\//i.test(cleanLinkedIn) ? cleanLinkedIn : `https://${cleanLinkedIn}`;
+      try {
+        const parsed = new URL(urlToTest);
+        if (!parsed.hostname.toLowerCase().includes('linkedin.com')) {
+          newErrors.linkedinUrl = 'Please provide a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
+        }
+      } catch {
+        newErrors.linkedinUrl = 'Please provide a valid LinkedIn URL.';
+      }
+    }
+
+    // Optional GitHub URL Validation
+    const cleanGitHub = form.githubUrl.trim();
+    if (cleanGitHub) {
+      const urlToTest = /^https?:\/\//i.test(cleanGitHub) ? cleanGitHub : `https://${cleanGitHub}`;
+      try {
+        const parsed = new URL(urlToTest);
+        if (!parsed.hostname.toLowerCase().includes('github.com')) {
+          newErrors.githubUrl = 'Please provide a valid GitHub profile URL (e.g. https://github.com/username).';
+        }
+      } catch {
+        newErrors.githubUrl = 'Please provide a valid GitHub URL.';
+      }
+    }
+
+    // Optional Resume Validation (only validate if user attached a file)
+    if (resumeFile) {
+      const allowedExt = /\.(pdf|doc|docx)$/i;
+      if (!allowedExt.test(resumeFile.name)) {
+        newErrors.resume = 'Only PDF, DOC, and DOCX files are allowed.';
+      } else if (resumeFile.size > 10 * 1024 * 1024) {
+        newErrors.resume = 'Resume file must be under 10MB.';
+      }
     }
 
     setErrors(newErrors);
@@ -461,7 +559,7 @@ export default function Join() {
   const submit = async () => {
     setSubmitError('');
     if (!validate()) {
-      setSubmitError('Please complete all mandatory fields marked with *.');
+      setSubmitError('Please fix the highlighted errors and fill all required fields.');
       return;
     }
 
@@ -472,45 +570,46 @@ export default function Join() {
         b64 = await readFileAsBase64(resumeFile);
       }
 
-      // 1. First try JSON with DataURL (fastest & most reliable across all proxy setups)
-      if (b64) {
-        await submitJoinRequest({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-          year: form.year,
-          branch: form.branch.trim(),
-          team: form.team,
-          skills: form.skills.trim(),
-          interestReason: form.interestReason.trim(),
-          reason: form.interestReason.trim(),
-          resumeDataUrl: b64,
-          resumeName: resumeFile?.name || 'Resume.pdf',
-        });
+      const cleanLinkedIn = form.linkedinUrl.trim();
+      const cleanGitHub = form.githubUrl.trim();
+
+      const payload: Record<string, any> = {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        year: form.year,
+        branch: form.branch.trim(),
+        team: form.team,
+        skills: form.skills.trim(),
+        interestReason: form.interestReason.trim(),
+        reason: form.interestReason.trim(),
+        linkedinUrl: cleanLinkedIn ? (/^https?:\/\//i.test(cleanLinkedIn) ? cleanLinkedIn : `https://${cleanLinkedIn}`) : '',
+        githubUrl: cleanGitHub ? (/^https?:\/\//i.test(cleanGitHub) ? cleanGitHub : `https://${cleanGitHub}`) : '',
+      };
+
+      if (b64 && resumeFile) {
+        payload.resumeDataUrl = b64;
+        payload.resumeName = resumeFile.name;
+        await submitJoinRequest(payload);
       } else if (resumeFile) {
-        // 2. Fallback to FormData
         const data = new FormData();
-        data.append('name', form.name.trim());
-        data.append('email', form.email.trim());
-        data.append('phone', form.phone.trim());
-        data.append('year', form.year);
-        data.append('branch', form.branch.trim());
-        data.append('team', form.team);
-        data.append('skills', form.skills.trim());
-        data.append('interestReason', form.interestReason.trim());
-        data.append('reason', form.interestReason.trim());
+        Object.keys(payload).forEach(key => data.append(key, payload[key]));
         data.append('resume', resumeFile);
         data.append('resumeName', resumeFile.name);
         await submitJoinRequest(data);
+      } else {
+        // No resume uploaded — optional submission
+        await submitJoinRequest(payload);
       }
 
       setSubmitted(true);
     } catch (err: unknown) {
       console.error('Join submission error:', err);
       const msg =
+        (err as { response?: { data?: { message?: string; error?: string } } })?.response?.data?.message ||
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
         (err as Error)?.message ||
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Submission failed. Please check your inputs and try again.';
+        'Unable to submit your application. Please check your details and try again.';
       setSubmitError(msg);
     } finally {
       setLoading(false);
@@ -546,7 +645,6 @@ export default function Join() {
             <div style={{ position: 'relative' }} data-reveal="left">
               <div className={"jn-formTitle"}>
                 <span>Application Form</span>
-                <span className="jn-feeBadge">Registration Fee: ₹650 per member</span>
               </div>
 
               {checkingStatus ? (
@@ -565,7 +663,11 @@ export default function Join() {
               ) : submitted ? (
                 /* Submission Success State */
                 <div className={"jn-success"}>
-                  <div className={"jn-checkIcon"}>✓</div>
+                  <div className={"jn-checkIcon"}>
+                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </div>
                   <h3>APPLICATION RECEIVED</h3>
                   <p>
                     Thank you for applying to The Robotics Society — Sathyabama! A confirmation email has been sent to <strong>{form.email}</strong>. Our team will review your application and resume shortly.
@@ -578,8 +680,11 @@ export default function Join() {
 
                   <div className={"jn-row"}>
                     <div className={"jn-field"}>
-                      <label className={"jn-label"}>Full Name <span className="jn-req">*</span></label>
+                      <label htmlFor="jn-name" className={"jn-label"}>
+                        Full Name <span className="jn-req">*</span>
+                      </label>
                       <input
+                        id="jn-name"
                         className={`jn-input ${errors.name ? 'error' : ''}`}
                         value={form.name}
                         onChange={e => set('name', e.target.value)}
@@ -589,8 +694,11 @@ export default function Join() {
                     </div>
 
                     <div className={"jn-field"}>
-                      <label className={"jn-label"}>Email Address <span className="jn-req">*</span></label>
+                      <label htmlFor="jn-email" className={"jn-label"}>
+                        Email Address <span className="jn-req">*</span>
+                      </label>
                       <input
+                        id="jn-email"
                         className={`jn-input ${errors.email ? 'error' : ''}`}
                         type="email"
                         value={form.email}
@@ -603,8 +711,11 @@ export default function Join() {
 
                   <div className={"jn-row"}>
                     <div className={"jn-field"}>
-                      <label className={"jn-label"}>Phone Number <span className="jn-req">*</span></label>
+                      <label htmlFor="jn-phone" className={"jn-label"}>
+                        Phone Number <span className="jn-req">*</span>
+                      </label>
                       <input
+                        id="jn-phone"
                         className={`jn-input ${errors.phone ? 'error' : ''}`}
                         type="tel"
                         value={form.phone}
@@ -615,8 +726,11 @@ export default function Join() {
                     </div>
 
                     <div className={"jn-field"}>
-                      <label className={"jn-label"}>Year of Study <span className="jn-req">*</span></label>
+                      <label htmlFor="jn-year" className={"jn-label"}>
+                        Year of Study <span className="jn-req">*</span>
+                      </label>
                       <select
+                        id="jn-year"
                         className={`jn-input ${errors.year ? 'error' : ''}`}
                         value={form.year}
                         onChange={e => set('year', e.target.value)}
@@ -633,8 +747,11 @@ export default function Join() {
 
                   <div className={"jn-row"}>
                     <div className={"jn-field"}>
-                      <label className={"jn-label"}>Branch / Department <span className="jn-req">*</span></label>
+                      <label htmlFor="jn-branch" className={"jn-label"}>
+                        Branch / Department <span className="jn-req">*</span>
+                      </label>
                       <input
+                        id="jn-branch"
                         className={`jn-input ${errors.branch ? 'error' : ''}`}
                         value={form.branch}
                         onChange={e => set('branch', e.target.value)}
@@ -644,8 +761,11 @@ export default function Join() {
                     </div>
 
                     <div className={"jn-field"}>
-                      <label className={"jn-label"}>Preferred Team <span className="jn-req">*</span></label>
+                      <label htmlFor="jn-team" className={"jn-label"}>
+                        Preferred Team <span className="jn-req">*</span>
+                      </label>
                       <select
+                        id="jn-team"
                         className={`jn-input ${errors.team ? 'error' : ''}`}
                         value={form.team}
                         onChange={e => set('team', e.target.value)}
@@ -660,9 +780,45 @@ export default function Join() {
                     </div>
                   </div>
 
+                  {/* Online Profiles: LinkedIn & GitHub */}
+                  <div className={"jn-row"}>
+                    <div className={"jn-field"}>
+                      <label htmlFor="jn-linkedin" className={"jn-label"}>
+                        LinkedIn Profile
+                      </label>
+                      <input
+                        id="jn-linkedin"
+                        type="url"
+                        className={`jn-input ${errors.linkedinUrl ? 'error' : ''}`}
+                        value={form.linkedinUrl}
+                        onChange={e => set('linkedinUrl', e.target.value)}
+                        placeholder="https://www.linkedin.com/in/your-profile"
+                      />
+                      {errors.linkedinUrl && <span className="jn-error">{errors.linkedinUrl}</span>}
+                    </div>
+
+                    <div className={"jn-field"}>
+                      <label htmlFor="jn-github" className={"jn-label"}>
+                        GitHub Profile
+                      </label>
+                      <input
+                        id="jn-github"
+                        type="url"
+                        className={`jn-input ${errors.githubUrl ? 'error' : ''}`}
+                        value={form.githubUrl}
+                        onChange={e => set('githubUrl', e.target.value)}
+                        placeholder="https://github.com/username"
+                      />
+                      {errors.githubUrl && <span className="jn-error">{errors.githubUrl}</span>}
+                    </div>
+                  </div>
+
                   <div className={"jn-field"}>
-                    <label className={"jn-label"}>Skills & Capabilities <span className="jn-req">*</span></label>
+                    <label htmlFor="jn-skills" className={"jn-label"}>
+                      Skills & Capabilities <span className="jn-req">*</span>
+                    </label>
                     <input
+                      id="jn-skills"
                       className={`jn-input ${errors.skills ? 'error' : ''}`}
                       value={form.skills}
                       onChange={e => set('skills', e.target.value)}
@@ -673,10 +829,11 @@ export default function Join() {
 
                   {/* Mandatory Team Interest Question — Dynamically refers to selected team */}
                   <div className={"jn-field"}>
-                    <label className={"jn-label"}>
+                    <label htmlFor="jn-interest" className={"jn-label"}>
                       Explain your interest in the {form.team ? `${form.team} Team` : 'selected team'} <span className="jn-req">*</span>
                     </label>
                     <textarea
+                      id="jn-interest"
                       className={`jn-input jn-textarea ${errors.interestReason ? 'error' : ''}`}
                       value={form.interestReason}
                       onChange={e => set('interestReason', e.target.value)}
@@ -690,10 +847,10 @@ export default function Join() {
                     {errors.interestReason && <span className="jn-error">{errors.interestReason}</span>}
                   </div>
 
-                  {/* Mandatory Resume Upload */}
+                  {/* Resume Upload */}
                   <div className={"jn-field"}>
                     <label className={"jn-label"}>
-                      Upload Resume (PDF, DOC, DOCX) <span className="jn-req">*</span>
+                      Resume (PDF, DOC, DOCX)
                     </label>
 
                     <input
@@ -708,7 +865,12 @@ export default function Join() {
                     {resumeFile ? (
                       <div className="jn-fileSelected">
                         <div className="jn-fileMeta">
-                          <span style={{ fontSize: '1.3rem' }}>📄</span>
+                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                            <line x1="16" y1="13" x2="8" y2="13" />
+                            <line x1="16" y1="17" x2="8" y2="17" />
+                          </svg>
                           <div>
                             <div style={{ fontWeight: 700, color: '#fff' }}>{resumeFile.name}</div>
                             <div style={{ fontSize: '0.72rem', color: 'rgba(232, 240, 255, 0.6)' }}>
@@ -717,7 +879,7 @@ export default function Join() {
                           </div>
                         </div>
                         <button type="button" className="jn-fileRemove" onClick={removeFile}>
-                          ✕ Remove / Replace
+                          Remove Resume
                         </button>
                       </div>
                     ) : (
@@ -736,7 +898,11 @@ export default function Join() {
                           if (file) processFile(file);
                         }}
                       >
-                        <span className="jn-uploadIcon">📎</span>
+                        <span className="jn-uploadIcon">
+                          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                          </svg>
+                        </span>
                         <span className="jn-uploadPrompt">
                           Click to Browse or Drag &amp; Drop Resume
                         </span>
@@ -785,7 +951,14 @@ export default function Join() {
                 <div className={"jn-planPrice"}>₹650</div>
                 <div className={"jn-planPeriod"}>Registration Fee: ₹650 per member</div>
                 <div className={"jn-perks"}>
-                  {PERKS.map(p => <div key={p} className={"jn-perk"}>✓ {p}</div>)}
+                  {PERKS.map(p => (
+                    <div key={p} className={"jn-perk"}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 3 }}>
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      <span>{p}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 

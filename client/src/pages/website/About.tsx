@@ -63,7 +63,7 @@ const css = `
 .ab-heroParagraphs {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.85rem;
   max-width: 960px;
   margin: 0 auto;
   text-align: center;
@@ -72,15 +72,19 @@ const css = `
 
 .ab-heroText {
   font-family: var(--font-body);
-  font-size: clamp(1.02rem, 1.55vw, 1.18rem);
+  font-size: clamp(1.02rem, 1.45vw, 1.16rem);
   font-weight: 500;
-  color: #ffffff;
-  line-height: 1.85;
+  color: #f0f6ff;
+  line-height: 1.7;
   letter-spacing: 0.015em;
   margin: 0;
   text-align: center;
   text-wrap: balance;
-  text-wrap: pretty;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
 }
 
@@ -264,17 +268,23 @@ const css = `
 }
 .ab-valueDesc {
   font-family: var(--font-body);
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: #e8f0ff;
-  line-height: 1.8;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: #c8d8f0;
+  line-height: 1.65;
   letter-spacing: 0.01em;
+  text-align: left;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
 }
 
 /* ── Section 4: Faculty Cards ── */
 .tm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 360px));
   gap: 1.8rem;
 }
 
@@ -289,6 +299,8 @@ const css = `
   transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   user-select: none;
+  max-width: 360px;
+  width: 100%;
 }
 
 .tm-card:hover, .tm-card.is-tapped {
@@ -492,7 +504,6 @@ const css = `
   .ab-heroText {
     font-size: 1.02rem;
     line-height: 1.8;
-    text-align: center;
   }
   .ab-statsWrap {
     margin-top: 1.8rem;
@@ -524,15 +535,15 @@ const css = `
   }
   .ab-statsGrid > .ab-stat:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-    max-width: 280px;
-    margin: 0 auto;
+    max-width: 100%;
+    margin: 0;
     width: 100%;
   }
-  .ab-stat { padding: 1.2rem 0.85rem; }
+  .ab-stat { padding: 1.15rem 0.85rem; }
   .ab-statVal { font-size: 1.85rem; }
   .ab-statLabel { font-size: 0.68rem; letter-spacing: 0.12em; }
   .ab-valuesGrid { grid-template-columns: 1fr; }
-  .ab-valueCard { padding: 1.6rem 1.25rem; }
+  .ab-valueCard { padding: 1.4rem 1.15rem; }
 }
 
 @media (max-width: 480px) {
@@ -546,18 +557,17 @@ const css = `
   }
   .ab-heroParagraphs {
     gap: 0.75rem;
-    padding: 0 0.25rem;
+    padding: 0;
   }
   .ab-heroText {
     font-size: 0.96rem;
-    line-height: 1.78;
-    text-align: center;
+    line-height: 1.72;
   }
   .ab-statsWrap {
     margin-top: 1.5rem;
   }
   .ab-video-section {
-    padding: 2rem 0;
+    padding: 1.8rem 0;
   }
   .ab-video-container {
     border-radius: 10px;
@@ -566,8 +576,10 @@ const css = `
   }
   .tm-grid {
     grid-template-columns: 1fr;
-    max-width: 340px;
-    margin: 0 auto;
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    gap: 1.25rem;
   }
   .tm-card {
     border-radius: 16px;
@@ -588,7 +600,7 @@ const css = `
   }
   .ab-heroText {
     font-size: 0.92rem;
-    line-height: 1.72;
+    line-height: 1.68;
   }
 }
 `;
@@ -603,8 +615,12 @@ import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 
 const WE_ARE_TRS_PARAGRAPHS = [
-  "The Robotics Society Sathyabama is a dynamic convergence of engineering, innovation, and intellectual curiosity. We transform ideas into meaningful possibilities through experimentation, collaboration, and technological exploration. TRS brings together aspiring engineers, creators, and problem-solvers driven by the pursuit of purposeful innovation.",
-  "Through robotics and emerging technologies, we continuously challenge ourselves to learn, build, and evolve. We cultivate precision, ingenuity, resilience, and leadership through every project, event, and collaboration. Together, we strive not merely to witness the future of technology, but to engineer its possibilities."
+  "The Robotics Society Sathyabama is a dynamic convergence of engineering, innovation, and intellectual curiosity.",
+  "We transform ideas into meaningful possibilities through experimentation, collaboration, and technological exploration.",
+  "TRS brings together aspiring engineers, creators, and problem-solvers driven by the pursuit of purposeful innovation.",
+  "Through robotics and emerging technologies, we continuously challenge ourselves to learn, build, and evolve.",
+  "We cultivate precision, ingenuity, resilience, and leadership through every project, event, and collaboration.",
+  "Together, we strive not merely to witness the future of technology, but to engineer its possibilities."
 ];
 
 function StatCounter({ value, className = "ab-statVal" }: { value: string; className?: string }) {
@@ -627,13 +643,11 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
     const el = ref.current;
     if (!el) return;
 
-    if (typeof IntersectionObserver === 'undefined') {
-      setDisplayValue(safeVal);
-      return;
-    }
+    let rafId: number | null = null;
 
     const animate = () => {
-      const duration = 1400;
+      if (rafId) cancelAnimationFrame(rafId);
+      const duration = 1200;
       const startTime = performance.now();
 
       const updateCounter = (currentTime: number) => {
@@ -645,14 +659,21 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
         setDisplayValue(`${prefix}${currentNum}${suffix}`);
 
         if (progress < 1) {
-          requestAnimationFrame(updateCounter);
+          rafId = requestAnimationFrame(updateCounter);
         } else {
           setDisplayValue(`${prefix}${targetNum}${suffix}`);
         }
       };
 
-      requestAnimationFrame(updateCounter);
+      rafId = requestAnimationFrame(updateCounter);
     };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      animate();
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -667,12 +688,16 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
 
     observer.observe(el);
 
-    // If the component is already in viewport and data arrived from API, animate or set to new targetNum
     if (animatedRef.current) {
       animate();
+    } else {
+      setDisplayValue(safeVal);
     }
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [safeVal, targetNum, prefix, suffix]);
 
   return (
@@ -686,7 +711,9 @@ export default function About() {
   const [content, setContent] = useState(DEFAULT_ABOUT_CONTENT);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [tappedFacultyId, setTappedFacultyId] = useState<string | null>(null);
+  const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
   const pageRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useScrollAnimations(pageRef, [content, dataLoaded]);
 
@@ -722,11 +749,58 @@ export default function About() {
     return '';
   };
 
+  const getFacultyInitials = (nameStr: string) => {
+    const clean = nameStr.replace(/^Dr\.?\s*/i, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase() || 'FC';
+  };
+
+  const handlePhotoError = (id: string) => {
+    setBrokenPhotos(prev => ({ ...prev, [id]: true }));
+  };
+
   const convenors = content.faculty?.convenors || [];
   const coordinators = content.faculty?.coordinators || [];
 
   // Dedicated standalone video or media item from content.hero.media
   const activeMediaItem = content.hero.media?.find(m => m.type === 'video') || content.hero.media?.[0];
+  const videoSrc = activeMediaItem ? resolveMediaUrl(activeMediaItem.src) : '/api/media/6a8db6424fa8ec018f80f2bd';
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.defaultMuted = true;
+    v.muted = true;
+    const playPromise = v.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {});
+    }
+  }, [videoSrc]);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      if (!(e.target as HTMLElement).closest('.tm-card')) {
+        setTappedFacultyId(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTappedFacultyId(null);
+    };
+
+    if (tappedFacultyId) {
+      document.addEventListener('click', handleOutsideClick);
+      document.addEventListener('touchstart', handleOutsideClick, { passive: true });
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+      document.removeEventListener('touchstart', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [tappedFacultyId]);
 
   return (
     <div className={"ab-page"} ref={pageRef}>
@@ -738,7 +812,7 @@ export default function About() {
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <div className="ab-hero-content">
             {/* Header: WE ARE TRS */}
-            <div data-reveal="up" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div className="ab-hero-top" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <span className={"ab-sectionTag"}>◈ About TRS</span>
               <h1 className={"ab-mainHeading"}>
                 We Are <span className="accent">TRS</span>
@@ -787,7 +861,9 @@ export default function About() {
                 />
               ) : (
                 <video
-                  src={activeMediaItem ? resolveMediaUrl(activeMediaItem.src) : '/api/media/6a8db6424fa8ec018f80f2bd'}
+                  ref={videoRef}
+                  src={videoSrc}
+                  poster="/assets/backgrounds/sist-dome.jpg"
                   title={activeMediaItem?.title || 'About TRS Video'}
                   autoPlay
                   muted
@@ -808,7 +884,7 @@ export default function About() {
         <div className="container">
           <div data-reveal="up">
             <span className={"ab-sectionTag"}>◈ Core.exe</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem', marginBottom: '2.5rem' }}>
+            <h2 className="section-title" style={{ marginTop: '0.5rem', marginBottom: '1.75rem' }}>
               What <span className="accent">Drives Us</span>
             </h2>
           </div>
@@ -835,11 +911,12 @@ export default function About() {
             </h2>
           </div>
 
-          <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '2rem' }}>
+          <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '1.5rem' }}>
             {convenors.map((member, idx) => {
               const cardId = `convenor-${idx}`;
               const isTapped = tappedFacultyId === cardId;
-              const initials = member.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+              const initials = getFacultyInitials(member.name);
+              const isBroken = brokenPhotos[cardId];
               const roleColorClass = getRoleColorClass(member.role || 'Convenor');
 
               return (
@@ -849,15 +926,25 @@ export default function About() {
                   data-reveal-item
                   data-reveal="up"
                   data-hover-tilt
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${member.name}, ${member.role || 'Faculty Convenor'}`}
                   onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setTappedFacultyId(isTapped ? null : cardId);
+                    }
+                  }}
                 >
                   {/* Photo Background / Initials */}
-                  {member.photo ? (
+                  {member.photo && !isBroken ? (
                     <img
                       src={resolveMediaUrl(member.photo)}
                       alt={member.name}
                       className="tm-card-photo"
                       loading="lazy"
+                      onError={() => handlePhotoError(cardId)}
                     />
                   ) : (
                     <div className="tm-card-initials">{initials || 'FC'}</div>
@@ -965,7 +1052,8 @@ export default function About() {
                 {coordinators.map((member, idx) => {
                   const cardId = `coordinator-${idx}`;
                   const isTapped = tappedFacultyId === cardId;
-                  const initials = member.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                  const initials = getFacultyInitials(member.name);
+                  const isBroken = brokenPhotos[cardId];
                   const roleColorClass = getRoleColorClass(member.role || 'Coordinator');
 
                   return (
@@ -975,15 +1063,25 @@ export default function About() {
                       data-reveal-item
                       data-reveal="up"
                       data-hover-tilt
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${member.name}, ${member.role || 'Faculty Coordinator'}`}
                       onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setTappedFacultyId(isTapped ? null : cardId);
+                        }
+                      }}
                     >
                       {/* Photo Background / Initials */}
-                      {member.photo ? (
+                      {member.photo && !isBroken ? (
                         <img
                           src={resolveMediaUrl(member.photo)}
                           alt={member.name}
                           className="tm-card-photo"
                           loading="lazy"
+                          onError={() => handlePhotoError(cardId)}
                         />
                       ) : (
                         <div className="tm-card-initials">{initials || 'CO'}</div>

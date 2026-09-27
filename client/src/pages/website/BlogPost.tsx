@@ -22,13 +22,35 @@ const css = `
 
 .bp-body { padding: 4rem 0 6rem; background: var(--bg2); }
 .bp-layout { display: grid; grid-template-columns: 1fr 280px; gap: 4rem; align-items: start; }
-.bp-excerpt { font-size: 1.05rem; color: rgba(232,240,255,0.6); line-height: 1.9; font-style: italic; margin-bottom: 1.75rem; }
+.bp-excerpt {
+  font-size: 1.05rem;
+  color: rgba(232,240,255,0.6);
+  line-height: 1.9;
+  font-style: italic;
+  margin-bottom: 1.75rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 .bp-divider { height: 1px; background: linear-gradient(90deg, var(--cyan), transparent); opacity: 0.2; margin-bottom: 1.75rem; }
 
 .bp-prose { font-size: 1.05rem; color: rgba(232,240,255,0.78); line-height: 1.95; }
 .bp-prose h1, .bp-prose h2 { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--white); margin: 2.2rem 0 1rem; letter-spacing: 0.05em; }
 .bp-prose h3 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--white); margin: 1.75rem 0 0.75rem; }
-.bp-prose p { margin-bottom: 1.1rem; }
+.bp-prose p {
+  margin-bottom: 1.1rem;
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  -ms-hyphens: auto;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 .bp-prose pre { background: #000508; border: 1px solid var(--border); padding: 1.4rem; overflow-x: auto; margin: 1.5rem 0; font-family: var(--font-mono); font-size: 0.88rem; color: var(--cyan); line-height: 1.7; border-radius: 8px; }
 .bp-prose code { font-family: var(--font-mono); font-size: 0.85em; color: var(--cyan); background: rgba(0,212,255,0.08); padding: 2px 6px; border: 1px solid rgba(0,212,255,0.15); border-radius: 3px; }
 .bp-prose pre code { background: none; border: none; padding: 0; color: inherit; }
@@ -91,12 +113,17 @@ const css = `
   .bp-sidebar { position: static; }
 }
 @media (max-width: 640px) {
-  .bp-hero { padding: 3rem 0 2rem; }
-  .bp-body { padding: 2rem 0 3.5rem; }
-  .bp-featured-img { max-height: 280px; margin-bottom: 1.5rem; border-radius: 12px; }
-  .bp-prose { font-size: 1rem; line-height: 1.85; }
-  .bp-prose pre { padding: 1rem; font-size: 0.82rem; }
-  .bp-meta { gap: 1rem; }
+  .bp-hero { padding: 2.75rem 0 1.75rem; }
+  .bp-body { padding: 1.8rem 0 3rem; }
+  .bp-featured-img { max-height: 280px; margin-bottom: 1.25rem; border-radius: 12px; }
+  .bp-prose { font-size: 0.98rem; line-height: 1.78; }
+  .bp-prose pre { padding: 0.85rem; font-size: 0.8rem; }
+  .bp-meta { gap: 0.8rem; }
+}
+@media (max-width: 480px) {
+  .bp-hero { padding: 2.25rem 0 1.5rem; }
+  .bp-body { padding: 1.5rem 0 2.5rem; }
+  .bp-title { font-size: clamp(1.4rem, 6.5vw, 1.85rem); margin-bottom: 1rem; }
 }
 `;
 
@@ -110,6 +137,7 @@ import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
 import type { TeamMember } from '../../types';
+import { parseBlogCover } from '../../utils/blogCover';
 
 interface ParsedAuthor {
   name: string;
@@ -182,9 +210,16 @@ export default function BlogPost() {
   const [post, setPost] = useState<BlogItem | null>(null);
   const [more, setMore] = useState<BlogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [coverError, setCoverError] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
 
   useScrollAnimations(pageRef, [post?.title, more.length]);
+
+  useEffect(() => {
+    if (post?.title) {
+      document.title = `${post.title} | The Robotics Society — Sathyabama`;
+    }
+  }, [post?.title]);
 
   useEffect(() => {
     if (!id) return;
@@ -202,15 +237,29 @@ export default function BlogPost() {
   if (loading) return <Loader fullScreen={true} />;
   if (!post) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1rem' }}>
-        <p style={{ color: 'var(--muted)' }}>Blog post not found.</p>
-        <button className="btn" onClick={() => navigate('/blog')}><span>Back to Blog</span></button>
+      <div className="bp-page">
+        <style>{css}</style>
+        <section className="bp-hero" style={{ minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+          <HeroCanvas />
+          <div className="cyber-grid" />
+          <div className="container" style={{ position: 'relative', zIndex: 2 }}>
+            <div className="bp-tag">ARTICLE NOT FOUND</div>
+            <h1 className="bp-title" style={{ margin: '0 auto 1.5rem', textAlign: 'center' }}>Blog Post Not Found</h1>
+            <p style={{ color: 'rgba(232, 240, 255, 0.7)', maxWidth: '520px', margin: '0 auto 2rem', fontSize: '0.95rem' }}>
+              The publication you are looking for may have been moved, archived, or is temporarily unavailable.
+            </p>
+            <Link to="/blog" className="btn" style={{ display: 'inline-flex' }}>
+              <span>← Return to Blogs</span>
+            </Link>
+          </div>
+        </section>
+        <Footer />
       </div>
     );
   }
 
   const { primary, coAuthors } = parseAuthors(post);
-  const primaryInitial = primary.name[0]?.toUpperCase() ?? 'T';
+  const primaryInitial = primary.name?.[0]?.toUpperCase() ?? 'T';
 
   return (
     <div className={"bp-page"} ref={pageRef}>
@@ -263,15 +312,32 @@ export default function BlogPost() {
         <div className="container">
           <div className={"bp-layout"}>
             <article data-reveal="up">
-              {post.featuredImage && (
-                <img src={post.featuredImage} alt={post.title} className="bp-featured-img" />
-              )}
+              {(() => {
+                const cover = parseBlogCover(post.featuredImage, post.title);
+                return cover.src && !coverError ? (
+                  <img
+                    src={cover.src}
+                    alt={cover.alt || post.title}
+                    className="bp-featured-img"
+                    style={{ objectFit: cover.fit, objectPosition: cover.position }}
+                    onError={() => setCoverError(true)}
+                  />
+                ) : null;
+              })()}
               {post.description && <p className={"bp-excerpt"}>{post.description}</p>}
               <div className={"bp-divider"} />
 
               {/* Rich Content Render */}
               <div className={"bp-prose"}>
-                <ReactMarkdown>{post.content}</ReactMarkdown>
+                <ReactMarkdown
+                  components={{
+                    a: ({ node, ...props }) => (
+                      <a {...props} target="_blank" rel="noopener noreferrer" />
+                    ),
+                  }}
+                >
+                  {post.content}
+                </ReactMarkdown>
               </div>
             </article>
 

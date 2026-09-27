@@ -8,6 +8,7 @@ import {
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import type { TeamBackgroundConfig } from '../../types';
 import Loader from '../../components/Loader';
+import { IconImage, IconUpload, IconCheck, IconClose } from '../../components/admin/AdminIcons';
 
 const css = `
 .thm-wrap {
@@ -439,8 +440,8 @@ export default function TeamHeroManager() {
       <style>{css}</style>
 
       {toast && (
-        <div className={`thm-toast ${toast.type}`}>
-          {toast.type === 'success' ? '✔ ' : '✖ '}
+        <div className={`thm-toast ${toast.type}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {toast.type === 'success' ? <IconCheck size={14} /> : <IconClose size={14} />}
           {toast.message}
         </div>
       )}
@@ -448,7 +449,9 @@ export default function TeamHeroManager() {
       <div className="thm-card">
         <div className="thm-title-row">
           <div>
-            <div className="thm-title">🖼️ Team Page Hero Banner</div>
+            <div className="thm-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <IconImage size={20} /> Team Page Hero Banner
+            </div>
             <div className="thm-sub">Configure landscape banner, responsive heights, and mobile focal point alignment.</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -469,7 +472,7 @@ export default function TeamHeroManager() {
           {/* Desktop Preview */}
           <div className="thm-preview-box">
             <div className="thm-preview-hdr">
-              <span>🖥️ Desktop Live Preview ({deskH.toUpperCase()})</span>
+              <span>Desktop Live Preview ({deskH.toUpperCase()})</span>
               <span>Focal: {deskFocal}%</span>
             </div>
             <div className={`thm-desk-frame ${deskH}`}>
@@ -492,7 +495,7 @@ export default function TeamHeroManager() {
           {/* Mobile Preview */}
           <div className="thm-preview-box">
             <div className="thm-preview-hdr">
-              <span>📱 Mobile Live Preview ({mobH.toUpperCase()})</span>
+              <span>Mobile Live Preview ({mobH.toUpperCase()})</span>
               <span>Focal: {mobFocal}%</span>
             </div>
             <div className="thm-mob-container">
@@ -529,8 +532,8 @@ export default function TeamHeroManager() {
           fontFamily: 'var(--font-mono)',
           color: '#c8e2ff',
         }}>
-          <span style={{ color: 'var(--cyan)', fontWeight: 800 }}>⚡ SCROLL-REVEAL FLOW:</span>
-          <span>Initial Load: Pure Photo ➔ Scroll: Text smoothly fades & slides onto photo ➔ Continue: Photo + text move out together</span>
+          <span style={{ color: 'var(--cyan)', fontWeight: 800 }}>SCROLL-REVEAL FLOW:</span>
+          <span>Initial Load: Pure Photo &bull; Scroll: Text smoothly fades &amp; slides onto photo &bull; Continue: Photo + text move out together</span>
         </div>
 
         {/* ── IMAGE UPLOAD & REPLACE ── */}
@@ -543,12 +546,14 @@ export default function TeamHeroManager() {
             onChange={handleFileChange}
           />
           <div className="thm-upload-box" onClick={() => fileInputRef.current?.click()}>
-            <div style={{ fontSize: '1.8rem', marginBottom: '0.4rem' }}>☁️</div>
+            <div style={{ fontSize: '1.8rem', marginBottom: '0.4rem', color: 'var(--cyan)' }}>
+              <IconUpload size={32} />
+            </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--cyan)', fontWeight: 700 }}>
               {uploading ? 'Uploading to Server & Database...' : 'Click to Upload / Replace Team Hero Image'}
             </div>
             <div style={{ fontSize: '0.74rem', color: 'var(--muted)', marginTop: '4px' }}>
-              Recommended: High-res Landscape image (16:9 or 21:9) • PNG, JPEG, WebP • Max 15MB
+              Recommended: High-res Landscape image (16:9 or 21:9) &bull; PNG, JPEG, WebP &bull; Max 15MB
             </div>
           </div>
         </div>
@@ -558,7 +563,7 @@ export default function TeamHeroManager() {
           {/* Mobile Focal Position Slider */}
           <div className="thm-field">
             <div className="thm-label">
-              <span>📱 Mobile Focal Position (Horizontal Crop)</span>
+              <span>Mobile Focal Position (Horizontal Crop)</span>
               <span className="thm-val-badge">{mobFocal}%</span>
             </div>
             <input
@@ -570,16 +575,16 @@ export default function TeamHeroManager() {
               className="thm-slider"
             />
             <div className="thm-slider-labels">
-              <span>← Left (0%)</span>
+              <span>Left (0%)</span>
               <span>Center (50%)</span>
-              <span>Right (100%) →</span>
+              <span>Right (100%)</span>
             </div>
           </div>
 
           {/* Desktop Focal Position Slider */}
           <div className="thm-field">
             <div className="thm-label">
-              <span>🖥️ Desktop Focal Position</span>
+              <span>Desktop Focal Position</span>
               <span className="thm-val-badge">{deskFocal}%</span>
             </div>
             <input
@@ -591,16 +596,16 @@ export default function TeamHeroManager() {
               className="thm-slider"
             />
             <div className="thm-slider-labels">
-              <span>← Left (0%)</span>
+              <span>Left (0%)</span>
               <span>Center (50%)</span>
-              <span>Right (100%) →</span>
+              <span>Right (100%)</span>
             </div>
           </div>
 
           {/* Desktop Banner Height */}
           <div className="thm-field">
             <div className="thm-label">
-              <span>🖥️ Desktop Banner Height</span>
+              <span>Desktop Banner Height</span>
               <span className="thm-val-badge">{deskH.toUpperCase()}</span>
             </div>
             <div className="thm-pills">
@@ -620,7 +625,7 @@ export default function TeamHeroManager() {
           {/* Mobile Banner Height */}
           <div className="thm-field">
             <div className="thm-label">
-              <span>📱 Mobile Banner Height</span>
+              <span>Mobile Banner Height</span>
               <span className="thm-val-badge">{mobH.toUpperCase()}</span>
             </div>
             <div className="thm-pills">
