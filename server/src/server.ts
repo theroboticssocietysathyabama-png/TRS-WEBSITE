@@ -6,6 +6,7 @@ try {
   // Ignore DNS config error if not permitted
 }
 import express, { Request, Response, NextFunction } from 'express';
+import zlib from 'node:zlib';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -26,8 +27,41 @@ import blogRoutes from './routes/blogRoutes';
 import teamBackgroundRoutes from './routes/teamBackgroundRoutes';
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 mongoose.set('bufferCommands', false);
+
+// ── Lightweight Built-in Gzip Compression for JSON/Text Payloads ──
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  const isMediaBinary = req.path.startsWith('/api/media/') || req.path.includes('/image') || req.path.includes('/stream');
+  if (!/\bgzip\b/i.test(acceptEncoding) || isMediaBinary) {
+    next();
+    return;
+  }
+
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    const raw = JSON.stringify(body);
+    if (raw.length < 1024 || res.headersSent) {
+      return origJson(body);
+    }
+    zlib.gzip(Buffer.from(raw, 'utf8'), (err, compressed) => {
+      if (err || res.headersSent) {
+        if (!res.headersSent) origJson(body);
+        return;
+      }
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Length', String(compressed.length));
+      res.send(compressed);
+    });
+    return res;
+  }) as typeof res.json;
+
+  next();
+});
 
 function mongoStateLabel(): string {
   const states: Record<number, string> = {
@@ -40,7 +74,9 @@ function mongoStateLabel(): string {
 }
 
 // ── Security Headers ──────────────────────────────────
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
 
 // ── Rate Limiting ─────────────────────────────────────
 const globalLimiter = rateLimit({
@@ -73,16 +109,18 @@ const customDomainPattern = /^https?:\/\/([a-zA-Z0-9_-]+\.)*(theroboticssociety|
 const corsOptions: cors.CorsOptions = {
   origin(origin, cb) {
     const isProd = process.env.NODE_ENV === 'production';
+    if (!origin) return cb(null, true);
+    if (origin === 'null') return cb(null, false);
+
     if (
-      !origin || origin === 'null' ||
-      configuredOrigins.length === 0 ||
       configuredOrigins.includes(origin) ||
       vercelPattern.test(origin) ||
       renderPattern.test(origin) ||
       customDomainPattern.test(origin) ||
-      devOriginPattern.test(origin) ||
-      privateNetPattern.test(origin)
-    ) return cb(null, true);
+      (!isProd && (devOriginPattern.test(origin) || privateNetPattern.test(origin)))
+    ) {
+      return cb(null, true);
+    }
     cb(null, false);
   },
   credentials: true,
@@ -94,10 +132,53 @@ const corsOptions: cors.CorsOptions = {
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
+// ── Public Read Cache-Control & Safe Default Private Caching ──
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const isPrivatePath =
+    req.path.startsWith('/auth') ||
+    req.path.startsWith('/settings') ||
+    req.path.startsWith('/dashboard') ||
+    req.path.startsWith('/join-requests') ||
+    req.path.startsWith('/join') ||
+    req.path.startsWith('/tickers/admin') ||
+    req.query.admin === 'true' ||
+    Boolean(req.headers.authorization);
+
+  if (req.method === 'GET' && !isPrivatePath) {
+    if (!res.getHeader('Cache-Control')) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    }
+  } else if (req.method !== 'GET' || isPrivatePath) {
+    res.setHeader('Cache-Control', 'no-store');
+  }
+  next();
+});
+
 // ── Body parsing ──────────────────────────────────────
-// High limit (50mb) for photo and media base64 uploads across API routes
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+// Default 2mb limit globally; allow 25mb only on media/base64 routes
+const largeJsonParser = express.json({ limit: '25mb' });
+const largeUrlParser = express.urlencoded({ extended: true, limit: '25mb' });
+app.use(
+  [
+    '/api/gallery',
+    '/api/galleries',
+    '/api/blogs',
+    '/api/blog',
+    '/api/members',
+    '/api/team',
+    '/api/site-data',
+    '/api/team-background',
+    '/api/team/background',
+    '/api/team-page-background',
+    '/api/teambackground',
+    '/api/join-requests',
+    '/api/join',
+  ],
+  largeJsonParser,
+  largeUrlParser
+);
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // ── Health & Root Endpoints ───────────────────────────
 app.get('/', (_req: Request, res: Response) => {
@@ -194,16 +275,27 @@ app.use((
 ) => {
   const status = err.status ?? err.statusCode ??
     (err.type === 'entity.too.large' ? 413 : 500);
+  const isProd = process.env.NODE_ENV === 'production';
+  if (status >= 500) {
+    console.error('Unhandled server error:', err.message);
+  }
   res.status(status).json({
     message: status === 413
       ? 'Request too large. Use a smaller image.'
-      : (err.message || 'Server error'),
+      : status >= 500 && isProd
+        ? 'Internal server error'
+        : (err.message || 'Server error'),
   });
 });
 
 // ── MongoDB ───────────────────────────────────────────
 const mongoUri = process.env.MONGO_URI;
-const mongoOptions = { serverSelectionTimeoutMS: 10000 };
+const mongoOptions = {
+  serverSelectionTimeoutMS: 10000,
+  socketTimeoutMS: 30000,
+  maxPoolSize: 25,
+  minPoolSize: 2,
+};
 
 async function connectMongo() {
   if (!mongoUri) {
@@ -229,19 +321,34 @@ mongoose.connection.on('reconnected', () => console.log('Mongoose event: reconne
 // ── Start ─────────────────────────────────────────────
 const PORT = Number(process.env.PORT) || 5000;
 async function startServer() {
-  app.listen(PORT, () =>
+  const httpServer = app.listen(PORT, () =>
     console.log(`🚀  Server running on http://localhost:${PORT}`)
   );
+  httpServer.keepAliveTimeout = 65000;
+  httpServer.headersTimeout = 66000;
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}; shutting down gracefully...`);
+    httpServer.close(() => {
+      mongoose.connection.close(false).finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 }
 
-connectMongo()
-  .then(() => {
-    console.log('Mongo ready state:', mongoose.connection.readyState);
-    startServer();
-  })
-  .catch((err) => {
-    console.error('Failed to connect to MongoDB:', err);
-    startServer();
-  });
+if (require.main === module) {
+  connectMongo()
+    .then(() => {
+      console.log('Mongo ready state:', mongoose.connection.readyState);
+      startServer();
+    })
+    .catch((err) => {
+      console.error('Failed to connect to MongoDB:', err);
+      startServer();
+    });
+}
 
 export default app;

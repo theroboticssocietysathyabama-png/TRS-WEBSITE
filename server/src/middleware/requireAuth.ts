@@ -1,10 +1,7 @@
 import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { AuthRequest, JwtPayload } from '../utils/tokenPayload';
-
-function getJwtSecret(): string {
-  return process.env.JWT_SECRET || 'trs-secret-key-2026-default-key';
-}
+import { getJwtSecret } from '../utils/envConfig';
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
   const auth  = req.headers.authorization || '';

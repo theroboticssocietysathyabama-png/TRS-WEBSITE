@@ -1,7 +1,9 @@
+import { getBaseUrl } from './axiosInstance';
+
 function getApiOrigin(): string {
-  const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
-  if (!envUrl) return '';
-  return envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
+  const baseUrl = getBaseUrl().trim();
+  if (!baseUrl || baseUrl.startsWith('/')) return '';
+  return baseUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
 }
 
 const apiOrigin = getApiOrigin();

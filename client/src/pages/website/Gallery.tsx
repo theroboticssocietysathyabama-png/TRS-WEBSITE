@@ -682,6 +682,7 @@ import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import { fetchGalleries, fetchGalleryByEvent } from '../../services/galleryService';
 import { fetchEvents } from '../../services/website/websiteService';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { ClubEvent } from '../../types';
@@ -761,7 +762,7 @@ export default function Gallery() {
     return dateStr;
   };
 
-  // Fetch initial list of all event galleries
+  // Fetch initial list of all event galleries once
   const loadGalleries = useCallback(async () => {
     setLoading(true);
     try {
@@ -773,39 +774,24 @@ export default function Gallery() {
       const fetchedGalleries = galRes.galleries || [];
       setGalleries(fetchedGalleries);
       setEvents(evRes as ClubEvent[]);
-
-      // If URL param specified an event gallery, load it directly
-      if (eventIdParam) {
-        const matched = fetchedGalleries.find(g => g.galleryId === eventIdParam || g.eventId === eventIdParam);
-        if (matched) {
-          openEventGallery(matched);
-        } else {
-          // Direct fetch
-          const res = await fetchGalleryByEvent(eventIdParam);
-          setActiveEventGallery(res.gallery);
-          setEventImages(res.images || []);
-        }
-      } else {
-        // Reset when back navigation removes eventId / galleryId parameter
-        setActiveEventGallery(null);
-        setEventImages([]);
-      }
     } catch {
       /* ignore fetch error */
     } finally {
       setLoading(false);
     }
-  }, [eventIdParam]);
+  }, []);
 
   useEffect(() => {
     loadGalleries();
   }, [loadGalleries]);
 
   // Open specific event gallery & load its photos
-  const openEventGallery = async (gallery: GalleryItem) => {
+  const openEventGallery = useCallback(async (gallery: GalleryItem, syncUrl = true) => {
     setActiveEventGallery(gallery);
     setImagesLoading(true);
-    setSearchParams({ galleryId: gallery.galleryId });
+    if (syncUrl && searchParams.get('galleryId') !== gallery.galleryId) {
+      setSearchParams({ galleryId: gallery.galleryId });
+    }
     try {
       const res = await fetchGalleryByEvent(gallery.galleryId);
       setEventImages(res.images || []);
@@ -815,7 +801,41 @@ export default function Gallery() {
       setImagesLoading(false);
       window.scrollTo({ top: 380, behavior: 'smooth' });
     }
-  };
+  }, [searchParams, setSearchParams]);
+
+  // Resolve active gallery from URL param without re-fetching all galleries
+  useEffect(() => {
+    if (loading) return;
+    if (!eventIdParam) {
+      setActiveEventGallery(null);
+      setEventImages([]);
+      return;
+    }
+
+    if (
+      activeEventGallery &&
+      (activeEventGallery.galleryId === eventIdParam || activeEventGallery.eventId === eventIdParam)
+    ) {
+      return;
+    }
+
+    const matched = galleries.find(g => g.galleryId === eventIdParam || g.eventId === eventIdParam);
+    if (matched) {
+      openEventGallery(matched, false);
+    } else {
+      setImagesLoading(true);
+      fetchGalleryByEvent(eventIdParam)
+        .then(res => {
+          setActiveEventGallery(res.gallery);
+          setEventImages(res.images || []);
+        })
+        .catch(() => {
+          setActiveEventGallery(null);
+          setEventImages([]);
+        })
+        .finally(() => setImagesLoading(false));
+    }
+  }, [eventIdParam, loading, galleries, activeEventGallery, openEventGallery]);
 
   // Back to event list
   const closeEventGallery = () => {
@@ -882,13 +902,13 @@ export default function Gallery() {
   const activeImage = lightboxIndex !== null ? filteredImages[lightboxIndex] : null;
 
   const handleNext = useCallback(() => {
-    if (lightboxIndex === null) return;
+    if (lightboxIndex === null || filteredImages.length === 0) return;
     setIsZoomed(false);
     setLightboxIndex((lightboxIndex + 1) % filteredImages.length);
   }, [lightboxIndex, filteredImages.length]);
 
   const handlePrev = useCallback(() => {
-    if (lightboxIndex === null) return;
+    if (lightboxIndex === null || filteredImages.length === 0) return;
     setIsZoomed(false);
     setLightboxIndex((lightboxIndex - 1 + filteredImages.length) % filteredImages.length);
   }, [lightboxIndex, filteredImages.length]);
@@ -913,10 +933,18 @@ export default function Gallery() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (!activeImage) return;
-    navigator.clipboard.writeText(window.location.href);
-    triggerToast('Link copied to clipboard!');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+        triggerToast('Link copied to clipboard!');
+      } else {
+        triggerToast('Copy the URL from your address bar to share.');
+      }
+    } catch {
+      triggerToast('Unable to copy link automatically.');
+    }
   };
 
   return (
@@ -1003,7 +1031,7 @@ export default function Gallery() {
                         <div className="ga-event-cover-wrap">
                           {hasValidCover ? (
                             <img
-                              src={gallery.coverImage}
+                              src={resolveMediaUrl(gallery.coverImage || '')}
                               alt={gallery.title}
                               className="ga-event-cover"
                               loading="lazy"
@@ -1147,10 +1175,10 @@ export default function Gallery() {
 
                       <div className="ga-media-wrap">
                         {img.category === 'Videos' ? (
-                          <video src={img.url} muted loop playsInline onMouseEnter={e => (e.target as HTMLVideoElement).play()} onMouseLeave={e => (e.target as HTMLVideoElement).pause()} />
+                          <video src={resolveMediaUrl(img.url)} muted loop playsInline onMouseEnter={e => (e.target as HTMLVideoElement).play()} onMouseLeave={e => (e.target as HTMLVideoElement).pause()} />
                         ) : (
                           <img
-                            src={img.thumbnail || img.url}
+                            src={resolveMediaUrl(img.thumbnail || img.url)}
                             alt={img.title}
                             loading="lazy"
                             onError={(e) => {
@@ -1216,7 +1244,7 @@ export default function Gallery() {
                 </svg>
               </button>
               <a
-                href={activeImage.url}
+                href={resolveMediaUrl(activeImage.url)}
                 download={activeImage.title || 'trs-photo'}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1279,7 +1307,7 @@ export default function Gallery() {
 
             {activeImage.category === 'Videos' ? (
               <video
-                src={activeImage.url}
+                src={resolveMediaUrl(activeImage.url)}
                 controls
                 autoPlay
                 className="ga-lightbox-img"
@@ -1287,7 +1315,7 @@ export default function Gallery() {
               />
             ) : (
               <img
-                src={activeImage.url}
+                src={resolveMediaUrl(activeImage.url)}
                 alt={activeImage.title}
                 className={`ga-lightbox-img ${isZoomed ? 'zoomed' : ''}`}
                 onClick={() => setIsZoomed(!isZoomed)}

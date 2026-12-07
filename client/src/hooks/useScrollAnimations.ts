@@ -182,7 +182,7 @@ export function useScrollAnimations(containerRef: RefObject<HTMLElement | null>,
         const quickX = gsap.quickTo(el, 'rotateY', { duration: 0.5, ease: 'power3.out' });
         const quickY = gsap.quickTo(el, 'rotateX', { duration: 0.5, ease: 'power3.out' });
         const quickLift = gsap.quickTo(el, 'y', { duration: 0.4, ease: 'power3.out' });
-        el.style.setProperty('transform-perspective', '800px');
+        el.style.perspective = '800px';
         el.style.transformStyle = 'preserve-3d';
 
         const onMove = (e: PointerEvent) => {

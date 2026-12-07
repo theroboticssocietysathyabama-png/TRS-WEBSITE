@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/requireAuth';
+import { requireAuth, optionalAuth } from '../middleware/requireAuth';
 import {
   getBlogs,
   getBlogById,
@@ -10,9 +10,9 @@ import {
 
 const router = Router();
 
-// Public routes
-router.get('/', getBlogs);
-router.get('/:id', getBlogById);
+// Public routes (optionalAuth allows verified admin queries such as drafts)
+router.get('/', optionalAuth, getBlogs);
+router.get('/:id', optionalAuth, getBlogById);
 
 // Protected Admin routes
 router.post('/', requireAuth, createBlog);

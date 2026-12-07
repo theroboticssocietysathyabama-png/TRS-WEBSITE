@@ -9,6 +9,7 @@ import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import type { TeamBackgroundConfig } from '../../types';
 import Loader from '../../components/Loader';
 import { IconImage, IconUpload, IconCheck, IconClose } from '../../components/admin/AdminIcons';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 
 const css = `
 .thm-wrap {
@@ -336,6 +337,44 @@ const css = `
   border: 1px solid #ff5050;
   color: #ffb0b0;
 }
+.thm-wrap .btn-p, .thm-wrap .btn-s {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0.7rem 1.35rem;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.thm-wrap .btn-p {
+  background: var(--cyan);
+  border: none;
+  color: #010208;
+  box-shadow: 0 0 18px rgba(0, 212, 255, 0.25);
+}
+.thm-wrap .btn-p:hover:not(:disabled) {
+  background: #ffffff;
+  box-shadow: 0 0 24px rgba(0, 212, 255, 0.45);
+}
+.thm-wrap .btn-s {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(232, 240, 255, 0.2);
+  color: rgba(232, 240, 255, 0.85);
+}
+.thm-wrap .btn-s:hover:not(:disabled) {
+  border-color: var(--cyan);
+  color: #ffffff;
+}
+.thm-wrap .btn-p:disabled, .thm-wrap .btn-s:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 `;
 
 export default function TeamHeroManager() {
@@ -353,6 +392,14 @@ export default function TeamHeroManager() {
       .catch(() => setConfig({ ...DEFAULT_TEAM_BACKGROUND }))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (localPreview && localPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(localPreview);
+      }
+    };
+  }, [localPreview]);
 
   const showToast = (type: 'success' | 'error', message: string) => {
     setToast({ type, message });
@@ -429,7 +476,7 @@ export default function TeamHeroManager() {
     return <Loader />;
   }
 
-  const activeImageUrl = localPreview || config.imageUrl || '/assets/backgrounds/team-bg.png';
+  const activeImageUrl = localPreview || resolveMediaUrl(config.imageUrl || '/assets/backgrounds/team-bg.png');
   const deskFocal = config.desktopFocalX ?? 50;
   const mobFocal = config.mobileFocalX ?? 50;
   const deskH = config.desktopHeight || 'normal';

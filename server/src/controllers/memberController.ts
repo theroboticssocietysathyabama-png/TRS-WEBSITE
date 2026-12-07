@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import Member from '../models/Member';
 import { OFFICIAL_TEAMS, normalizeTeam, isValidTeam } from '../constants/teams';
+import { safeDevDetail } from '../utils/envConfig';
 
 /* ── GET /api/members ─────────────────────────────────
    Public — returns all active members                 */
@@ -24,8 +26,7 @@ export async function getMembers(_req: Request, res: Response): Promise<void> {
     res.json(normalizedMembers);
   } catch (err) {
     console.error('getMembers error:', err);
-    console.error('getMembers error stack:', (err as Error).stack);
-    res.status(500).json({ message: 'Server error', error: (err as Error).message });
+    res.status(500).json({ message: 'Server error', error: safeDevDetail(err) });
   }
 }
 
@@ -33,7 +34,12 @@ export async function getMembers(_req: Request, res: Response): Promise<void> {
    Public — single member by ID                        */
 export async function getMemberById(req: Request, res: Response): Promise<void> {
   try {
-    const member = await Member.findById(req.params.id).select('-__v').lean();
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid member ID format.' });
+      return;
+    }
+    const member = await Member.findById(id).select('-__v').lean();
     if (!member) { res.status(404).json({ message: 'Member not found' }); return; }
     
     const canonical = normalizeTeam(member.division || member.team);
@@ -123,7 +129,7 @@ export async function createMember(req: Request, res: Response): Promise<void> {
     res.status(201).json(member);
   } catch (err) {
     console.error('createMember error:', err);
-    res.status(500).json({ message: 'Server error', error: (err as Error).message });
+    res.status(500).json({ message: 'Server error', error: safeDevDetail(err) });
   }
 }
 
@@ -131,6 +137,11 @@ export async function createMember(req: Request, res: Response): Promise<void> {
    Admin — update an existing member                   */
 export async function updateMember(req: Request, res: Response): Promise<void> {
   try {
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid member ID format.' });
+      return;
+    }
     const { name, dept, year, division, team, skills, photo, role, isActive, linkedin, instagram, github } = req.body as {
       name?: string; dept?: string; year?: string; division?: string; team?: string;
       skills?: string[]; photo?: string; role?: string;
@@ -179,7 +190,7 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
     res.json(updated);
   } catch (err) {
     console.error('updateMember error:', err);
-    res.status(500).json({ message: 'Server error', error: (err as Error).message });
+    res.status(500).json({ message: 'Server error', error: safeDevDetail(err) });
   }
 }
 
@@ -187,9 +198,14 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
    Admin — hard delete                                 */
 export async function deleteMember(req: Request, res: Response): Promise<void> {
   try {
-    const deleted = await Member.findByIdAndDelete(req.params.id);
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid member ID format.' });
+      return;
+    }
+    const deleted = await Member.findByIdAndDelete(id);
     if (!deleted) { res.status(404).json({ message: 'Member not found' }); return; }
-    res.json({ message: 'Member deleted', id: req.params.id });
+    res.json({ message: 'Member deleted', id });
   } catch (err) {
     console.error('deleteMember error:', err);
     res.status(500).json({ message: 'Server error' });

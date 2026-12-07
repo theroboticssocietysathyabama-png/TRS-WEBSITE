@@ -5,7 +5,17 @@ const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
 const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASS = process.env.SMTP_PASS;
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function sendJoinConfirmationEmail(toEmail: string, applicantName: string): Promise<boolean> {
+  const safeNameHtml = escapeHtml(applicantName);
   const subject = 'Thank you for showing interest in TRS';
   const text = `Dear ${applicantName},
 
@@ -36,7 +46,7 @@ TRS Team`;
           <!-- Body -->
           <tr>
             <td style="padding: 40px 35px; line-height: 1.7; font-size: 15px; color: rgba(232, 240, 255, 0.8);">
-              <p style="margin-top: 0; margin-bottom: 20px; font-size: 16px; color: #ffffff; font-weight: 700;">Dear ${applicantName},</p>
+              <p style="margin-top: 0; margin-bottom: 20px; font-size: 16px; color: #ffffff; font-weight: 700;">Dear ${safeNameHtml},</p>
               <p style="margin-bottom: 25px;">Thank you for showing interest in <strong>TRS (The Robotics Society)</strong>. We are excited about your application and interest in joining our team of innovators and creators.</p>
               <p style="margin-bottom: 35px;">Our core team members will review your details soon and will get in touch with you shortly via email or phone call.</p>
               <table border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 10px;">

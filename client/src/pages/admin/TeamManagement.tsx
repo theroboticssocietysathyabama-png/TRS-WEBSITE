@@ -9,6 +9,7 @@ import Loader from '../../components/Loader';
 import TeamHeroManager from './TeamHeroManager';
 import { IconUsers, IconImage } from '../../components/admin/AdminIcons';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 
 /* ── Divisions (Official Five TRS Teams) ── */
 const DIVISIONS = OFFICIAL_TEAMS;
@@ -99,7 +100,7 @@ const css = `
   color: var(--text-dim); 
   margin-top: .3rem; 
 }
-.tm-header-actions { display:flex; align-items:center; gap:1rem; }
+.tm-header-actions { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
 
 /* Search */
 .tm-search-wrap { position:relative; }
@@ -139,7 +140,7 @@ const css = `
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   border-radius: 14px;
-  overflow: hidden;
+  overflow-x: auto;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
 .tm-table { 
@@ -477,6 +478,7 @@ const css = `
 
 @media(max-width:600px) {
   .tm-form-grid { grid-template-columns:1fr; }
+  .tm-search-wrap, .tm-search, .tm-search:focus { width:100%; }
   .tm-table th:nth-child(n+4), .tm-table td:nth-child(n+4) { display:none; }
 }
 `;
@@ -495,15 +497,20 @@ export default function TeamManagement() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [memberToDelete, setMemberToDelete] = useState<{ id: string; name: string } | null>(null);
   const [pageLoading, setPageLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setPageLoading(true);
+    setPageError(null);
     try {
       const data = await fetchTeamMembers();
       setMembers(Array.isArray(data) ? data : []);
-    } catch { /* fail silently */ }
+    } catch (err: unknown) {
+      setPageError(err instanceof Error && err.message ? err.message : 'Failed to load team members.');
+    }
     finally { setPageLoading(false); }
   };
 
@@ -554,8 +561,6 @@ export default function TeamManagement() {
     }
     try {
       const b64 = await fileToBase64(file);
-      setPreview(b64);
-      setForm(f => ({ ...f, photo: b64 }));
       setRawSrc(b64);
       setCropping(true);
     } catch {
@@ -604,7 +609,7 @@ export default function TeamManagement() {
 
     const canonicalTeam = normalizeTeam(form.division || form.team);
     setFormError(null);
-    setPageLoading(true);
+    setSaving(true);
     try {
       const payload = {
         name:      form.name.trim(),
@@ -624,9 +629,9 @@ export default function TeamManagement() {
       await load();
       setModal(false);
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Server error while saving.';
+      const msg = err?.response?.data?.message || err?.message || 'Server error while saving.';
       setFormError(msg);
-    } finally { setPageLoading(false); }
+    } finally { setSaving(false); }
   };
 
   const remove = async (id: string, name: string) => {
@@ -637,13 +642,17 @@ export default function TeamManagement() {
   const confirmDelete = async () => {
     if (!memberToDelete) return;
     setDeleteConfirmOpen(false);
+    setPageError(null);
     setPageLoading(true);
     try {
       await deleteTeamMember(memberToDelete.id);
       await load();
-    } catch { }
-    setMemberToDelete(null);
-    setPageLoading(false);
+    } catch (err: unknown) {
+      setPageError(err instanceof Error && err.message ? err.message : 'Failed to delete member.');
+    } finally {
+      setMemberToDelete(null);
+      setPageLoading(false);
+    }
   };
 
   const initials = (n: string) => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -720,6 +729,10 @@ export default function TeamManagement() {
               })}
             </div>
 
+            {pageError && (
+              <div className="tm-form-error" style={{ marginBottom: '1rem' }}>{pageError}</div>
+            )}
+
             <div className="tm-table-wrap">
               <table className="tm-table">
                 <thead>
@@ -757,7 +770,7 @@ export default function TeamManagement() {
                         <td>
                           <div className="tm-member-cell">
                             {src
-                              ? <img src={src} className="tm-photo" alt={m.name} />
+                              ? <img src={resolveMediaUrl(src)} className="tm-photo" alt={m.name} />
                               : <div className="tm-photo-init">{initials(m.name)}</div>
                             }
                             <div>
@@ -808,7 +821,7 @@ export default function TeamManagement() {
 
               <div className="tm-photo-upload">
                 {preview ? (
-                  <img src={preview} className="tm-photo-preview" alt="Preview" />
+                  <img src={resolveMediaUrl(preview)} className="tm-photo-preview" alt="Preview" />
                 ) : (
                   <div className="tm-photo-placeholder">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -919,8 +932,10 @@ export default function TeamManagement() {
               </div>
 
               <div className="tm-modal-ftr">
-                <button className="btn-s" onClick={() => setModal(false)}>Cancel</button>
-                <button className="btn-p" onClick={save} disabled={!form.name.trim()}>{editId ? 'Save Changes' : 'Add Member'}</button>
+                <button className="btn-s" onClick={() => setModal(false)} disabled={saving}>Cancel</button>
+                <button className="btn-p" onClick={save} disabled={saving || !form.name.trim()}>
+                  {saving ? 'Saving...' : editId ? 'Save Changes' : 'Add Member'}
+                </button>
               </div>
             </div>
           </div>

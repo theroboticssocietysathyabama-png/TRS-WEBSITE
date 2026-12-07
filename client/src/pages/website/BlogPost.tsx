@@ -133,6 +133,7 @@ import ReactMarkdown from 'react-markdown';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import { fetchBlogs, fetchBlogById } from '../../services/blogService';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
@@ -223,6 +224,8 @@ export default function BlogPost() {
 
   useEffect(() => {
     if (!id) return;
+    setLoading(true);
+    setCoverError(false);
     Promise.all([
       fetchBlogById(id).catch(() => null),
       fetchBlogs({ status: 'Published' }).catch(() => []),
@@ -316,7 +319,7 @@ export default function BlogPost() {
                 const cover = parseBlogCover(post.featuredImage, post.title);
                 return cover.src && !coverError ? (
                   <img
-                    src={cover.src}
+                    src={resolveMediaUrl(cover.src)}
                     alt={cover.alt || post.title}
                     className="bp-featured-img"
                     style={{ objectFit: cover.fit, objectPosition: cover.position }}
@@ -350,7 +353,7 @@ export default function BlogPost() {
                 {primary.isTeam ? (
                   <Link to="/team" className="bp-authorRow" style={{ textDecoration: 'none' }}>
                     {primary.photo ? (
-                      <img src={primary.photo} alt={primary.name} className="bp-avatar" />
+                      <img src={resolveMediaUrl(primary.photo)} alt={primary.name} className="bp-avatar" />
                     ) : (
                       <div className="bp-avatar">{primaryInitial}</div>
                     )}
@@ -363,7 +366,7 @@ export default function BlogPost() {
                 ) : (
                   <div className="bp-authorRow">
                     {primary.photo ? (
-                      <img src={primary.photo} alt={primary.name} className="bp-avatar" />
+                      <img src={resolveMediaUrl(primary.photo)} alt={primary.name} className="bp-avatar" />
                     ) : (
                       <div className="bp-avatar">{primaryInitial}</div>
                     )}
@@ -386,7 +389,7 @@ export default function BlogPost() {
                       return co.isTeam ? (
                         <Link key={idx} to="/team" className="bp-authorRow" style={{ textDecoration: 'none' }}>
                           {co.photo ? (
-                            <img src={co.photo} alt={co.name} className="bp-avatar" />
+                            <img src={resolveMediaUrl(co.photo)} alt={co.name} className="bp-avatar" />
                           ) : (
                             <div className="bp-avatar">{coInitial}</div>
                           )}
@@ -399,7 +402,7 @@ export default function BlogPost() {
                       ) : (
                         <div key={idx} className="bp-authorRow">
                           {co.photo ? (
-                            <img src={co.photo} alt={co.name} className="bp-avatar" />
+                            <img src={resolveMediaUrl(co.photo)} alt={co.name} className="bp-avatar" />
                           ) : (
                             <div className="bp-avatar">{coInitial}</div>
                           )}

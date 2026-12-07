@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import {
@@ -38,8 +38,23 @@ router.get('/status', getRecruitmentStatus);
 /** PUT /api/join-requests/status — protected (admin) */
 router.put('/status', requireAuth, toggleRecruitmentStatus);
 
+const uploadResumeMiddleware = (req: Request, res: Response, next: NextFunction): void => {
+  upload.single('resume')(req, res, (err: any) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      res.status(status).json({ message: err.message });
+      return;
+    }
+    res.status(400).json({ message: err?.message || 'Invalid resume file upload' });
+  });
+};
+
 /** POST /api/join-requests — public */
-router.post('/', joinLimiter, upload.single('resume'), submitJoinRequest);
+router.post('/', joinLimiter, uploadResumeMiddleware, submitJoinRequest);
 
 /** GET /api/join-requests — protected (admin) */
 router.get('/', requireAuth, getJoinRequests);

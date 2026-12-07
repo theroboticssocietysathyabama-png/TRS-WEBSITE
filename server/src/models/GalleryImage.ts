@@ -34,4 +34,7 @@ const GalleryImageSchema: Schema = new Schema({
   displayOrder: { type: Number, default: 0 },
 });
 
+GalleryImageSchema.index({ galleryId: 1, displayOrder: 1, uploadedAt: -1 });
+GalleryImageSchema.index({ eventId: 1, displayOrder: 1, uploadedAt: -1 });
+
 export default mongoose.model<IGalleryImage>('GalleryImage', GalleryImageSchema);

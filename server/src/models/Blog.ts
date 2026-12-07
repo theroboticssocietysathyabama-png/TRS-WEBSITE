@@ -59,4 +59,7 @@ const BlogSchema: Schema = new Schema(
   { timestamps: true }
 );
 
+BlogSchema.index({ status: 1, createdAt: -1 });
+BlogSchema.index({ category: 1, status: 1, createdAt: -1 });
+
 export default mongoose.model<IBlog>('Blog', BlogSchema);

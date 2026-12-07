@@ -20,4 +20,7 @@ const GallerySchema: Schema = new Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+GallerySchema.index({ createdAt: -1 });
+GallerySchema.index({ eventId: 1 });
+
 export default mongoose.model<IGallery>('Gallery', GallerySchema);

@@ -25,6 +25,7 @@ import {
 } from '../../services/blogService';
 import BlogCoverManager from '../../components/admin/BlogCoverManager';
 import { parseBlogCover } from '../../utils/blogCover';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import type { TeamMember } from '../../types';
 import type { BlogItem, BlogAuthor, BlogPayload } from '../../types/blog';
 
@@ -281,7 +282,7 @@ const css = `
 /* ── Blog Grid ── */
 .bm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 1.5rem;
 }
 .bm-card {
@@ -427,6 +428,7 @@ const css = `
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: auto;
 }
@@ -1038,7 +1040,7 @@ export default function BlogManagement() {
       setConfirmDeleteId(null);
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to delete blog post';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to delete blog post';
       triggerToast(msg);
     }
   };
@@ -1255,7 +1257,7 @@ export default function BlogManagement() {
                   const cover = parseBlogCover(b.featuredImage, b.title);
                   return cover.src ? (
                     <img
-                      src={cover.src}
+                      src={resolveMediaUrl(cover.src)}
                       alt={cover.alt || b.title}
                       className="bm-card-cover"
                       style={{ objectFit: cover.fit, objectPosition: cover.position }}
@@ -1284,7 +1286,7 @@ export default function BlogManagement() {
                   <div className="bm-card-authors">
                     <div className="bm-author-row">
                       {pPhoto ? (
-                        <img src={pPhoto} alt={pName} className="bm-avatar-sm" />
+                        <img src={resolveMediaUrl(pPhoto)} alt={pName} className="bm-avatar-sm" />
                       ) : (
                         <div className="bm-avatar-fallback">{pInitial}</div>
                       )}
@@ -1310,7 +1312,7 @@ export default function BlogManagement() {
                       {new Date(b.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </span>
 
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         className="btn-edit"
@@ -1866,24 +1868,19 @@ export default function BlogManagement() {
             <div style={{ padding: '0.75rem 0' }}>
               <BlogCoverManager
                 value={standaloneCoverBlog.featuredImage}
-                onChange={async (newCover) => {
-                  try {
-                    await updateBlog(standaloneCoverBlog.blogId || (standaloneCoverBlog as any)._id, {
-                      featuredImage: newCover,
-                    });
-                    setBlogs(prev =>
-                      prev.map(item =>
-                        (item.blogId === standaloneCoverBlog.blogId || item._id === standaloneCoverBlog._id)
-                          ? { ...item, featuredImage: newCover }
-                          : item
-                      )
-                    );
-                    setStandaloneCoverBlog(prev => prev ? { ...prev, featuredImage: newCover } : null);
-                    triggerToast('Blog cover updated successfully.');
-                  } catch (err) {
-                    console.error('Failed to update cover:', err);
-                    triggerToast('Unable to save cover image. Please try again.');
-                  }
+                onChange={() => {}}
+                onSaveDirect={async (newCover) => {
+                  await updateBlog(standaloneCoverBlog.blogId || (standaloneCoverBlog as any)._id, {
+                    featuredImage: newCover,
+                  });
+                  setBlogs(prev =>
+                    prev.map(item =>
+                      (item.blogId === standaloneCoverBlog.blogId || item._id === standaloneCoverBlog._id)
+                        ? { ...item, featuredImage: newCover }
+                        : item
+                    )
+                  );
+                  setStandaloneCoverBlog(prev => prev ? { ...prev, featuredImage: newCover } : null);
                 }}
                 title={standaloneCoverBlog.title}
               />

@@ -247,6 +247,7 @@ import { Link } from 'react-router-dom';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import { fetchBlogs } from '../../services/blogService';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
@@ -353,7 +354,7 @@ export default function Blog() {
           <div className="bl-author-pill">
             {primary.photo ? (
               <img
-                src={primary.photo}
+                src={resolveMediaUrl(primary.photo)}
                 alt={primary.name}
                 className="bl-avatar-img"
                 onError={(e) => {
@@ -413,7 +414,7 @@ export default function Blog() {
                   <Link key={p.blogId || p._id} to={`/blog/${p.blogId || p._id}`} className={"bl-card"} data-reveal-item data-reveal="up" data-hover-tilt>
                     {cover.src && (
                       <img
-                        src={cover.src}
+                        src={resolveMediaUrl(cover.src)}
                         alt={cover.alt || p.title}
                         className="bl-card-cover"
                         style={{ objectFit: cover.fit, objectPosition: cover.position }}

@@ -23,4 +23,6 @@ const BadgeSchema = new Schema<IBadge>(
   { timestamps: true }
 );
 
+BadgeSchema.index({ assignedAt: -1 });
+
 export default mongoose.model<IBadge>('Badge', BadgeSchema);

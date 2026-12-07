@@ -998,6 +998,7 @@ import Loader from '../../components/Loader';
 import BadgeTicker from '../../components/BadgeTicker';
 import { fetchTeam } from '../../services/website/websiteService';
 import { getBadges } from '../../services/badgeService';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import { fetchTeamBackground } from '../../services/admin/teamBackgroundService';
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import { normalizeTeam } from '../../constants/teams';
@@ -1177,7 +1178,7 @@ export default function Team() {
               {bgConfig.enabled && !bgImageError ? (
                 <>
                   <img
-                    src={bgConfig.imageUrl || '/assets/backgrounds/team-bg.png'}
+                    src={resolveMediaUrl(bgConfig.imageUrl || '/assets/backgrounds/team-bg.png')}
                     alt="The Robotics Society Team"
                     className="tm-landscape-img"
                     style={{
@@ -1344,7 +1345,7 @@ export default function Team() {
                   {/* Member Photo Background */}
                   {m.photo ? (
                     <img
-                      src={parsePhotoSrc(m.photo)}
+                      src={resolveMediaUrl(parsePhotoSrc(m.photo))}
                       alt={m.name}
                       className="tm-card-photo"
                       loading="lazy"

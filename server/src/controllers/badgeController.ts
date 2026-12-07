@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Badge from '../models/Badge';
 import Member from '../models/Member';
+import { safeDevDetail } from '../utils/envConfig';
 
 const BADGE_LABELS: Record<string, string> = {
   'future-builder': 'Future Builder',
@@ -23,7 +24,8 @@ export const getBadges = async (_req: Request, res: Response): Promise<void> => 
     }));
     res.json(sanitized);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch badges', error: (error as Error).message });
+    console.error('getBadges error:', error);
+    res.status(500).json({ message: 'Failed to fetch badges', error: safeDevDetail(error) });
   }
 };
 
@@ -64,7 +66,7 @@ export const assignBadge = async (req: Request, res: Response): Promise<void> =>
     res.status(201).json(badge);
   } catch (error) {
     console.error('assignBadge error:', error);
-    res.status(500).json({ message: 'Failed to assign badge', error: (error as Error).message });
+    res.status(500).json({ message: 'Failed to assign badge', error: safeDevDetail(error) });
   }
 };
 
@@ -83,7 +85,8 @@ export const deleteBadge = async (req: Request, res: Response): Promise<void> =>
     }
     res.json({ message: 'Badge assignment removed successfully.', id });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to delete badge', error: (error as Error).message });
+    console.error('deleteBadge error:', error);
+    res.status(500).json({ message: 'Failed to delete badge', error: safeDevDetail(error) });
   }
 };
 
@@ -93,6 +96,7 @@ export const clearAllBadges = async (_req: Request, res: Response): Promise<void
     await Badge.deleteMany({});
     res.json({ message: 'All badges cleared successfully.' });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to clear badges', error: (error as Error).message });
+    console.error('clearAllBadges error:', error);
+    res.status(500).json({ message: 'Failed to clear badges', error: safeDevDetail(error) });
   }
 };

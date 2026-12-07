@@ -13,7 +13,7 @@ export async function updateProfile(req: AuthRequest, res: Response): Promise<vo
     const { name, email } = req.body as { name?: string; email?: string };
     const userId = req.user?.id;
 
-    if (!userId) {
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
       res.status(401).json({ message: 'Unauthorized. Access token is missing or invalid.' });
       return;
     }
@@ -75,7 +75,7 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
     const { currentPassword, newPassword } = req.body as { currentPassword?: string; newPassword?: string };
     const userId = req.user?.id;
 
-    if (!userId) {
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
       res.status(401).json({ message: 'Unauthorized. Access token is missing or invalid.' });
       return;
     }
@@ -85,8 +85,8 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
       return;
     }
 
-    if (newPassword.length < 8 || !/\d/.test(newPassword)) {
-      res.status(400).json({ message: 'New password must be at least 8 characters long and contain a number.' });
+    if (newPassword.length < 8 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/.test(newPassword)) {
+      res.status(400).json({ message: 'New password must be at least 8 characters long and include uppercase, lowercase, and a number.' });
       return;
     }
 

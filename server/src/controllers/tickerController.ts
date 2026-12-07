@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import TickerItem from '../models/TickerItem';
+import { safeDevDetail } from '../utils/envConfig';
 
 const DEFAULT_TICKERS = [
   {
@@ -39,39 +40,52 @@ const parseExpiryDate = (val: unknown): Date | undefined => {
   return isNaN(d.getTime()) ? undefined : d;
 };
 
+let defaultTickersChecked = false;
+async function ensureDefaultTickers(): Promise<void> {
+  if (defaultTickersChecked) return;
+  const count = await TickerItem.countDocuments();
+  if (count === 0) {
+    await TickerItem.insertMany(DEFAULT_TICKERS);
+  }
+  defaultTickersChecked = true;
+}
+
 // GET /api/tickers - Active non-expired tickers for client UI
 export const getActiveTickers = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const count = await TickerItem.countDocuments();
-    if (count === 0) {
-      await TickerItem.insertMany(DEFAULT_TICKERS);
-    }
+    await ensureDefaultTickers();
 
     const now = new Date();
     const tickers = await TickerItem.find({
       enabled: true,
       $or: [{ expiry: { $exists: false } }, { expiry: null }, { expiry: { $gt: now } }],
-    }).sort({ priority: 1, createdAt: -1 });
+    }).sort({ priority: 1, createdAt: -1 }).lean();
 
     res.json(tickers);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch active tickers', error: (error as Error).message });
+    console.error('getActiveTickers error:', error);
+    res.status(500).json({ message: 'Failed to fetch active tickers', error: safeDevDetail(error) });
   }
 };
 
 // GET /api/tickers/admin - All tickers for admin panel
 export const getAllTickers = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const count = await TickerItem.countDocuments();
-    if (count === 0) {
-      await TickerItem.insertMany(DEFAULT_TICKERS);
-    }
+    await ensureDefaultTickers();
 
-    const tickers = await TickerItem.find().sort({ priority: 1, createdAt: -1 });
+    const tickers = await TickerItem.find().sort({ priority: 1, createdAt: -1 }).lean();
     res.json(tickers);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch all tickers', error: (error as Error).message });
+    console.error('getAllTickers error:', error);
+    res.status(500).json({ message: 'Failed to fetch all tickers', error: safeDevDetail(error) });
   }
+};
+
+const parsePriority = (value: unknown, fallback = 5): number => {
+  if (value === undefined || value === null || value === '') return fallback;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(10, Math.max(1, Math.round(num)));
 };
 
 // POST /api/tickers - Create ticker item
@@ -87,7 +101,7 @@ export const createTicker = async (req: Request, res: Response): Promise<void> =
     const item = new TickerItem({
       type: type || 'announcement',
       title: title.trim(),
-      priority: priority !== undefined ? Number(priority) : 5,
+      priority: parsePriority(priority, 5),
       desc: desc ? desc.trim() : '',
       link: link ? link.trim() : '',
       expiry: parseExpiryDate(expiry),
@@ -98,7 +112,7 @@ export const createTicker = async (req: Request, res: Response): Promise<void> =
     res.status(201).json(item);
   } catch (error) {
     console.error('createTicker error:', error);
-    res.status(500).json({ message: 'Failed to create ticker item', error: (error as Error).message });
+    res.status(500).json({ message: 'Failed to create ticker item', error: safeDevDetail(error) });
   }
 };
 
@@ -121,7 +135,7 @@ export const updateTicker = async (req: Request, res: Response): Promise<void> =
 
     if (type !== undefined) item.type = type;
     if (title !== undefined) item.title = title.trim();
-    if (priority !== undefined) item.priority = Number(priority);
+    if (priority !== undefined) item.priority = parsePriority(priority, item.priority);
     if (desc !== undefined) item.desc = desc.trim();
     if (link !== undefined) item.link = link.trim();
     if (expiry !== undefined) item.expiry = parseExpiryDate(expiry);
@@ -130,7 +144,8 @@ export const updateTicker = async (req: Request, res: Response): Promise<void> =
     await item.save();
     res.json(item);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to update ticker item', error: (error as Error).message });
+    console.error('updateTicker error:', error);
+    res.status(500).json({ message: 'Failed to update ticker item', error: safeDevDetail(error) });
   }
 };
 
@@ -153,7 +168,8 @@ export const toggleTickerStatus = async (req: Request, res: Response): Promise<v
     await item.save();
     res.json(item);
   } catch (error) {
-    res.status(500).json({ message: 'Failed to toggle ticker status', error: (error as Error).message });
+    console.error('toggleTickerStatus error:', error);
+    res.status(500).json({ message: 'Failed to toggle ticker status', error: safeDevDetail(error) });
   }
 };
 
@@ -173,6 +189,7 @@ export const deleteTicker = async (req: Request, res: Response): Promise<void> =
     }
     res.json({ message: 'Ticker item deleted successfully.', id });
   } catch (error) {
-    res.status(500).json({ message: 'Failed to delete ticker item', error: (error as Error).message });
+    console.error('deleteTicker error:', error);
+    res.status(500).json({ message: 'Failed to delete ticker item', error: safeDevDetail(error) });
   }
 };

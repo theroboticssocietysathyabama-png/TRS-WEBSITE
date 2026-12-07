@@ -47,6 +47,7 @@ const css = `
 .btn-secondary { padding:.62rem 1rem; background:transparent; border:1px solid rgba(232,240,255,.16); color:var(--text-dim); }
 .btn-danger { padding:.42rem .7rem; background:transparent; border:1px solid rgba(255,80,80,.25); color:#ff5050; font-family:var(--font-mono); font-size:.66rem; }
 .btn-danger:hover { background:rgba(255,80,80,.08); }
+@media(max-width:768px){.bm-row{grid-template-columns:1fr;}}
 `;
 
 export default function BadgesManagement() {
@@ -93,7 +94,7 @@ export default function BadgesManagement() {
       setCustomName('');
       loadData();
     } catch (err: unknown) {
-      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to assign badge.';
+      const errMsg = err instanceof Error && err.message ? err.message : 'Failed to assign badge.';
       setMessage({ text: errMsg, type: 'error' });
     }
   };
@@ -105,7 +106,7 @@ export default function BadgesManagement() {
       setMessage({ text: 'Badge removed.', type: 'success' });
       loadData();
     } catch (err: unknown) {
-      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to remove badge.';
+      const errMsg = err instanceof Error && err.message ? err.message : 'Failed to remove badge.';
       setMessage({ text: errMsg, type: 'error' });
     }
   };
@@ -117,7 +118,7 @@ export default function BadgesManagement() {
       setMessage({ text: 'All badges cleared.', type: 'success' });
       loadData();
     } catch (err: unknown) {
-      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to clear badges.';
+      const errMsg = err instanceof Error && err.message ? err.message : 'Failed to clear badges.';
       setMessage({ text: errMsg, type: 'error' });
     }
   };
@@ -277,39 +278,41 @@ export default function BadgesManagement() {
                 No badges assigned yet. Assign your first badge above!
               </div>
             ) : (
-              <table className="badge-table">
-                <thead>
-                  <tr>
-                    <th>Member Name</th>
-                    <th>Badge Awarded</th>
-                    <th>Assigned Date</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {badges.map(b => (
-                    <tr key={b._id}>
-                      <td>
-                        <strong style={{ color: '#fff' }}>{b.memberName}</strong>
-                      </td>
-                      <td>
-                        <span className={`t-badge-pill ${b.badgeType}`}>
-                          {getBadgeIcon(b.badgeType, 12)}
-                          <span>{cleanBadgeLabel(b.badgeLabel, b.badgeType)}</span>
-                        </span>
-                      </td>
-                      <td style={{ color: 'var(--text-dim)', fontSize: '.78rem' }}>
-                        {new Date(b.assignedAt).toLocaleDateString()}
-                      </td>
-                      <td>
-                        <button className="btn-danger" onClick={() => handleDelete(b._id)}>
-                          Remove
-                        </button>
-                      </td>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="badge-table">
+                  <thead>
+                    <tr>
+                      <th>Member Name</th>
+                      <th>Badge Awarded</th>
+                      <th>Assigned Date</th>
+                      <th>Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {badges.map(b => (
+                      <tr key={b._id}>
+                        <td>
+                          <strong style={{ color: '#fff' }}>{b.memberName}</strong>
+                        </td>
+                        <td>
+                          <span className={`t-badge-pill ${b.badgeType}`}>
+                            {getBadgeIcon(b.badgeType, 12)}
+                            <span>{cleanBadgeLabel(b.badgeLabel, b.badgeType)}</span>
+                          </span>
+                        </td>
+                        <td style={{ color: 'var(--text-dim)', fontSize: '.78rem' }}>
+                          {new Date(b.assignedAt).toLocaleDateString()}
+                        </td>
+                        <td>
+                          <button className="btn-danger" onClick={() => handleDelete(b._id)}>
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </section>

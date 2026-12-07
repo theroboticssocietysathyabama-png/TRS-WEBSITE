@@ -87,7 +87,7 @@ export default function TickerManagement() {
       setEditingTicker(null);
       loadData();
     } catch (err: unknown) {
-      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to save ticker item.';
+      const errMsg = err instanceof Error && err.message ? err.message : 'Failed to save ticker item.';
       setMessage({ text: errMsg, type: 'error' });
     }
   };
@@ -97,7 +97,7 @@ export default function TickerManagement() {
       await toggleTickerStatus(id);
       loadData();
     } catch (err: unknown) {
-      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to toggle status.';
+      const errMsg = err instanceof Error && err.message ? err.message : 'Failed to toggle status.';
       setMessage({ text: errMsg, type: 'error' });
     }
   };
@@ -109,7 +109,7 @@ export default function TickerManagement() {
       setMessage({ text: 'Ticker item deleted.', type: 'success' });
       loadData();
     } catch (err: unknown) {
-      const errMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to delete ticker item.';
+      const errMsg = err instanceof Error && err.message ? err.message : 'Failed to delete ticker item.';
       setMessage({ text: errMsg, type: 'error' });
     }
   };
@@ -264,49 +264,51 @@ export default function TickerManagement() {
                 No ticker items found. Click "+ Add Ticker Item" above to add one!
               </div>
             ) : (
-              <table className="ticker-table">
-                <thead>
-                  <tr>
-                    <th>Priority</th>
-                    <th>Category</th>
-                    <th>Title & Description</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tickers.map(item => (
-                    <tr key={item._id}>
-                      <td>
-                        <strong style={{ color: 'var(--accent)' }}>#{item.priority}</strong>
-                      </td>
-                      <td>
-                        <span className={`type-chip ${item.type}`}>{item.type}</span>
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 700, color: '#fff' }}>{item.title}</div>
-                        <div style={{ fontSize: '.78rem', color: 'var(--text-dim)' }}>{item.desc || 'No description'}</div>
-                      </td>
-                      <td>
-                        <span className="status-badge" onClick={() => handleToggle(item._id)}>
-                          <span className={`status-dot ${item.enabled ? 'on' : 'off'}`}></span>
-                          {item.enabled ? 'Enabled' : 'Disabled'}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '.5rem' }}>
-                          <button className="btn-success" onClick={() => setEditingTicker(item)}>
-                            Edit
-                          </button>
-                          <button className="btn-danger" onClick={() => handleDelete(item._id)}>
-                            Delete
-                          </button>
-                        </div>
-                      </td>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="ticker-table">
+                  <thead>
+                    <tr>
+                      <th>Priority</th>
+                      <th>Category</th>
+                      <th>Title & Description</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {tickers.map(item => (
+                      <tr key={item._id}>
+                        <td>
+                          <strong style={{ color: 'var(--accent)' }}>#{item.priority}</strong>
+                        </td>
+                        <td>
+                          <span className={`type-chip ${item.type}`}>{item.type}</span>
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 700, color: '#fff' }}>{item.title}</div>
+                          <div style={{ fontSize: '.78rem', color: 'var(--text-dim)' }}>{item.desc || 'No description'}</div>
+                        </td>
+                        <td>
+                          <span className="status-badge" onClick={() => handleToggle(item._id)}>
+                            <span className={`status-dot ${item.enabled ? 'on' : 'off'}`}></span>
+                            {item.enabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '.5rem' }}>
+                            <button className="btn-success" onClick={() => setEditingTicker(item)}>
+                              Edit
+                            </button>
+                            <button className="btn-danger" onClick={() => handleDelete(item._id)}>
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </section>

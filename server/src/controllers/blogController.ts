@@ -1,59 +1,68 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Blog from '../models/Blog';
+import { AuthRequest } from '../utils/tokenPayload';
+import { safeDevDetail } from '../utils/envConfig';
 
 const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-// GET /api/blogs - Fetch all blogs (published for public, all for admin if requested)
-export const getBlogs = async (req: Request, res: Response): Promise<void> => {
+const toValidMemberId = (id: unknown): string | null =>
+  typeof id === 'string' && mongoose.Types.ObjectId.isValid(id) ? id : null;
+
+// GET /api/blogs - Fetch all blogs (published for public, all for authenticated admin if requested)
+export const getBlogs = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { admin, category, status } = req.query;
     const filter: any = {};
 
-    if (admin !== 'true') {
+    const isAdminRequest = admin === 'true' && req.user?.role === 'admin';
+    if (!isAdminRequest) {
       filter.status = 'Published';
-    } else if (status) {
+    } else if (typeof status === 'string' && (status === 'Published' || status === 'Draft')) {
       filter.status = status;
     }
 
-    if (category && category !== 'All') {
+    if (typeof category === 'string' && category && category !== 'All') {
       filter.category = category;
     }
 
     const blogs = await Blog.find(filter)
       .populate('memberId', 'name role photo division dept team')
       .populate('authors.memberId', 'name role photo division dept team')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
 
     res.json(blogs);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch blogs', details: String(error) });
+    res.status(500).json({ error: 'Failed to fetch blogs' });
   }
 };
 
 // GET /api/blogs/:id - Fetch single blog post
-export const getBlogById = async (req: Request, res: Response): Promise<void> => {
+export const getBlogById = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
 
     let blog = await Blog.findOne({ blogId: id as string })
       .populate('memberId', 'name role photo division dept team')
-      .populate('authors.memberId', 'name role photo division dept team');
+      .populate('authors.memberId', 'name role photo division dept team')
+      .lean();
 
     if (!blog && mongoose.Types.ObjectId.isValid(id as string)) {
       blog = await Blog.findById(id as string)
         .populate('memberId', 'name role photo division dept team')
-        .populate('authors.memberId', 'name role photo division dept team');
+        .populate('authors.memberId', 'name role photo division dept team')
+        .lean();
     }
 
-    if (!blog) {
+    if (!blog || (blog.status !== 'Published' && req.user?.role !== 'admin')) {
       res.status(404).json({ error: 'Blog post not found' });
       return;
     }
 
     res.json(blog);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch blog post', details: String(error) });
+    res.status(500).json({ error: 'Failed to fetch blog post' });
   }
 };
 
@@ -64,7 +73,7 @@ function processAuthorsInput(authors?: any[], primaryAuthor?: any, coAuthors?: a
   if (primaryAuthor) {
     list.push({
       authorType: primaryAuthor.authorType || 'manual',
-      memberId: primaryAuthor.authorType === 'team' && primaryAuthor.memberId ? primaryAuthor.memberId : null,
+      memberId: primaryAuthor.authorType === 'team' ? toValidMemberId(primaryAuthor.memberId) : null,
       authorName: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorName || 'TRS Author') : '',
       authorRole: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorRole || '') : '',
       authorPhoto: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorPhoto || '') : '',
@@ -75,7 +84,7 @@ function processAuthorsInput(authors?: any[], primaryAuthor?: any, coAuthors?: a
         if (ca && (ca.memberId || ca.authorName)) {
           list.push({
             authorType: ca.authorType || 'manual',
-            memberId: ca.authorType === 'team' && ca.memberId ? ca.memberId : null,
+            memberId: ca.authorType === 'team' ? toValidMemberId(ca.memberId) : null,
             authorName: ca.authorType === 'manual' ? (ca.authorName || 'Co-Author') : '',
             authorRole: ca.authorType === 'manual' ? (ca.authorRole || '') : '',
             authorPhoto: ca.authorType === 'manual' ? (ca.authorPhoto || '') : '',
@@ -87,7 +96,7 @@ function processAuthorsInput(authors?: any[], primaryAuthor?: any, coAuthors?: a
   } else if (Array.isArray(authors) && authors.length > 0) {
     list = authors.map((a: any, idx: number) => ({
       authorType: a.authorType || 'manual',
-      memberId: a.authorType === 'team' && a.memberId ? a.memberId : null,
+      memberId: a.authorType === 'team' ? toValidMemberId(a.memberId) : null,
       authorName: a.authorType === 'manual' ? (a.authorName || (idx === 0 ? 'TRS Author' : 'Co-Author')) : '',
       authorRole: a.authorType === 'manual' ? (a.authorRole || '') : '',
       authorPhoto: a.authorType === 'manual' ? (a.authorPhoto || '') : '',
@@ -129,7 +138,7 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
     if (processedAuthors.length === 0) {
       processedAuthors = [{
         authorType: authorType || 'manual',
-        memberId: authorType === 'team' && memberId ? memberId : null,
+        memberId: authorType === 'team' ? toValidMemberId(memberId) : null,
         authorName: authorType === 'manual' ? (authorName || 'TRS Contributor') : '',
         authorRole: authorType === 'manual' ? (authorRole || '') : '',
         authorPhoto: authorType === 'manual' ? (authorPhoto || '') : '',
@@ -163,7 +172,8 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
 
     res.status(201).json(populated);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to create blog post', details: String(error) });
+    console.error('createBlog error:', error);
+    res.status(500).json({ error: 'Failed to create blog post', details: safeDevDetail(error) });
   }
 };
 
@@ -211,12 +221,21 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
 
     const primary = processedAuthors?.[0];
 
+    if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
+      res.status(400).json({ error: 'Title cannot be empty' });
+      return;
+    }
+    if (content !== undefined && (typeof content !== 'string' || !content.trim())) {
+      res.status(400).json({ error: 'Content cannot be empty' });
+      return;
+    }
+
     const updated = await Blog.findOneAndUpdate(
       query,
       {
-        ...(title && { title: title.trim() }),
+        ...(typeof title === 'string' && { title: title.trim() }),
         ...(description !== undefined && { description }),
-        ...(content && { content }),
+        ...(typeof content === 'string' && { content }),
         ...(featuredImage !== undefined && { featuredImage }),
         ...(category && { category }),
         ...(status && { status }),
@@ -230,7 +249,7 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
         }),
         ...(!primary && authorType && {
           authorType,
-          memberId: authorType === 'team' && memberId ? memberId : null,
+          memberId: authorType === 'team' ? toValidMemberId(memberId) : null,
           authorName: authorType === 'manual' ? (authorName || '') : '',
           authorRole: authorType === 'manual' ? (authorRole || '') : '',
           authorPhoto: authorType === 'manual' ? (authorPhoto || '') : '',
@@ -248,7 +267,8 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
 
     res.json(updated);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to update blog post', details: String(error) });
+    console.error('updateBlog error:', error);
+    res.status(500).json({ error: 'Failed to update blog post', details: safeDevDetail(error) });
   }
 };
 
@@ -269,7 +289,8 @@ export const deleteBlog = async (req: Request, res: Response): Promise<void> => 
 
     res.json({ message: 'Blog post deleted successfully', id });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete blog post', details: String(error) });
+    console.error('deleteBlog error:', error);
+    res.status(500).json({ error: 'Failed to delete blog post', details: safeDevDetail(error) });
   }
 };
 

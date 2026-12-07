@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import crypto from 'crypto';
+import { getPasswordSalt } from '../utils/envConfig';
 
 export interface IAdmin extends Document {
   name: string;
@@ -22,13 +23,17 @@ const AdminSchema = new Schema<IAdmin>(
 );
 
 function hashPassword(plain: string): string {
-  const salt = process.env.PASSWORD_SALT || 'bc9720c3debd6f3aa571b8676d78d208';
+  const salt = getPasswordSalt();
   return crypto.createHmac('sha256', salt).update(plain).digest('hex');
 }
 
-/* Compare incoming plain password against stored hash */
+/* Compare incoming plain password against stored hash in constant time */
 AdminSchema.methods.comparePassword = function (plain: string): boolean {
-  return this.passwordHash === hashPassword(plain);
+  const expectedHex = hashPassword(plain);
+  if (typeof this.passwordHash !== 'string' || this.passwordHash.length !== expectedHex.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(Buffer.from(this.passwordHash, 'utf8'), Buffer.from(expectedHex, 'utf8'));
 };
 
 /* Static helper — create hashed password string */

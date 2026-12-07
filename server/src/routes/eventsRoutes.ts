@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import mongoose from 'mongoose';
 import Event from '../models/Event';
 import { requireAuth } from '../middleware/requireAuth';
 
@@ -15,7 +16,12 @@ router.get('/', async (_req: Request, res: Response): Promise<void> => {
 
 router.get('/:id', async (req: Request, res: Response): Promise<void> => {
   try {
-    const item = await Event.findById(req.params.id).lean();
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid event ID' });
+      return;
+    }
+    const item = await Event.findById(id).lean();
     if (!item) {
       res.status(404).json({ message: 'Event not found' });
       return;
@@ -51,6 +57,11 @@ router.post('/', requireAuth, async (req: Request, res: Response): Promise<void>
 
 router.put('/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid event ID' });
+      return;
+    }
     const { title, type, category, date, time, venue, description, desc, regLink, regClosed, coordinators } = req.body;
     
     // Only set fields that are provided
@@ -67,7 +78,7 @@ router.put('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
     if (regClosed !== undefined) updates.regClosed = regClosed;
     if (coordinators !== undefined) updates.coordinators = Array.isArray(coordinators) ? coordinators : [];
 
-    const updated = await Event.findByIdAndUpdate(req.params.id, { $set: updates }, { returnDocument: "after" });
+    const updated = await Event.findByIdAndUpdate(id, { $set: updates }, { returnDocument: "after" });
     if (!updated) { res.status(404).json({ message: 'not found' }); return; }
     res.json(updated);
   } catch (err) {
@@ -77,7 +88,12 @@ router.put('/:id', requireAuth, async (req: Request, res: Response): Promise<voi
 
 router.delete('/:id', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
-    const deleted = await Event.findByIdAndDelete(req.params.id);
+    const id = req.params.id as string;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      res.status(400).json({ message: 'Invalid event ID' });
+      return;
+    }
+    const deleted = await Event.findByIdAndDelete(id);
     if (!deleted) { res.status(404).json({ message: 'not found' }); return; }
     res.json({ message: 'deleted' });
   } catch (err) {

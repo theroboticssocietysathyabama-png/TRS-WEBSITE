@@ -368,36 +368,36 @@ CORS_ORIGIN=http://localhost:5173
 # Database Connection URI
 MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/trs
 
-# Authentication & Cryptography Keys
-JWT_SECRET=f9fc6124402813197e162abf8ccd37e439f56a05571caef1eb98406f47daae77
-PASSWORD_SALT=bc9720c3debd6f3aa571b8676d78d208
+# Authentication & Cryptography Keys (generate strong random hex secrets; never commit real values)
+JWT_SECRET=<GENERATE_64_CHAR_HEX_JWT_SECRET>
+PASSWORD_SALT=<GENERATE_32_CHAR_HEX_PASSWORD_SALT>
 
-# Cloudinary CDN Configuration
-CLOUDINARY_CLOUD_NAME=trs
-CLOUDINARY_API_KEY=969462231485991
-CLOUDINARY_API_SECRET=w0UAODoC0R7GyOx3xfjQm5hSRso
+# Cloudinary CDN Configuration (optional)
+CLOUDINARY_CLOUD_NAME=<YOUR_CLOUDINARY_CLOUD_NAME>
+CLOUDINARY_API_KEY=<YOUR_CLOUDINARY_API_KEY>
+CLOUDINARY_API_SECRET=<YOUR_CLOUDINARY_API_SECRET>
 
 # SMTP Email Configuration (Nodemailer)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=theroboticssocietysathyabama@gmail.com
-SMTP_PASS=hpuq sdoo oyyq egts
+SMTP_USER=<YOUR_SMTP_EMAIL>
+SMTP_PASS=<YOUR_SMTP_APP_PASSWORD>
 
 # Administrator Logins & Passwords
-ADMIN_1_EMAIL=alvin@trs.com
-ADMIN_1_PASS=President@2026
+ADMIN_1_EMAIL=<ADMIN_1_EMAIL>
+ADMIN_1_PASS=<ADMIN_1_STRONG_PASSWORD>
 
-ADMIN_2_EMAIL=jenna@trs.com
-ADMIN_2_PASS=Vicepresident@2026
+ADMIN_2_EMAIL=<ADMIN_2_EMAIL>
+ADMIN_2_PASS=<ADMIN_2_STRONG_PASSWORD>
 
-ADMIN_3_EMAIL=deva@trs.com
-ADMIN_3_PASS=Treasurer@2026
+ADMIN_3_EMAIL=<ADMIN_3_EMAIL>
+ADMIN_3_PASS=<ADMIN_3_STRONG_PASSWORD>
 
-ADMIN_4_EMAIL=technical@trs.com
-ADMIN_4_PASS=Technical@2026
+ADMIN_4_EMAIL=<ADMIN_4_EMAIL>
+ADMIN_4_PASS=<ADMIN_4_STRONG_PASSWORD>
 
-ADMIN_5_EMAIL=management@trs.com
-ADMIN_5_PASS=Management@2026
+ADMIN_5_EMAIL=<ADMIN_5_EMAIL>
+ADMIN_5_PASS=<ADMIN_5_STRONG_PASSWORD>
 ```
 
 ---

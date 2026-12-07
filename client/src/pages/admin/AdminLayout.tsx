@@ -31,6 +31,8 @@ const css = `
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   position: relative;
+  isolation: isolate;
+  overflow-x: clip;
 }
 
 .al-cyber-grid {
@@ -41,7 +43,7 @@ const css = `
     linear-gradient(90deg, rgba(0, 212, 255, 0.02) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
 }
 
 .al-ambient-glow {
@@ -53,7 +55,7 @@ const css = `
   border-radius: 50%;
   background: radial-gradient(circle, rgba(0, 212, 255, 0.05) 0%, transparent 70%);
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
   filter: blur(80px);
 }
 
@@ -266,18 +268,16 @@ const css = `
 
 .al-main {
   flex: 1;
+  min-width: 0;
   margin-left: var(--sidebar-w);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  position: relative;
-  z-index: 1;
 }
 .al-content {
   flex: 1;
+  min-width: 0;
   padding: 2.5rem 2rem;
-  position: relative;
-  z-index: 2;
 }
 
 .al-mobile-header {

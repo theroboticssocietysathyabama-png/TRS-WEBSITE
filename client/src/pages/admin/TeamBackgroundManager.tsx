@@ -10,6 +10,7 @@ import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import type { TeamBackgroundConfig } from '../../types';
 import Loader from '../../components/Loader';
 import { IconImage, IconSave, IconTrash, IconEye, IconClose } from '../../components/admin/AdminIcons';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 
 const css = `
 .tbm-root {
@@ -755,7 +756,7 @@ export default function TeamBackgroundManager() {
           {config.enabled && config.imageUrl ? (
             <>
               <img
-                src={config.imageUrl}
+                src={resolveMediaUrl(config.imageUrl)}
                 alt="Team Showcase Preview"
                 className="tbm-preview-img"
                 style={{

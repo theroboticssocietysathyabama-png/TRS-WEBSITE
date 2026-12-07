@@ -11,9 +11,9 @@ const FIXED_RECRUITMENT_FEE = 650;
  */
 export async function checkRecruitmentStatus(): Promise<{ isOpen: boolean; fee: number }> {
   try {
-    const doc = await SiteData.findOne({ key: 'recruitment_status' });
+    const doc = await SiteData.findOne({ key: 'recruitment_status' }).lean();
     if (!doc || typeof doc.value !== 'object') {
-      const legacyDoc = await SiteData.findOne({ key: 'recruitment' });
+      const legacyDoc = await SiteData.findOne({ key: 'recruitment' }).lean();
       if (legacyDoc && typeof legacyDoc.value === 'object') {
         const legacyVal = legacyDoc.value as { isOpen?: boolean; fee?: number };
         return {
@@ -260,15 +260,24 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       resumeUrl = `/api/media/${asset._id}`;
       resumeName = req.file.originalname;
     } else if (req.body.resumeDataUrl || req.body.resumeBase64) {
-      // Decode DataURL / Base64 fallback if provided
+      // Decode DataURL / Base64 fallback if provided (strictly allow PDF/DOC/DOCX MIME types)
+      const ALLOWED_RESUME_MIMES = new Set([
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ]);
       try {
-        const rawStr = (req.body.resumeDataUrl || req.body.resumeBase64) as string;
-        const matches = rawStr.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+        const rawStr = String(req.body.resumeDataUrl || req.body.resumeBase64);
+        const matches = rawStr.match(/^data:([A-Za-z0-9.+/-]+);base64,(.+)$/);
         let mime = 'application/pdf';
         let buffer: Buffer;
 
         if (matches && matches.length === 3) {
-          mime = matches[1];
+          mime = matches[1].toLowerCase();
+          if (!ALLOWED_RESUME_MIMES.has(mime)) {
+            res.status(400).json({ message: 'Invalid resume MIME type. Only PDF, DOC, and DOCX are allowed.' });
+            return;
+          }
           buffer = Buffer.from(matches[2], 'base64');
         } else {
           buffer = Buffer.from(rawStr, 'base64');
@@ -294,7 +303,7 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
     }
 
     // 5. Check for duplicate application by email
-    const existing = await JoinRequest.findOne({ email: email.toLowerCase().trim() });
+    const existing = await JoinRequest.findOne({ email: email.toLowerCase().trim() }).select('_id').lean();
     if (existing) {
       res.status(400).json({ message: 'An application with this email has already been submitted.' });
       return;
@@ -342,7 +351,7 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
  */
 export async function getJoinRequests(req: Request, res: Response): Promise<void> {
   try {
-    const requests = await JoinRequest.find().sort({ createdAt: -1 });
+    const requests = await JoinRequest.find().sort({ createdAt: -1 }).lean();
     res.json(requests);
   } catch (error) {
     console.error('Error fetching join requests:', error);

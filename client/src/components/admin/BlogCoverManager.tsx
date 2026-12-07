@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { parseBlogCover, serializeBlogCover, BlogCoverConfig, DEFAULT_BLOG_COVER } from '../../utils/blogCover';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 
 interface BlogCoverManagerProps {
   value?: string;
@@ -133,7 +134,7 @@ export default function BlogCoverManager({
       setImageLoaded(false);
       notify('Could not load image preview. Please check file format.', 'error');
     };
-    img.src = workingImageSrc;
+    img.src = resolveMediaUrl(workingImageSrc);
   }, [workingImageSrc]);
 
   // Pan handlers for crop viewport (Mouse + Touch)
@@ -207,7 +208,7 @@ export default function BlogCoverManager({
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
         img.onerror = () => reject(new Error('Image failed to load onto canvas'));
-        img.src = workingImageSrc;
+        img.src = resolveMediaUrl(workingImageSrc);
       });
 
       const canvas = document.createElement('canvas');
@@ -333,7 +334,7 @@ export default function BlogCoverManager({
           {hasCover ? (
             <div className="bcm-image-container">
               <img
-                src={currentCover.src}
+                src={resolveMediaUrl(currentCover.src)}
                 alt={currentCover.alt || title || 'Blog Cover'}
                 className="bcm-preview-img"
                 style={{
@@ -513,7 +514,7 @@ export default function BlogCoverManager({
                         }}
                       >
                         <img
-                          src={workingImageSrc}
+                          src={resolveMediaUrl(workingImageSrc)}
                           alt="Crop preview"
                           className="bcm-crop-source-img"
                           draggable={false}

@@ -92,53 +92,19 @@ export const updateRecruitmentStatus = async (
   isOpen: boolean
 ): Promise<{ message: string; status: { isOpen: boolean; fee: number } }> => {
   const payload = { isOpen, fee: 650 };
-  let resultMsg = `Recruitment ${isOpen ? 'opened' : 'closed'} successfully.`;
+  const res = await axiosInstance.put(
+    '/join-requests/status',
+    { isOpen },
+    { headers: authHeaders() }
+  );
 
-  // 1. Update site-data key recruitment_status
-  try {
-    await axiosInstance.put(
-      '/site-data/recruitment_status',
-      { value: payload },
-      { headers: authHeaders() }
-    );
-  } catch (err) {
-    console.warn('siteData recruitment_status put error:', err);
-  }
-
-  // 2. Mirror to legacy recruitment key
-  try {
-    await axiosInstance.put(
-      '/site-data/recruitment',
-      { value: payload },
-      { headers: authHeaders() }
-    );
-  } catch {
-    // ignore
-  }
-
-  // 3. Update dedicated join-requests status endpoint
-  try {
-    const res = await axiosInstance.put(
-      '/join-requests/status',
-      { isOpen },
-      { headers: authHeaders() }
-    );
-    if (res.data?.message) resultMsg = res.data.message;
-  } catch (err) {
-    console.warn('join-requests status put error:', err);
-  }
-
-  return { message: resultMsg, status: payload };
+  return {
+    message: res.data?.message || `Recruitment ${isOpen ? 'opened' : 'closed'} successfully.`,
+    status: res.data?.status ?? payload,
+  };
 };
 
 export const submitJoinRequest = (data: FormData | Record<string, unknown> | unknown) => {
-  if (typeof window !== 'undefined' && data instanceof FormData) {
-    return axiosInstance.post('/join-requests', data, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    }).then(r => r.data);
-  }
   return axiosInstance.post('/join-requests', data).then(r => r.data);
 };
 

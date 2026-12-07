@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Readable } from 'stream';
 import TeamBackground from '../models/TeamBackground';
+import { safeDevDetail } from '../utils/envConfig';
 
 const DEFAULT_CONFIG = {
   page: 'team',
@@ -51,21 +52,22 @@ async function deleteOldGridFSFile(fileId?: mongoose.Types.ObjectId | string | n
 // GET /api/team-background - Public endpoint to retrieve active configuration
 export const getTeamBackground = async (_req: Request, res: Response): Promise<void> => {
   try {
-    let doc = await TeamBackground.findOne({ page: 'team' });
+    let doc = await TeamBackground.findOne({ page: 'team' }).lean();
     if (!doc) {
-      doc = await TeamBackground.create(DEFAULT_CONFIG);
+      const created = await TeamBackground.create(DEFAULT_CONFIG);
+      doc = created.toObject();
     }
     res.json(doc);
   } catch (error) {
     console.error('getTeamBackground error:', error);
-    res.status(500).json({ error: 'Failed to fetch team background configuration', details: String(error) });
+    res.status(500).json({ error: 'Failed to fetch team background configuration' });
   }
 };
 
 // GET /api/team-background/image - Stream the GridFS image binary
 export const streamTeamBackgroundImage = async (_req: Request, res: Response): Promise<void> => {
   try {
-    const doc = await TeamBackground.findOne({ page: 'team' });
+    const doc = await TeamBackground.findOne({ page: 'team' }).select('imageUrl backgroundImage').lean();
     if (!doc || !doc.backgroundImage?.gridFsFileId) {
       if (doc?.imageUrl && !doc.imageUrl.startsWith('/api/team-background/image')) {
         res.redirect(doc.imageUrl);
@@ -90,6 +92,7 @@ export const streamTeamBackgroundImage = async (_req: Request, res: Response): P
     res.setHeader('Content-Length', String(file.length));
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('ETag', String(file._id));
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
 
     const downloadStream = bucket.openDownloadStream(fileId);
     downloadStream.on('error', (err) => {
@@ -103,7 +106,7 @@ export const streamTeamBackgroundImage = async (_req: Request, res: Response): P
   } catch (error) {
     console.error('streamTeamBackgroundImage error:', error);
     if (!res.headersSent) {
-      res.status(500).json({ error: 'Failed to stream background image', details: String(error) });
+      res.status(500).json({ error: 'Failed to stream background image', details: safeDevDetail(error) });
     }
   }
 };
@@ -198,7 +201,7 @@ export const uploadTeamBackgroundImage = async (req: Request, res: Response): Pr
     });
   } catch (error) {
     console.error('uploadTeamBackgroundImage error:', error);
-    res.status(500).json({ error: 'Failed to upload image into GridFS', details: String(error) });
+    res.status(500).json({ error: 'Failed to upload image into GridFS', details: safeDevDetail(error) });
   }
 };
 
@@ -264,7 +267,7 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
     res.json(doc);
   } catch (error) {
     console.error('updateTeamBackground error:', error);
-    res.status(500).json({ error: 'Failed to update team background configuration', details: String(error) });
+    res.status(500).json({ error: 'Failed to update team background configuration', details: safeDevDetail(error) });
   }
 };
 
@@ -291,7 +294,7 @@ export const restoreDefaultTeamBackground = async (_req: Request, res: Response)
     });
   } catch (error) {
     console.error('restoreDefaultTeamBackground error:', error);
-    res.status(500).json({ error: 'Failed to restore default background', details: String(error) });
+    res.status(500).json({ error: 'Failed to restore default background', details: safeDevDetail(error) });
   }
 };
 
@@ -327,6 +330,6 @@ export const deleteTeamBackground = async (_req: Request, res: Response): Promis
     });
   } catch (error) {
     console.error('deleteTeamBackground error:', error);
-    res.status(500).json({ error: 'Failed to remove team background', details: String(error) });
+    res.status(500).json({ error: 'Failed to remove team background', details: safeDevDetail(error) });
   }
 };

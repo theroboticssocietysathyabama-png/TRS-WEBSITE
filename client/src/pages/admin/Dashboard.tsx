@@ -308,6 +308,8 @@ export default function Dashboard() {
   // Quick Ticker Modal
   const [showTickerModal, setShowTickerModal] = useState<boolean>(false);
   const [newTickerText, setNewTickerText] = useState<string>('');
+  const [tickerError, setTickerError] = useState<string | null>(null);
+  const [tickerSaving, setTickerSaving] = useState<boolean>(false);
 
   const firstName = admin?.name?.split(' ')[0] ?? 'Administrator';
 
@@ -345,6 +347,8 @@ export default function Dashboard() {
 
   const handleUpdateTicker = async () => {
     if (!newTickerText.trim()) return;
+    setTickerError(null);
+    setTickerSaving(true);
     try {
       await createTicker({
         title: newTickerText.trim(),
@@ -354,8 +358,10 @@ export default function Dashboard() {
       setTickerText(newTickerText.trim());
       setShowTickerModal(false);
       setNewTickerText('');
-    } catch {
-      /* ignore ticker create error */
+    } catch (err: unknown) {
+      setTickerError(err instanceof Error && err.message ? err.message : 'Failed to broadcast ticker.');
+    } finally {
+      setTickerSaving(false);
     }
   };
 
@@ -630,12 +636,17 @@ export default function Dashboard() {
                   marginBottom: '1.25rem',
                 }}
               />
+              {tickerError && (
+                <div style={{ color: '#ff6b6b', fontFamily: 'var(--font-mono)', fontSize: '0.78rem', marginBottom: '0.9rem' }}>
+                  {tickerError}
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-                <button className="db-action-btn" onClick={() => setShowTickerModal(false)}>
+                <button className="db-action-btn" onClick={() => setShowTickerModal(false)} disabled={tickerSaving}>
                   Cancel
                 </button>
-                <button className="db-action-btn primary" onClick={handleUpdateTicker}>
-                  Broadcast Ticker
+                <button className="db-action-btn primary" onClick={handleUpdateTicker} disabled={tickerSaving || !newTickerText.trim()}>
+                  {tickerSaving ? 'Broadcasting...' : 'Broadcast Ticker'}
                 </button>
               </div>
             </div>

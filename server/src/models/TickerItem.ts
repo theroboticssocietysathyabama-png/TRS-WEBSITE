@@ -30,4 +30,7 @@ const TickerItemSchema = new Schema<ITickerItem>(
   { timestamps: true }
 );
 
+TickerItemSchema.index({ enabled: 1, priority: 1, createdAt: -1 });
+TickerItemSchema.index({ priority: 1, createdAt: -1 });
+
 export default mongoose.model<ITickerItem>('TickerItem', TickerItemSchema);

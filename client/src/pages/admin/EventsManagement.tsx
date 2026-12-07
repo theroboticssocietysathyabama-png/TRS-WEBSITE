@@ -23,7 +23,7 @@ const css = `
 }
 
 /* Cards */
-.ev-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1.25rem; }
+.ev-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%, 280px),1fr)); gap:1.25rem; }
 .ev-card {
   background: rgba(3, 8, 28, 0.65); 
   backdrop-filter: blur(12px);
@@ -414,7 +414,9 @@ export default function EventsManagement() {
       };
       await (editId ? editEvent(editId, payload) : addEvent(payload));
       setModal(false); load();
-    } catch { /* */ } finally { setLoading(false); }
+    } catch (err: unknown) {
+      setFormError(err instanceof Error && err.message ? err.message : 'Failed to save event.');
+    } finally { setLoading(false); }
   };
   
   const remove = async (id: string, title: string) => {
@@ -426,8 +428,11 @@ export default function EventsManagement() {
     if (!eventToDelete) return;
     try {
       await delEvent(eventToDelete.id);
+      setFormError(null);
       load();
-    } catch { /* */ }
+    } catch (err: unknown) {
+      setFormError(err instanceof Error && err.message ? err.message : 'Failed to delete event.');
+    }
     setDeleteConfirmOpen(false);
     setEventToDelete(null);
   };
@@ -450,6 +455,10 @@ export default function EventsManagement() {
             Create Event
           </button>
         </div>
+
+        {formError && !modal && (
+          <div className="ev-form-error" style={{ marginBottom: '1rem' }}>{formError}</div>
+        )}
 
         {events.length === 0 ? (
           <div className="ev-empty">

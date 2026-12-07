@@ -1,20 +1,23 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import mongoose from 'mongoose';
 import MediaAsset from '../models/MediaAsset';
 import { requireAuth } from '../middleware/requireAuth';
+import { safeDevDetail } from '../utils/envConfig';
 
 const router = Router();
+
+const SAFE_INLINE_MIME = /^(image\/(jpeg|jpg|png|webp|gif)|video\/(mp4|webm|ogg)|application\/pdf)$/i;
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter(_req, file, cb) {
-    if (/^(image|video)\//.test(file.mimetype)) {
+    if (/^(image\/(jpeg|jpg|png|webp|gif)|video\/(mp4|webm|quicktime|ogg))$/i.test(file.mimetype)) {
       cb(null, true);
       return;
     }
-    cb(new Error('Only image and video uploads are allowed.'));
+    cb(new Error('Only safe raster images (JPEG, PNG, WEBP, GIF) and MP4/WebM/MOV/OGG videos are allowed.'));
   },
 });
 
@@ -36,13 +39,19 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    res.setHeader('Content-Type', asset.contentType);
-    res.setHeader('Content-Length', String(asset.size));
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     const data = Buffer.isBuffer(asset.data)
       ? asset.data
       : Buffer.from((asset.data as { buffer?: Buffer }).buffer ?? asset.data);
+    const isSafeInline = SAFE_INLINE_MIME.test(asset.contentType);
+    res.setHeader('Content-Type', isSafeInline ? asset.contentType : 'application/octet-stream');
+    if (!isSafeInline) {
+      const safeName = (asset.originalName || 'download').replace(/[^a-zA-Z0-9._-]/g, '_');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+    }
+    res.setHeader('Content-Length', String(data.length));
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.end(data);
   } catch (err) {
     console.error('getMedia error:', err);
@@ -50,7 +59,22 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-router.post('/', requireAuth, upload.array('files', 12), async (req: Request, res: Response): Promise<void> => {
+const uploadMediaMiddleware = (req: Request, res: Response, next: NextFunction): void => {
+  upload.array('files', 12)(req, res, (err: any) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+      res.status(status).json({ message: err.message });
+      return;
+    }
+    res.status(400).json({ message: err?.message || 'Invalid file upload' });
+  });
+};
+
+router.post('/', requireAuth, uploadMediaMiddleware, async (req: Request, res: Response): Promise<void> => {
   try {
     const files = req.files as Express.Multer.File[] | undefined;
     if (!files?.length) {
@@ -75,7 +99,7 @@ router.post('/', requireAuth, upload.array('files', 12), async (req: Request, re
     });
   } catch (err) {
     console.error('uploadMedia error:', err);
-    res.status(500).json({ message: (err as Error).message || 'Server error uploading media' });
+    res.status(500).json({ message: safeDevDetail(err) || 'Server error uploading media' });
   }
 });
 

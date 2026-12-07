@@ -140,7 +140,7 @@ const css = `
 /* Event Gallery Cards Grid */
 .gm-galleries-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 1.5rem;
 }
 
@@ -428,6 +428,7 @@ import {
   IconArrowLeft,
 } from '../../components/admin/AdminIcons';
 import { fetchEvents } from '../../services/website/websiteService';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import {
   fetchGalleries,
   fetchGalleryByEvent,
@@ -498,6 +499,8 @@ export default function GalleryManagement() {
   // Drag & Drop
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const viewingGalleryRef = useRef<GalleryItem | null>(null);
+  viewingGalleryRef.current = viewingGallery;
 
   // Helper to format date string to "Month Year" (e.g. "July 2026")
   const getMonthYearKey = (dateStr?: string): string => {
@@ -528,25 +531,37 @@ export default function GalleryManagement() {
       setStats(galRes.stats);
       setEvents(evRes as ClubEvent[]);
 
-      if (viewingGallery) {
-        const currentId = viewingGallery.galleryId;
-        const res = await fetchGalleryByEvent(currentId);
+      const activeGal = viewingGalleryRef.current;
+      if (activeGal) {
+        const res = await fetchGalleryByEvent(activeGal.galleryId);
         setImages(res.images || []);
-      } else {
-        const allImgsRes = await Promise.all(fetchedGalleries.map(g => fetchGalleryByEvent(g.galleryId)));
-        const combined = allImgsRes.flatMap(r => r.images || []);
-        setImages(combined);
       }
     } catch {
       /* ignore fetch error */
     } finally {
       setLoading(false);
     }
-  }, [viewingGallery]);
+  }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!viewingGallery) {
+      setImages([]);
+      return;
+    }
+    let cancelled = false;
+    fetchGalleryByEvent(viewingGallery.galleryId)
+      .then(res => {
+        if (!cancelled) setImages(res.images || []);
+      })
+      .catch(() => {
+        if (!cancelled) setImages([]);
+      });
+    return () => { cancelled = true; };
+  }, [viewingGallery?.galleryId]);
 
   const triggerToast = (msg: string) => {
     setToastMsg(msg);
@@ -669,7 +684,7 @@ export default function GalleryManagement() {
       setUploadProgress(0);
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to upload photos. Please check file sizes and try again.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to upload photos. Please check file sizes and try again.';
       triggerToast(msg);
       setUploadProgress(0);
     }
@@ -697,7 +712,7 @@ export default function GalleryManagement() {
       setNewGalleryEventId('');
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to create event gallery.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to create event gallery.';
       triggerToast(msg);
     }
   };
@@ -714,7 +729,7 @@ export default function GalleryManagement() {
       setEditGalleryModal(null);
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to update gallery.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to update gallery.';
       triggerToast(msg);
     }
   };
@@ -729,7 +744,7 @@ export default function GalleryManagement() {
       }
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to delete gallery.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to delete gallery.';
       triggerToast(msg);
     }
   };
@@ -741,7 +756,7 @@ export default function GalleryManagement() {
       setConfirmDeleteId(null);
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to delete photo.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to delete photo.';
       triggerToast(msg);
     }
   };
@@ -755,7 +770,7 @@ export default function GalleryManagement() {
       setSelectedImageIds([]);
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Bulk delete failed.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Bulk delete failed.';
       triggerToast(msg);
     }
   };
@@ -768,7 +783,7 @@ export default function GalleryManagement() {
       setSelectedImageIds([]);
       loadData();
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to move photos.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to move photos.';
       triggerToast(msg);
     }
   };
@@ -911,7 +926,7 @@ export default function GalleryManagement() {
                   onChange={e => {
                     if (e.target.value) handleBulkMove(e.target.value);
                   }}
-                  defaultValue=""
+                  value=""
                 >
                   <option value="" disabled>Move to another event...</option>
                   {galleries.filter(g => g.galleryId !== viewingGallery.galleryId).map(g => (
@@ -942,7 +957,7 @@ export default function GalleryManagement() {
                       );
                     }}
                   >
-                    <img src={img.thumbnail || img.url} alt={img.title} className="gm-img-thumb" loading="lazy" />
+                    <img src={resolveMediaUrl(img.thumbnail || img.url)} alt={img.title} className="gm-img-thumb" loading="lazy" />
                     <div className="gm-img-body">
                       <div className="gm-img-title">{img.title}</div>
                       <div className="gm-img-meta">{img.category} · {new Date(img.uploadedAt).toLocaleDateString()}</div>
@@ -959,7 +974,7 @@ export default function GalleryManagement() {
                           type="button"
                           className="gm-btn gm-btn-danger"
                           style={{ padding: '3px 8px', fontSize: '0.68rem' }}
-                          onClick={() => handleDeleteImage(img.imageId)}
+                          onClick={() => setConfirmDeleteId(img.imageId)}
                         >
                           <IconTrash size={13} /> Delete
                         </button>
@@ -1030,7 +1045,7 @@ export default function GalleryManagement() {
                   <div key={gallery.galleryId} className="gm-gal-card">
                     <div className="gm-gal-cover-wrap">
                       {gallery.coverImage ? (
-                        <img src={gallery.coverImage} alt={gallery.title} className="gm-gal-cover" loading="lazy" />
+                        <img src={resolveMediaUrl(gallery.coverImage)} alt={gallery.title} className="gm-gal-cover" loading="lazy" />
                       ) : (
                         <div className="gm-gal-cover-fallback">{initials || 'TRS'}</div>
                       )}
@@ -1391,6 +1406,28 @@ export default function GalleryManagement() {
                 }}
               >
                 Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Image Delete Modal */}
+      {confirmDeleteId && (
+        <div className="gm-modal-overlay" onClick={() => setConfirmDeleteId(null)}>
+          <div className="gm-modal-box" style={{ maxWidth: '420px' }} onClick={e => e.stopPropagation()}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem', color: '#ff6b6b', marginBottom: '0.75rem' }}>
+              Delete Photo?
+            </h2>
+            <p style={{ color: 'var(--text-dim)', fontSize: '0.9rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+              Are you sure you want to permanently remove this photo from the gallery?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <button type="button" className="gm-btn gm-btn-ghost" onClick={() => setConfirmDeleteId(null)}>
+                Cancel
+              </button>
+              <button type="button" className="gm-btn gm-btn-danger" onClick={() => handleDeleteImage(confirmDeleteId)}>
+                Delete Photo
               </button>
             </div>
           </div>

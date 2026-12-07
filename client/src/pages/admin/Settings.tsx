@@ -163,6 +163,32 @@ const css = `
   box-shadow: 0 0 15px rgba(255,80,80,0.15);
 }
 
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 80, 80, 0.12);
+  border: 1px solid rgba(255, 80, 80, 0.45);
+  color: #ff6b6b;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: all 0.2s ease;
+}
+.btn-danger:hover:not(:disabled) {
+  background: rgba(255, 80, 80, 0.22);
+  border-color: #ff5050;
+  color: #fff;
+  box-shadow: 0 0 15px rgba(255, 80, 80, 0.2);
+}
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .st-msg { 
   font-family: var(--font-mono);
   font-size:.76rem; 

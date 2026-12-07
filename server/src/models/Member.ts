@@ -63,5 +63,8 @@ MemberSchema.pre('validate', function() {
   }
 });
 
+MemberSchema.index({ isActive: 1, createdAt: -1 });
+MemberSchema.index({ division: 1, isActive: 1, createdAt: -1 });
+
 export default mongoose.model<IMember>('Member', MemberSchema);
 
