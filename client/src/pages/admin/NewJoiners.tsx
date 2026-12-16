@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import { fetchJoinRequests, fetchRecruitmentStatus, updateRecruitmentStatus } from '../../services/website/websiteService';
+import axiosInstance from '../../services/axiosInstance';
+import { resolveMediaUrl } from '../../services/mediaUrl';
 import Loader from '../../components/Loader';
 import { IconDownload, IconInfo, IconFile, IconExternalLink } from '../../components/admin/AdminIcons';
 
 interface JoinRequest {
   _id: string;
   name: string;
+  registerNumber?: string;
   email: string;
   phone: string;
   year: string;
   branch?: string;
   team?: string;
+  teams?: string[];
   skills?: string;
   interestReason?: string;
   reason?: string;
@@ -246,24 +250,33 @@ const css = `
 }
 .nj-card:hover::before { opacity: 1; }
 
-.nj-card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.nj-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.65rem; flex-wrap: wrap; }
+.nj-card-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+}
 .nj-card-team {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
   background: rgba(0, 212, 255, 0.08);
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid rgba(0, 212, 255, 0.2);
+  line-height: 1.35;
 }
 .nj-card-date {
   font-family: var(--font-mono);
   font-size: 0.65rem;
   color: var(--text-dim);
   opacity: 0.8;
+  white-space: nowrap;
 }
 
 .nj-card-name {
@@ -361,14 +374,56 @@ const css = `
 }
 `;
 
+const TRUSTED_RESUME_HOSTS = new Set([
+  'trs-website.onrender.com',
+  'res.cloudinary.com',
+]);
+
+function isTrustedExternalResumeUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (TRUSTED_RESUME_HOSTS.has(host)) return true;
+    if (typeof window !== 'undefined' && host === window.location.hostname.toLowerCase()) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function getResumeUrl(url?: string): string {
   if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
-  const envUrl = (import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '').trim();
-  if (!envUrl) return url;
-  const cleanBase = envUrl.replace(/\/+$/, '').replace(/\/api\/?$/, '');
-  const cleanPath = url.startsWith('/') ? url : `/${url}`;
-  return `${cleanBase}${cleanPath}`;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/api/')) return resolveMediaUrl(trimmed);
+  if (/^https:\/\//i.test(trimmed) && isTrustedExternalResumeUrl(trimmed)) return trimmed;
+  return '';
+}
+
+function getAbsoluteResumeUrl(url?: string): string {
+  const resolved = getResumeUrl(url);
+  if (!resolved) return 'Not provided';
+  if (/^https?:\/\//i.test(resolved)) return resolved;
+  if (typeof window !== 'undefined' && resolved.startsWith('/')) {
+    return `${window.location.origin}${resolved}`;
+  }
+  return resolved;
+}
+
+function getSafeExternalUrl(url?: string): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : '';
+}
+
+function getSelectedTeams(r: JoinRequest): string[] {
+  if (Array.isArray(r.teams) && r.teams.length > 0) {
+    return r.teams.map(t => String(t).trim()).filter(Boolean);
+  }
+  if (typeof r.team === 'string' && r.team.trim()) {
+    return r.team.split(',').map(t => t.trim()).filter(Boolean);
+  }
+  return ['General'];
 }
 
 export default function NewJoiners() {
@@ -379,27 +434,92 @@ export default function NewJoiners() {
   const [recruitmentOpen, setRecruitmentOpen] = useState(true);
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [statusIsError, setStatusIsError] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
+  const [openingResumeId, setOpeningResumeId] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     Promise.all([
-      fetchJoinRequests().then(d => setRequests(d as JoinRequest[])).catch(() => []),
-      fetchRecruitmentStatus().then(s => setRecruitmentOpen(s.isOpen !== false)).catch(() => {}),
-    ]).finally(() => setLoading(false));
+      fetchJoinRequests()
+        .then(d => {
+          if (active) setRequests(Array.isArray(d) ? (d as JoinRequest[]) : []);
+        })
+        .catch((err: unknown) => {
+          if (active) {
+            setLoadError(err instanceof Error && err.message ? err.message : 'Failed to load join applications.');
+          }
+        }),
+      fetchRecruitmentStatus()
+        .then(s => {
+          if (active) setRecruitmentOpen(s.isOpen !== false);
+        })
+        .catch(() => {}),
+    ]).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, []);
+
+  const handleOpenResume = async (reqItem: JoinRequest) => {
+    const rawUrl = (reqItem.resumeUrl || '').trim();
+    if (!rawUrl) return;
+
+    if (/^https?:\/\//i.test(rawUrl)) {
+      if (!isTrustedExternalResumeUrl(rawUrl)) {
+        setExportNotice('Blocked untrusted external resume URL.');
+        setTimeout(() => setExportNotice(''), 3500);
+        return;
+      }
+      window.open(rawUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (!rawUrl.startsWith('/api/')) {
+      setExportNotice('Resume link format is not supported.');
+      setTimeout(() => setExportNotice(''), 3500);
+      return;
+    }
+
+    setOpeningResumeId(reqItem._id);
+    try {
+      const apiPath = rawUrl.replace(/^\/api/, '');
+      const res = await axiosInstance.get<Blob>(apiPath, { responseType: 'blob' });
+      const blobUrl = URL.createObjectURL(res.data);
+      const win = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = reqItem.resumeName || 'resume.pdf';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err: unknown) {
+      setExportNotice(err instanceof Error && err.message ? err.message : 'Failed to open resume.');
+      setTimeout(() => setExportNotice(''), 4000);
+    } finally {
+      setOpeningResumeId(null);
+    }
+  };
 
   const handleToggleStatus = async () => {
     const nextState = !recruitmentOpen;
     setStatusLoading(true);
     setStatusMessage('');
+    setStatusIsError(false);
     try {
       const res = await updateRecruitmentStatus(nextState);
       setRecruitmentOpen(nextState);
       setStatusMessage(res.message || `Recruitment is now ${nextState ? 'OPEN' : 'CLOSED'}`);
       setTimeout(() => setStatusMessage(''), 4000);
-    } catch {
-      setStatusMessage('Failed to update recruitment status. Please try again.');
+    } catch (err: unknown) {
+      setStatusIsError(true);
+      setStatusMessage(err instanceof Error && err.message ? err.message : 'Failed to update recruitment status. Please try again.');
+      setTimeout(() => setStatusMessage(''), 5000);
     } finally {
       setStatusLoading(false);
     }
@@ -422,6 +542,7 @@ export default function NewJoiners() {
     try {
       const headers = [
         'Full Name',
+        'Register Number',
         'Email Address',
         'Phone Number',
         'Academic Year',
@@ -438,23 +559,30 @@ export default function NewJoiners() {
 
       const escapeCSV = (val: unknown): string => {
         if (val === null || val === undefined) return '""';
-        const str = String(val).replace(/"/g, '""');
+        let raw = String(val);
+        // Prevent CSV formula injection (including leading whitespace/control chars before = + - @)
+        if (/^(?:[=+\-@\t\r\n]|[\s\u0000-\u001f]+[=+\-@])/.test(raw)) {
+          raw = `'${raw}`;
+        }
+        const str = raw.replace(/"/g, '""');
         return `"${str}"`;
       };
 
       const rows = requests.map(r => {
-        const resumeLink = r.resumeUrl ? getResumeUrl(r.resumeUrl) : 'Not provided';
+        const resumeLink = getAbsoluteResumeUrl(r.resumeUrl);
         const resumeName = r.resumeName || (r.resumeUrl ? 'Document' : 'Not provided');
         const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleString() : 'N/A';
         const statement = r.interestReason || r.reason || 'Not provided';
+        const preferredTeams = getSelectedTeams(r).join(', ');
 
         return [
           escapeCSV(r.name || 'Not provided'),
+          escapeCSV(r.registerNumber || 'Not provided'),
           escapeCSV(r.email || 'Not provided'),
           escapeCSV(r.phone || 'Not provided'),
           escapeCSV(r.year || 'Not provided'),
           escapeCSV(r.branch || 'Not provided'),
-          escapeCSV(r.team || 'General'),
+          escapeCSV(preferredTeams),
           escapeCSV(r.skills || 'Not provided'),
           escapeCSV(r.linkedinUrl || 'Not provided'),
           escapeCSV(r.githubUrl || 'Not provided'),
@@ -485,15 +613,18 @@ export default function NewJoiners() {
     }
   };
 
-  const filtered = requests.filter(r => {
+      const filtered = requests.filter(r => {
     const s = search.toLowerCase();
     const reasonText = r.interestReason || r.reason || '';
+    const teamsList = getSelectedTeams(r);
     return (
-      r.name.toLowerCase().includes(s) ||
-      r.email.toLowerCase().includes(s) ||
+      (r.name || '').toLowerCase().includes(s) ||
+      (r.registerNumber && r.registerNumber.toLowerCase().includes(s)) ||
+      (r.email || '').toLowerCase().includes(s) ||
       (r.phone && r.phone.toLowerCase().includes(s)) ||
       (r.branch && r.branch.toLowerCase().includes(s)) ||
       (r.team && r.team.toLowerCase().includes(s)) ||
+      teamsList.some(t => t.toLowerCase().includes(s)) ||
       (r.skills && r.skills.toLowerCase().includes(s)) ||
       (r.linkedinUrl && r.linkedinUrl.toLowerCase().includes(s)) ||
       (r.githubUrl && r.githubUrl.toLowerCase().includes(s)) ||
@@ -524,7 +655,7 @@ export default function NewJoiners() {
           <input
             type="text"
             className="nj-search-input"
-            placeholder="Search by name, email, skills, team..."
+            placeholder="Search by name, reg no, email, skills, team..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -547,7 +678,7 @@ export default function NewJoiners() {
           </div>
           <span className="nj-fee-pill">Intake Fee: ₹650 / member</span>
           {statusMessage && (
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--cyan)' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: statusIsError ? '#ff6b6b' : 'var(--cyan)' }}>
               {statusMessage}
             </span>
           )}
@@ -567,7 +698,14 @@ export default function NewJoiners() {
         </button>
       </div>
 
-      {loading && <Loader />}
+      {loadError && (
+        <div className="nj-notice-banner" style={{ color: '#ff6b6b', borderColor: 'rgba(255, 107, 107, 0.35)', background: 'rgba(255, 80, 80, 0.08)' }}>
+          <IconInfo size={14} />
+          <span>{loadError}</span>
+        </div>
+      )}
+
+      {loading && <Loader fullScreen={false} />}
 
       {!loading && filtered.length === 0 && (
         <div className="empty-state" style={{ border: '1px dashed var(--border)', padding: '4rem', textAlign: 'center', color: 'var(--text-dim)' }}>
@@ -581,17 +719,34 @@ export default function NewJoiners() {
             const isExp = expanded[r._id];
             const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString() + ' ' + new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A';
             const reasonText = r.interestReason || r.reason;
+            const selectedTeams = getSelectedTeams(r);
 
             return (
               <div key={r._id} className="nj-card">
                 <div className="nj-card-top">
-                  <span className="nj-card-team">{r.team || 'General'}</span>
+                  <div className="nj-card-teams">
+                    {selectedTeams.map(teamName => (
+                      <span key={teamName} className="nj-card-team">{teamName}</span>
+                    ))}
+                  </div>
                   <span className="nj-card-date">{dateStr}</span>
                 </div>
 
                 <div>
                   <h2 className="nj-card-name">{r.name}</h2>
                   <div className="nj-card-meta">
+                    <div className="nj-meta-item">
+                      <span className="nj-meta-label">Reg No:</span>
+                      <span
+                        className="nj-meta-val"
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          color: r.registerNumber ? '#fff' : 'rgba(232, 240, 255, 0.45)',
+                        }}
+                      >
+                        {r.registerNumber || 'Not provided'}
+                      </span>
+                    </div>
                     <div className="nj-meta-item">
                       <span className="nj-meta-label">Email:</span>
                       <a href={`mailto:${r.email}`} style={{ color: 'var(--accent)' }}>{r.email}</a>
@@ -616,9 +771,9 @@ export default function NewJoiners() {
                     </div>
                     <div className="nj-meta-item">
                       <span className="nj-meta-label">LinkedIn:</span>
-                      {r.linkedinUrl ? (
+                      {getSafeExternalUrl(r.linkedinUrl) ? (
                         <a
-                          href={r.linkedinUrl}
+                          href={getSafeExternalUrl(r.linkedinUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
@@ -631,9 +786,9 @@ export default function NewJoiners() {
                     </div>
                     <div className="nj-meta-item">
                       <span className="nj-meta-label">GitHub:</span>
-                      {r.githubUrl ? (
+                      {getSafeExternalUrl(r.githubUrl) ? (
                         <a
-                          href={r.githubUrl}
+                          href={getSafeExternalUrl(r.githubUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ color: 'var(--accent)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
@@ -665,17 +820,22 @@ export default function NewJoiners() {
                   )}
                 </div>
 
-                {r.resumeUrl ? (
-                  <a
-                    href={getResumeUrl(r.resumeUrl)}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                {getResumeUrl(r.resumeUrl) ? (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenResume(r)}
+                    disabled={openingResumeId === r._id}
                     className="nj-resume-btn"
+                    style={{ cursor: 'pointer', width: '100%' }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                      <IconFile size={13} /> View Resume ({r.resumeName || 'Document'}) <IconExternalLink size={12} />
+                      <IconFile size={13} />{' '}
+                      {openingResumeId === r._id
+                        ? 'Opening Resume...'
+                        : `View Resume (${r.resumeName || 'Document'})`}{' '}
+                      <IconExternalLink size={12} />
                     </span>
-                  </a>
+                  </button>
                 ) : (
                   <div className="nj-no-resume">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>

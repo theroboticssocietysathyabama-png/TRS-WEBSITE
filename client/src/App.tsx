@@ -1,4 +1,4 @@
-import { Suspense, useState, useCallback, useLayoutEffect, useRef, useEffect } from 'react';
+import { Suspense, useState, useCallback, useLayoutEffect, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
@@ -25,7 +25,6 @@ import Settings from './pages/admin/Settings';
 import NewJoiners from './pages/admin/NewJoiners';
 import AboutContentManagement from './pages/admin/AboutContentManagement';
 import BadgesManagement from './pages/admin/BadgesManagement';
-import TickerManagement from './pages/admin/TickerManagement';
 
 import GalleryManagement from './pages/admin/GalleryManagement';
 import BlogManagement from './pages/admin/BlogManagement';
@@ -34,7 +33,6 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isAdmin = pathname.startsWith('/admin');
-  const prevPathname = useRef(pathname);
 
   // Hidden admin keyboard shortcuts:
   // - Ctrl + Shift + A / Cmd + Shift + A (Admin)
@@ -44,6 +42,7 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
   // - Ctrl + Shift + L / Cmd + Shift + L (Login)
   // - Ctrl + ~ (Tilde/Backtick)
   useEffect(() => {
+    if (isAdmin) return;
     const handleKey = (e: KeyboardEvent) => {
       const isCtrlOrCmd = e.ctrlKey || e.metaKey;
       const isShift = e.shiftKey;
@@ -91,13 +90,7 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
       window.removeEventListener('keydown', handleKey, true);
       document.removeEventListener('keydown', handleKey, true);
     };
-  }, [navigate]);
-
-  // Reset scroll to the very top the instant the route changes
-  if (prevPathname.current !== pathname) {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    prevPathname.current = pathname;
-  }
+  }, [navigate, isAdmin]);
 
   // Browsers restore the previous scroll offset on back/forward by default
   useEffect(() => {
@@ -138,8 +131,9 @@ function AppInner({ splashDone }: { splashDone: boolean }) {
     }
   }, [pathname]);
 
-  // Second safety net for the same reset
+  // Reset scroll to the top immediately before paint and reinforce on next frame
   useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const raf = window.requestAnimationFrame(() => {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     });

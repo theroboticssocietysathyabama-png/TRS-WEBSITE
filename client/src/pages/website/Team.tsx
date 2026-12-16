@@ -265,9 +265,11 @@ const css = `
 
 /* ── Desktop Horizontal Segmented Navigation Bar ── */
 .tm-division-desktop-nav {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   width: 100%;
   background: rgba(4, 9, 28, 0.82);
   border: 1px solid rgba(0, 212, 255, 0.22);
@@ -281,20 +283,21 @@ const css = `
 
 .tm-division-tab-btn {
   position: relative;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: 44px;
-  padding: 0 0.85rem;
+  padding: 0 0.75rem;
   border-radius: 9px;
   border: 1px solid transparent;
   background: transparent;
   color: #8fa5c5;
   font-family: var(--font-display, sans-serif);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
   outline: none;
@@ -526,17 +529,20 @@ const css = `
 }
 
 /* ── Responsive Switching ── */
-@media (max-width: 860px) {
-  .tm-sticky-division-bar {
-    top: 66px;
-    padding: 0.65rem 0;
-    margin-bottom: 2rem;
-  }
+@media (max-width: 1024px) {
   .tm-division-desktop-nav {
     display: none;
   }
   .tm-division-mobile-nav {
     display: block;
+  }
+}
+
+@media (max-width: 860px) {
+  .tm-sticky-division-bar {
+    top: 66px;
+    padding: 0.65rem 0;
+    margin-bottom: 2rem;
   }
 }
 
@@ -716,7 +722,8 @@ const css = `
 /* ── Default State Bottom Name Strip ── */
 .tm-default-strip {
   position: absolute;
-  inset-x: 0;
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: 4;
   padding: 2.5rem 1.4rem 1.2rem;
@@ -1001,14 +1008,14 @@ import { getBadges } from '../../services/badgeService';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { fetchTeamBackground } from '../../services/admin/teamBackgroundService';
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
-import { normalizeTeam } from '../../constants/teams';
+import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import { getBadgeIcon, cleanBadgeLabel } from '../../utils/badgeIcons';
 import type { TeamMember, TeamBackgroundConfig } from '../../types';
 import type { Badge } from '../../types/badge';
 
-const DIVISIONS = ['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'] as const;
+const DIVISIONS = OFFICIAL_TEAMS;
 
 export default function Team() {
   const [members, setMembers] = useState<TeamMember[]>([]);
@@ -1019,19 +1026,16 @@ export default function Team() {
   const [selectedDivision, setSelectedDivision] = useState<string>('Admin');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [tappedCardId, setTappedCardId] = useState<string | null>(null);
+  const [brokenMemberPhotos, setBrokenMemberPhotos] = useState<Record<string, boolean>>({});
 
   const heroRef = useRef<HTMLElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const divisionCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      'Admin': 0,
-      'Technical': 0,
-      'Management': 0,
-      'Design & Media': 0,
-      'Logistics': 0,
-    };
+    const counts: Record<string, number> = Object.fromEntries(
+      DIVISIONS.map(div => [div, 0])
+    );
     members.forEach(m => {
       const norm = normalizeTeam(m.division || m.team);
       counts[norm] = (counts[norm] || 0) + 1;
@@ -1100,17 +1104,47 @@ export default function Team() {
   }, []);
 
   useEffect(() => {
+    setBgImageError(false);
+  }, [bgConfig.imageUrl]);
+
+  useEffect(() => {
+    if (!tappedCardId) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest('.tm-card')) {
+        setTappedCardId(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTappedCardId(null);
+    };
+    document.addEventListener('click', handleOutside);
+    document.addEventListener('touchstart', handleOutside, { passive: true });
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('click', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [tappedCardId]);
+
+  useEffect(() => {
+    let isMounted = true;
     Promise.all([
       fetchTeam().then(d => d as TeamMember[]).catch(() => []),
       getBadges().catch(() => []),
       fetchTeamBackground().catch(() => ({ ...DEFAULT_TEAM_BACKGROUND })),
     ])
       .then(([teamData, badgeData, bgData]) => {
+        if (!isMounted) return;
         setMembers(teamData);
+        setBrokenMemberPhotos({});
         setBadges(badgeData);
         if (bgData) setBgConfig(bgData);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => { isMounted = false; };
   }, []);
 
   // Filter members strictly by selected division (source of truth is m.team or m.division)
@@ -1159,6 +1193,13 @@ export default function Team() {
     if (Array.isArray(skills)) return skills.map(s => String(s).trim()).filter(Boolean);
     if (typeof skills === 'string') return skills.split(',').map(s => s.trim()).filter(Boolean);
     return [];
+  };
+
+  const getSafeExternalHref = (url?: string): string | null => {
+    const trimmed = (url || '').trim();
+    if (!trimmed) return null;
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return null;
   };
 
   useScrollAnimations(pageRef, [filteredMembers.length, selectedDivision, bgConfig.imageUrl]);
@@ -1322,6 +1363,11 @@ export default function Team() {
               const cardGlowClass = badgeInfo?.type === 'event-architect' ? 'purple-glow' : badgeInfo?.type === 'top-performer' ? 'gold-glow' : '';
               const displayTeamName = normalizeTeam(m.division || m.team);
               const skillsList = parseSkillsList(m.skills);
+              const photoSrc = m.photo ? resolveMediaUrl(parsePhotoSrc(m.photo)) : '';
+              const isPhotoBroken = Boolean(brokenMemberPhotos[m._id]);
+              const safeLinkedin = getSafeExternalHref(m.linkedin);
+              const safeInstagram = getSafeExternalHref(m.instagram);
+              const safeGithub = getSafeExternalHref(m.github);
 
               return (
                 <div
@@ -1330,7 +1376,16 @@ export default function Team() {
                   data-reveal-item
                   data-reveal="up"
                   data-hover-tilt
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${m.name}, ${m.role || 'Team Member'}`}
                   onClick={() => setTappedCardId(isTapped ? null : m._id)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setTappedCardId(isTapped ? null : m._id);
+                    }
+                  }}
                 >
                   {/* Top Bar with Badge Pill (only shown when badge is assigned) */}
                   {badgeInfo && (
@@ -1343,12 +1398,13 @@ export default function Team() {
                   )}
 
                   {/* Member Photo Background */}
-                  {m.photo ? (
+                  {photoSrc && !isPhotoBroken ? (
                     <img
-                      src={resolveMediaUrl(parsePhotoSrc(m.photo))}
+                      src={photoSrc}
                       alt={m.name}
                       className="tm-card-photo"
                       loading="lazy"
+                      onError={() => setBrokenMemberPhotos(prev => ({ ...prev, [m._id]: true }))}
                     />
                   ) : (
                     <div className="tm-card-initials">{initials}</div>
@@ -1365,11 +1421,11 @@ export default function Team() {
                         {m.dept}
                       </div>
                     )}
-                    {(m.linkedin || m.instagram || m.github) && (
+                    {(safeLinkedin || safeInstagram || safeGithub) && (
                       <div className="tm-social-row" style={{ marginTop: '0.5rem' }}>
-                        {m.linkedin && (
+                        {safeLinkedin && (
                           <a
-                            href={m.linkedin}
+                            href={safeLinkedin}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="tm-glass-btn linkedin"
@@ -1381,9 +1437,9 @@ export default function Team() {
                             </svg>
                           </a>
                         )}
-                        {m.instagram && (
+                        {safeInstagram && (
                           <a
-                            href={m.instagram}
+                            href={safeInstagram}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="tm-glass-btn instagram"
@@ -1395,9 +1451,9 @@ export default function Team() {
                             </svg>
                           </a>
                         )}
-                        {m.github && (
+                        {safeGithub && (
                           <a
-                            href={m.github}
+                            href={safeGithub}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="tm-glass-btn github"
@@ -1444,9 +1500,9 @@ export default function Team() {
 
                     {/* Circular Glass Social Buttons */}
                     <div className="tm-social-row">
-                      {m.linkedin && (
+                      {safeLinkedin && (
                         <a
-                          href={m.linkedin}
+                          href={safeLinkedin}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="tm-glass-btn linkedin"
@@ -1458,9 +1514,9 @@ export default function Team() {
                           </svg>
                         </a>
                       )}
-                      {m.instagram && (
+                      {safeInstagram && (
                         <a
-                          href={m.instagram}
+                          href={safeInstagram}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="tm-glass-btn instagram"
@@ -1472,9 +1528,9 @@ export default function Team() {
                           </svg>
                         </a>
                       )}
-                      {m.github && (
+                      {safeGithub && (
                         <a
-                          href={m.github}
+                          href={safeGithub}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="tm-glass-btn github"

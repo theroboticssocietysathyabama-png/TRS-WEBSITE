@@ -2,7 +2,8 @@ import { Response } from 'express';
 import mongoose from 'mongoose';
 import Admin from '../models/Admin';
 import { generateToken } from '../middleware/generateToken';
-import { buildPayload, AuthRequest } from '../utils/tokenPayload';
+import { buildPayload, AuthRequest, UserRole } from '../utils/tokenPayload';
+import { deriveCsrfToken, setSessionCookie } from '../utils/cookies';
 
 /**
  * PUT /api/settings/profile
@@ -18,7 +19,7 @@ export async function updateProfile(req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
-    if (!name || !email) {
+    if (typeof name !== 'string' || typeof email !== 'string') {
       res.status(400).json({ message: 'Name and email are required.' });
       return;
     }
@@ -26,7 +27,17 @@ export async function updateProfile(req: AuthRequest, res: Response): Promise<vo
     const newEmail = email.toLowerCase().trim();
     const newName = name.trim();
 
-    // Check if email is already taken by another active admin
+    if (!newName || !newEmail) {
+      res.status(400).json({ message: 'Name and email are required.' });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      res.status(400).json({ message: 'Please enter a valid email address.' });
+      return;
+    }
+
+    // Check if email is already taken by another admin
     const existing = await Admin.findOne({
       email: newEmail,
       _id: { $ne: new mongoose.Types.ObjectId(userId) }
@@ -37,10 +48,10 @@ export async function updateProfile(req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
-    const updatedAdmin = await Admin.findByIdAndUpdate(
-      userId,
+    const updatedAdmin = await Admin.findOneAndUpdate(
+      { _id: userId, isActive: true },
       { name: newName, email: newEmail },
-      { returnDocument: 'after' }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updatedAdmin) {
@@ -48,16 +59,25 @@ export async function updateProfile(req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
-    /* Re-generate JWT payload and sign new token */
-    const payload = buildPayload(String(updatedAdmin._id), updatedAdmin.email, updatedAdmin.name, 'admin');
+    /* Re-generate JWT payload and rotate HttpOnly session cookie preserving current role & tokenVersion */
+    const authoritativeRole: UserRole = updatedAdmin.role || 'admin';
+    const payload = buildPayload(
+      String(updatedAdmin._id),
+      updatedAdmin.email,
+      updatedAdmin.name,
+      authoritativeRole,
+      updatedAdmin.tokenVersion ?? 0
+    );
     const token = generateToken(payload);
+    const csrfToken = deriveCsrfToken(token);
+    setSessionCookie(res, token);
 
     res.status(200).json({
       message: 'Profile updated successfully',
-      token,
-      role: 'admin',
+      role: authoritativeRole,
       email: updatedAdmin.email,
       name: updatedAdmin.name,
+      csrfToken,
     });
 
   } catch (err) {
@@ -80,7 +100,7 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
       return;
     }
 
-    if (!currentPassword || !newPassword) {
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
       res.status(400).json({ message: 'Current password and new password are required.' });
       return;
     }
@@ -90,7 +110,7 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
       return;
     }
 
-    const admin = await Admin.findById(userId);
+    const admin = await Admin.findOne({ _id: userId, isActive: true });
     if (!admin) {
       res.status(404).json({ message: 'Admin not found.' });
       return;
@@ -102,12 +122,33 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
       return;
     }
 
-    // Hash and save new password
+    // Hash new password and bump tokenVersion so all existing JWT sessions are immediately revoked
     const newHash = (Admin as any).hashPassword(newPassword);
+    const nextTokenVersion = (admin.tokenVersion ?? 0) + 1;
     admin.passwordHash = newHash;
+    admin.tokenVersion = nextTokenVersion;
     await admin.save();
 
-    res.status(200).json({ message: 'Password updated successfully.' });
+    // Issue a fresh HttpOnly session cookie & CSRF token for the active session that just changed the password
+    const authoritativeRole: UserRole = admin.role || 'admin';
+    const payload = buildPayload(
+      String(admin._id),
+      admin.email,
+      admin.name,
+      authoritativeRole,
+      nextTokenVersion
+    );
+    const token = generateToken(payload);
+    const csrfToken = deriveCsrfToken(token);
+    setSessionCookie(res, token);
+
+    res.status(200).json({
+      message: 'Password updated successfully. All other sessions have been signed out.',
+      role: authoritativeRole,
+      email: admin.email,
+      name: admin.name,
+      csrfToken,
+    });
   } catch (err) {
     console.error('Change password error:', err);
     res.status(500).json({ message: 'Server error' });

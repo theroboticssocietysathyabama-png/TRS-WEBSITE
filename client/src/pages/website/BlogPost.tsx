@@ -128,7 +128,7 @@ const css = `
 `;
 
 import { useEffect, useState, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
@@ -149,6 +149,17 @@ interface ParsedAuthor {
   dept?: string;
 }
 
+function parsePhotoSrc(val?: string): string {
+  if (!val) return '';
+  try {
+    const parsed = JSON.parse(val) as { src?: string };
+    if (parsed && typeof parsed.src === 'string') return parsed.src;
+  } catch {
+    // Plain URL or data URL
+  }
+  return val;
+}
+
 function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: ParsedAuthor[] } {
   const getAuthorObj = (auth: BlogAuthor): ParsedAuthor => {
     let name = 'TRS Author';
@@ -162,14 +173,14 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
       const m = auth.memberId as TeamMember;
       name = m.name || name;
       role = m.role || 'Member';
-      photo = m.photo || '';
+      photo = parsePhotoSrc(m.photo);
       division = (m as any).division || (m as any).team || '';
       dept = m.dept || '';
       isTeam = true;
     } else {
       name = auth.authorName || name;
       role = auth.authorRole || role;
-      photo = auth.authorPhoto || '';
+      photo = parsePhotoSrc(auth.authorPhoto);
       isTeam = false;
     }
 
@@ -184,7 +195,7 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
 
   let primaryName = blog.authorName || 'TRS Author';
   let primaryRole = blog.authorRole || 'Contributor';
-  let primaryPhoto = blog.authorPhoto || '';
+  let primaryPhoto = parsePhotoSrc(blog.authorPhoto);
   let isTeam = blog.authorType === 'team';
   let division = '';
   let dept = '';
@@ -193,7 +204,7 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
     const m = blog.memberId as TeamMember;
     primaryName = m.name || primaryName;
     primaryRole = m.role || 'Member';
-    primaryPhoto = m.photo || '';
+    primaryPhoto = parsePhotoSrc(m.photo);
     division = (m as any).division || (m as any).team || '';
     dept = m.dept || '';
     isTeam = true;
@@ -207,11 +218,11 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
 
 export default function BlogPost() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const [post, setPost] = useState<BlogItem | null>(null);
   const [more, setMore] = useState<BlogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [coverError, setCoverError] = useState(false);
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
   const pageRef = useRef<HTMLDivElement>(null);
 
   useScrollAnimations(pageRef, [post?.title, more.length]);
@@ -224,17 +235,32 @@ export default function BlogPost() {
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
     setLoading(true);
     setCoverError(false);
+    setBrokenAvatars({});
     Promise.all([
       fetchBlogById(id).catch(() => null),
       fetchBlogs({ status: 'Published' }).catch(() => []),
     ])
       .then(([found, all]) => {
+        if (cancelled) return;
         setPost(found);
-        setMore(all.filter(p => (p.blogId || p._id) !== id).slice(0, 3));
+        setMore(
+          all
+            .filter(
+              p =>
+                p.blogId !== id &&
+                p._id !== id &&
+                (!found || (p._id !== found._id && (!found.blogId || p.blogId !== found.blogId)))
+            )
+            .slice(0, 3)
+        );
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, [id]);
 
   if (loading) return <Loader fullScreen={true} />;
@@ -352,8 +378,13 @@ export default function BlogPost() {
                 <div className={"bp-sideTitle"}>Primary Author</div>
                 {primary.isTeam ? (
                   <Link to="/team" className="bp-authorRow" style={{ textDecoration: 'none' }}>
-                    {primary.photo ? (
-                      <img src={resolveMediaUrl(primary.photo)} alt={primary.name} className="bp-avatar" />
+                    {primary.photo && !brokenAvatars['primary'] ? (
+                      <img
+                        src={resolveMediaUrl(primary.photo)}
+                        alt={primary.name}
+                        className="bp-avatar"
+                        onError={() => setBrokenAvatars(prev => ({ ...prev, primary: true }))}
+                      />
                     ) : (
                       <div className="bp-avatar">{primaryInitial}</div>
                     )}
@@ -365,8 +396,13 @@ export default function BlogPost() {
                   </Link>
                 ) : (
                   <div className="bp-authorRow">
-                    {primary.photo ? (
-                      <img src={resolveMediaUrl(primary.photo)} alt={primary.name} className="bp-avatar" />
+                    {primary.photo && !brokenAvatars['primary'] ? (
+                      <img
+                        src={resolveMediaUrl(primary.photo)}
+                        alt={primary.name}
+                        className="bp-avatar"
+                        onError={() => setBrokenAvatars(prev => ({ ...prev, primary: true }))}
+                      />
                     ) : (
                       <div className="bp-avatar">{primaryInitial}</div>
                     )}
@@ -386,10 +422,16 @@ export default function BlogPost() {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                     {coAuthors.map((co, idx) => {
                       const coInitial = co.name[0]?.toUpperCase() ?? 'C';
+                      const coKey = `co-${idx}`;
                       return co.isTeam ? (
                         <Link key={idx} to="/team" className="bp-authorRow" style={{ textDecoration: 'none' }}>
-                          {co.photo ? (
-                            <img src={resolveMediaUrl(co.photo)} alt={co.name} className="bp-avatar" />
+                          {co.photo && !brokenAvatars[coKey] ? (
+                            <img
+                              src={resolveMediaUrl(co.photo)}
+                              alt={co.name}
+                              className="bp-avatar"
+                              onError={() => setBrokenAvatars(prev => ({ ...prev, [coKey]: true }))}
+                            />
                           ) : (
                             <div className="bp-avatar">{coInitial}</div>
                           )}
@@ -401,8 +443,13 @@ export default function BlogPost() {
                         </Link>
                       ) : (
                         <div key={idx} className="bp-authorRow">
-                          {co.photo ? (
-                            <img src={resolveMediaUrl(co.photo)} alt={co.name} className="bp-avatar" />
+                          {co.photo && !brokenAvatars[coKey] ? (
+                            <img
+                              src={resolveMediaUrl(co.photo)}
+                              alt={co.name}
+                              className="bp-avatar"
+                              onError={() => setBrokenAvatars(prev => ({ ...prev, [coKey]: true }))}
+                            />
                           ) : (
                             <div className="bp-avatar">{coInitial}</div>
                           )}

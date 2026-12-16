@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Member from '../models/Member';
-import { OFFICIAL_TEAMS, normalizeTeam, isValidTeam } from '../constants/teams';
+import { OFFICIAL_TEAMS, normalizeTeam, tryNormalizeTeam, isValidTeam } from '../constants/teams';
 import { safeDevDetail } from '../utils/envConfig';
+import { isSafeImageOrDataUrl } from '../utils/fileSignatures';
 
 /* ── GET /api/members ─────────────────────────────────
    Public — returns all active members                 */
@@ -39,7 +40,7 @@ export async function getMemberById(req: Request, res: Response): Promise<void> 
       res.status(400).json({ message: 'Invalid member ID format.' });
       return;
     }
-    const member = await Member.findById(id).select('-__v').lean();
+    const member = await Member.findOne({ _id: id, isActive: true }).select('-__v').lean();
     if (!member) { res.status(404).json({ message: 'Member not found' }); return; }
     
     const canonical = normalizeTeam(member.division || member.team);
@@ -58,7 +59,7 @@ function isValidGitHubUrl(val?: string): boolean {
   if (!val || !val.trim()) return true;
   const str = val.trim();
   try {
-    const withProto = str.startsWith('http://') || str.startsWith('https://') ? str : `https://${str}`;
+    const withProto = /^https?:\/\//i.test(str) ? str : `https://${str}`;
     const parsed = new URL(withProto);
     const host = parsed.hostname.toLowerCase();
     if (host !== 'github.com' && host !== 'www.github.com') return false;
@@ -70,9 +71,10 @@ function isValidGitHubUrl(val?: string): boolean {
 }
 
 function normalizeSocialUrl(val?: string): string {
-  if (!val || !val.trim()) return '';
+  if (typeof val !== 'string' || !val.trim()) return '';
   const str = val.trim();
-  if (str.startsWith('http://') || str.startsWith('https://')) return str;
+  if (/^https?:\/\//i.test(str)) return str;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(str)) return ''; // reject javascript:, data:, etc.
   return `https://${str}`;
 }
 
@@ -86,41 +88,49 @@ export async function createMember(req: Request, res: Response): Promise<void> {
       linkedin?: string; instagram?: string; github?: string;
     };
 
-    if (!name?.trim()) {
+    if (typeof name !== 'string' || !name.trim()) {
       res.status(400).json({ message: 'Full Name is required' });
       return;
     }
-    if (!dept?.trim()) {
+    if (typeof dept !== 'string' || !dept.trim()) {
       res.status(400).json({ message: 'Department is required' });
       return;
     }
 
-    const rawTeam = (division || team || '').trim();
+    const rawTeam = typeof division === 'string' && division.trim()
+      ? division.trim()
+      : typeof team === 'string'
+      ? team.trim()
+      : '';
     if (!rawTeam) {
       res.status(400).json({ message: 'Team selection is required' });
       return;
     }
 
-    const canonicalTeam = normalizeTeam(rawTeam);
-    if (!isValidTeam(canonicalTeam)) {
+    const canonicalTeam = tryNormalizeTeam(rawTeam);
+    if (!canonicalTeam || !isValidTeam(canonicalTeam)) {
       res.status(400).json({ message: `Team must be one of: ${OFFICIAL_TEAMS.join(', ')}` });
       return;
     }
 
-    if (github && !isValidGitHubUrl(github)) {
+    if (typeof github === 'string' && github.trim() && !isValidGitHubUrl(github)) {
       res.status(400).json({ message: 'GitHub URL is invalid. Please enter a valid GitHub profile URL.' });
+      return;
+    }
+    if (photo !== undefined && !isSafeImageOrDataUrl(photo)) {
+      res.status(400).json({ message: 'Invalid member photo. Only safe raster images (JPG, PNG, WEBP, GIF) or valid image URLs are allowed.' });
       return;
     }
 
     const member = await Member.create({
       name:      name.trim(),
       dept:      dept.trim(),
-      year:      year?.trim() ?? '',
+      year:      typeof year === 'string' ? year.trim() : '',
       division:  canonicalTeam,
       team:      canonicalTeam,
-      skills:    Array.isArray(skills) ? skills.map(s => s.trim()).filter(Boolean) : [],
-      photo:     photo ?? '',
-      role:      role?.trim()      ?? '',
+      skills:    Array.isArray(skills) ? skills.filter((s): s is string => typeof s === 'string').map(s => s.trim()).filter(Boolean) : [],
+      photo:     typeof photo === 'string' ? photo : '',
+      role:      typeof role === 'string' ? role.trim() : '',
       linkedin:  normalizeSocialUrl(linkedin),
       instagram: normalizeSocialUrl(instagram),
       github:    normalizeSocialUrl(github),
@@ -148,31 +158,51 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
       isActive?: boolean; linkedin?: string; instagram?: string; github?: string;
     };
 
-    if (github !== undefined && github.trim() !== '' && !isValidGitHubUrl(github)) {
+    if (github !== undefined && typeof github === 'string' && github.trim() !== '' && !isValidGitHubUrl(github)) {
       res.status(400).json({ message: 'GitHub URL is invalid. Please enter a valid GitHub profile URL.' });
       return;
     }
 
     const updates: Record<string, unknown> = {};
-    if (name     !== undefined) updates.name      = name.trim();
-    if (dept     !== undefined) updates.dept      = dept.trim();
-    if (year     !== undefined) updates.year      = year.trim();
-    if (photo    !== undefined) updates.photo     = photo;
-    if (role     !== undefined) updates.role      = role.trim();
-    if (linkedin !== undefined) updates.linkedin  = normalizeSocialUrl(linkedin);
-    if (instagram!== undefined) updates.instagram = normalizeSocialUrl(instagram);
-    if (github   !== undefined) updates.github    = normalizeSocialUrl(github);
-    if (isActive !== undefined) updates.isActive  = isActive;
-    if (Array.isArray(skills))  updates.skills    = skills.map(s => s.trim()).filter(Boolean);
+    if (name !== undefined) {
+      if (typeof name !== 'string' || !name.trim()) {
+        res.status(400).json({ message: 'Full Name cannot be empty' });
+        return;
+      }
+      updates.name = name.trim();
+    }
+    if (dept !== undefined) {
+      if (typeof dept !== 'string' || !dept.trim()) {
+        res.status(400).json({ message: 'Department cannot be empty' });
+        return;
+      }
+      updates.dept = dept.trim();
+    }
+    if (typeof year === 'string') updates.year = year.trim();
+    if (photo !== undefined) {
+      if (!isSafeImageOrDataUrl(photo)) {
+        res.status(400).json({ message: 'Invalid member photo. Only safe raster images (JPG, PNG, WEBP, GIF) or valid image URLs are allowed.' });
+        return;
+      }
+      if (typeof photo === 'string') updates.photo = photo;
+    }
+    if (typeof role === 'string') updates.role = role.trim();
+    if (linkedin !== undefined) updates.linkedin = normalizeSocialUrl(linkedin);
+    if (instagram !== undefined) updates.instagram = normalizeSocialUrl(instagram);
+    if (github !== undefined) updates.github = normalizeSocialUrl(github);
+    if (typeof isActive === 'boolean') updates.isActive = isActive;
+    if (Array.isArray(skills)) {
+      updates.skills = skills.filter((s): s is string => typeof s === 'string').map(s => s.trim()).filter(Boolean);
+    }
 
     const rawTeam = division !== undefined ? division : team;
     if (rawTeam !== undefined) {
-      if (!rawTeam.trim()) {
+      if (typeof rawTeam !== 'string' || !rawTeam.trim()) {
         res.status(400).json({ message: 'Team selection cannot be empty' });
         return;
       }
-      const canonicalTeam = normalizeTeam(rawTeam);
-      if (!isValidTeam(canonicalTeam)) {
+      const canonicalTeam = tryNormalizeTeam(rawTeam);
+      if (!canonicalTeam || !isValidTeam(canonicalTeam)) {
         res.status(400).json({ message: `Team must be one of: ${OFFICIAL_TEAMS.join(', ')}` });
         return;
       }
@@ -218,7 +248,11 @@ export async function getMembersByDivision(req: Request, res: Response): Promise
   try {
     const rawVal = req.params.division || req.params.team;
     const rawDivision = typeof rawVal === 'string' ? rawVal : undefined;
-    const canonical = normalizeTeam(rawDivision);
+    const canonical = tryNormalizeTeam(rawDivision);
+    if (!canonical) {
+      res.json([]);
+      return;
+    }
     
     const members = await Member.find({
       $or: [{ division: canonical }, { team: canonical }],

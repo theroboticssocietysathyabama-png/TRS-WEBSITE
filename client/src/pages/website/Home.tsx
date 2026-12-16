@@ -902,11 +902,8 @@ const css = `
   background-size: cover;
   background-position: center 35%;
   transform: scale(1.04);
-  transition: transform 8s ease;
   filter: contrast(1.08) brightness(1.05);
-}
-.hm-campusSection:hover .hm-campusBg {
-  transform: scale(1);
+  will-change: transform;
 }
 .hm-campusOverlay {
   position: absolute;

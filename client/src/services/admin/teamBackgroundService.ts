@@ -36,35 +36,10 @@ export async function saveTeamBackground(config: TeamBackgroundConfig): Promise<
 export async function uploadTeamBackgroundImage(file: File): Promise<TeamBackgroundConfig> {
   const formData = new FormData();
   formData.append('image', file);
-  formData.append('file', file);
-  formData.append('backgroundImage', file);
 
-  let res;
-  try {
-    res = await axiosInstance.post('/team-background/upload', formData);
-  } catch (err1: any) {
-    try {
-      res = await axiosInstance.post('/team/background/upload', formData);
-    } catch (err2: any) {
-      try {
-        res = await axiosInstance.post('/team-background', formData);
-      } catch (err3: any) {
-        // Ultimate fallback: convert to base64 and send JSON payload
-        const base64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        res = await axiosInstance.post('/team-background', {
-          image: base64,
-          file: base64,
-          filename: file.name,
-          enabled: true,
-        });
-      }
-    }
-  }
+  const res = await axiosInstance.post('/team-background/upload', formData, {
+    timeout: 60000,
+  });
 
   const returnedConfig = res.data?.config || res.data;
   return normalizeTeamBackground(returnedConfig);

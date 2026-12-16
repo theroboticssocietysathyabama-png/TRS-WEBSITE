@@ -95,7 +95,9 @@ const emptyFacultyMember: FacultyMember = { name: '', role: '', dept: '', photo:
 type HeroTextField = Exclude<keyof AboutContent['hero'], 'stats' | 'media' | 'mediaTransition'>;
 type MissionTextField = Exclude<keyof AboutContent['mission'], 'paragraphs'>;
 type TimelineTextField = Exclude<keyof AboutContent['timeline'], 'items'>;
-const MAX_MEDIA_FILE_SIZE = 25 * 1024 * 1024;
+const MAX_MEDIA_FILE_SIZE = 12 * 1024 * 1024;
+const ALLOWED_MEDIA_MIME = /^(image\/(jpeg|jpg|png|webp|gif)|video\/(mp4|webm|quicktime|ogg))$/i;
+const ALLOWED_PHOTO_MIME = /^image\/(jpeg|jpg|png|webp|gif)$/i;
 
 type SubTab = 'hero' | 'mission' | 'values' | 'timeline' | 'faculty' | 'ticker' | 'preview';
 
@@ -112,6 +114,7 @@ export default function AboutContentManagement() {
   // Ticker management state inside About CMS
   const [tickers, setTickers] = useState<TickerItem[]>([]);
   const [tickerLoading, setTickerLoading] = useState(false);
+  const [tickerBusy, setTickerBusy] = useState(false);
   const [editingTicker, setEditingTicker] = useState<Partial<TickerItemPayload> & { _id?: string } | null>(null);
 
   const loadTickers = () => {
@@ -193,11 +196,22 @@ export default function AboutContentManagement() {
   const addMediaFromFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
-    if (!files.length) return;
+    if (!files.length || uploading) return;
+
+    if (files.length > 4) {
+      setMessage({ text: 'Please upload up to 4 files at a time.', type: 'error' });
+      return;
+    }
+
+    const unsupported = files.find(file => !ALLOWED_MEDIA_MIME.test(file.type));
+    if (unsupported) {
+      setMessage({ text: `${unsupported.name} has an unsupported file type. Use JPG, PNG, WEBP, GIF, MP4, WebM, MOV, or OGG.`, type: 'error' });
+      return;
+    }
 
     const invalid = files.find(file => file.size > MAX_MEDIA_FILE_SIZE);
     if (invalid) {
-      setMessage({ text: `${invalid.name} is too large. Keep each upload under 25 MB.`, type: 'error' });
+      setMessage({ text: `${invalid.name} is too large. Keep each upload under 12 MB.`, type: 'error' });
       return;
     }
 
@@ -206,8 +220,11 @@ export default function AboutContentManagement() {
       const items = await uploadMediaFiles(files);
       addMediaItems(items);
       setMessage(null);
-    } catch {
-      setMessage({ text: 'Could not upload one of the selected files.', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({
+        text: err instanceof Error && err.message ? err.message : 'Could not upload one of the selected files.',
+        type: 'error',
+      });
     } finally {
       setUploading(false);
     }
@@ -271,6 +288,19 @@ export default function AboutContentManagement() {
     });
   };
 
+  const updatePatron = (index: number, field: keyof FacultyMember, value: string) => {
+    setContent(current => {
+      const faculty = current.faculty || DEFAULT_FACULTY_CONTENT;
+      return {
+        ...current,
+        faculty: {
+          ...faculty,
+          patrons: faculty.patrons.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+        },
+      };
+    });
+  };
+
   const updateCoordinator = (index: number, field: keyof FacultyMember, value: string) => {
     setContent(current => {
       const faculty = current.faculty || DEFAULT_FACULTY_CONTENT;
@@ -285,16 +315,21 @@ export default function AboutContentManagement() {
   };
 
   const handleFacultyPhotoUpload = async (
-    target: 'convenor' | 'coordinator',
+    target: 'patron' | 'convenor' | 'coordinator',
     index: number,
     event: ChangeEvent<HTMLInputElement>
   ) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (!file || uploading) return;
+
+    if (!ALLOWED_PHOTO_MIME.test(file.type)) {
+      setMessage({ text: 'Only JPG, PNG, WEBP, or GIF images are allowed for faculty photos.', type: 'error' });
+      return;
+    }
 
     if (file.size > MAX_MEDIA_FILE_SIZE) {
-      setMessage({ text: `${file.name} is too large. Keep under 25 MB.`, type: 'error' });
+      setMessage({ text: `${file.name} is too large. Keep under 12 MB.`, type: 'error' });
       return;
     }
 
@@ -302,15 +337,20 @@ export default function AboutContentManagement() {
     try {
       const items = await uploadMediaFiles([file]);
       if (items[0]?.src) {
-        if (target === 'convenor') {
+        if (target === 'patron') {
+          updatePatron(index, 'photo', items[0].src);
+        } else if (target === 'convenor') {
           updateConvenor(index, 'photo', items[0].src);
         } else {
           updateCoordinator(index, 'photo', items[0].src);
         }
         setMessage(null);
       }
-    } catch {
-      setMessage({ text: 'Failed to upload photo.', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({
+        text: err instanceof Error && err.message ? err.message : 'Failed to upload photo.',
+        type: 'error',
+      });
     } finally {
       setUploading(false);
     }
@@ -349,8 +389,11 @@ export default function AboutContentManagement() {
       const saved = await saveSiteData(ABOUT_CONTENT_KEY, payload);
       setContent(normalizeAboutContent(saved));
       setMessage({ text: 'About page content saved successfully.', type: 'success' });
-    } catch {
-      setMessage({ text: 'Failed to save About page content.', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({
+        text: err instanceof Error && err.message ? err.message : 'Failed to save About page content.',
+        type: 'error',
+      });
     } finally {
       setSaving(false);
     }
@@ -358,11 +401,13 @@ export default function AboutContentManagement() {
 
   // Ticker Handlers
   const handleSaveTicker = async () => {
+    if (tickerBusy) return;
     if (!editingTicker || !editingTicker.title?.trim()) {
       setMessage({ text: 'Ticker title is required.', type: 'error' });
       return;
     }
 
+    setTickerBusy(true);
     try {
       if (editingTicker._id) {
         await updateTicker(editingTicker._id, editingTicker);
@@ -373,28 +418,47 @@ export default function AboutContentManagement() {
       }
       setEditingTicker(null);
       loadTickers();
-    } catch {
-      setMessage({ text: 'Failed to save ticker item.', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({
+        text: err instanceof Error && err.message ? err.message : 'Failed to save ticker item.',
+        type: 'error',
+      });
+    } finally {
+      setTickerBusy(false);
     }
   };
 
   const handleToggleTicker = async (id: string) => {
+    if (tickerBusy) return;
+    setTickerBusy(true);
     try {
       await toggleTickerStatus(id);
       loadTickers();
-    } catch {
-      setMessage({ text: 'Failed to toggle ticker status.', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({
+        text: err instanceof Error && err.message ? err.message : 'Failed to toggle ticker status.',
+        type: 'error',
+      });
+    } finally {
+      setTickerBusy(false);
     }
   };
 
   const handleDeleteTicker = async (id: string) => {
+    if (tickerBusy) return;
     if (!window.confirm('Delete this ticker item?')) return;
+    setTickerBusy(true);
     try {
       await deleteTicker(id);
       setMessage({ text: 'Ticker item deleted.', type: 'success' });
       loadTickers();
-    } catch {
-      setMessage({ text: 'Failed to delete ticker item.', type: 'error' });
+    } catch (err: unknown) {
+      setMessage({
+        text: err instanceof Error && err.message ? err.message : 'Failed to delete ticker item.',
+        type: 'error',
+      });
+    } finally {
+      setTickerBusy(false);
     }
   };
 
@@ -442,7 +506,7 @@ export default function AboutContentManagement() {
             Timeline
           </button>
           <button className={`ac-subtab ${activeTab === 'faculty' ? 'active' : ''}`} onClick={() => setActiveTab('faculty')}>
-            Faculty
+            Patrons &amp; Faculty
           </button>
           <button className={`ac-subtab ${activeTab === 'ticker' ? 'active' : ''}`} onClick={() => setActiveTab('ticker')}>
             Ticker Manager
@@ -750,9 +814,155 @@ export default function AboutContentManagement() {
           </div>
         )}
 
-        {/* TAB 5: FACULTY CONVENOR & COORDINATORS */}
+        {/* TAB 5: PATRONS, FACULTY CONVENOR & COORDINATORS */}
         {activeTab === 'faculty' && (
           <div className="ac-panel">
+            {/* Patrons Section */}
+            <section className="ac-section">
+              <div className="ac-section-head">
+                <div>
+                  <div className="ac-section-title">Chief Patrons</div>
+                  <div className="ac-section-sub">Configure institutional patrons displayed on the About page</div>
+                </div>
+              </div>
+              <div className="ac-section-body">
+                <div className="ac-row g3">
+                  <div className="ac-field">
+                    <label className="ac-label">Patron Tag</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.patronTag || ''}
+                      onChange={e => updateFacultyMeta('patronTag', e.target.value)}
+                      placeholder="e.g. ◈ Institutional Leadership"
+                    />
+                  </div>
+                  <div className="ac-field">
+                    <label className="ac-label">Title Prefix</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.patronTitlePrefix || ''}
+                      onChange={e => updateFacultyMeta('patronTitlePrefix', e.target.value)}
+                      placeholder="e.g. Chief"
+                    />
+                  </div>
+                  <div className="ac-field">
+                    <label className="ac-label">Title Accent</label>
+                    <input
+                      className="ac-input"
+                      value={content.faculty?.patronTitleAccent || ''}
+                      onChange={e => updateFacultyMeta('patronTitleAccent', e.target.value)}
+                      placeholder="e.g. Patrons"
+                    />
+                  </div>
+                </div>
+
+                <ArrayEditor
+                  title="Chief Patrons"
+                  onAdd={() =>
+                    setContent(c => {
+                      const faculty = c.faculty || DEFAULT_FACULTY_CONTENT;
+                      return {
+                        ...c,
+                        faculty: { ...faculty, patrons: [...faculty.patrons, { ...emptyFacultyMember }] },
+                      };
+                    })
+                  }
+                >
+                  {(content.faculty?.patrons || []).map((patron, index) => (
+                    <div className="ac-item" key={index}>
+                      <div className="ac-item-top">
+                        <div className="ac-item-title">Patron {index + 1}</div>
+                        <button
+                          className="btn-danger"
+                          type="button"
+                          onClick={() =>
+                            setContent(c => {
+                              const faculty = c.faculty || DEFAULT_FACULTY_CONTENT;
+                              return {
+                                ...c,
+                                faculty: { ...faculty, patrons: faculty.patrons.filter((_, i) => i !== index) },
+                              };
+                            })
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="ac-row g3">
+                        <div className="ac-field">
+                          <label className="ac-label">Full Name</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Dr. Mariazeena Johnson"
+                            value={patron.name}
+                            onChange={e => updatePatron(index, 'name', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Designation / Role</label>
+                          <input
+                            className="ac-input"
+                            placeholder="e.g. Chancellor"
+                            value={patron.role}
+                            onChange={e => updatePatron(index, 'role', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Department</label>
+                          <input
+                            className="ac-input"
+                            placeholder="Optional"
+                            value={patron.dept || ''}
+                            onChange={e => updatePatron(index, 'dept', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="ac-row g3">
+                        <div className="ac-field">
+                          <label className="ac-label">Photo URL / Upload</label>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            <input
+                              className="ac-input"
+                              placeholder="https://..."
+                              value={patron.photo || ''}
+                              onChange={e => updatePatron(index, 'photo', e.target.value)}
+                            />
+                            <label className="btn-secondary" style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                              Upload
+                              <input
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={e => handleFacultyPhotoUpload('patron', index, e)}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">Email Address (Optional)</label>
+                          <input
+                            className="ac-input"
+                            placeholder="email@sathyabama.ac.in"
+                            value={patron.email || ''}
+                            onChange={e => updatePatron(index, 'email', e.target.value)}
+                          />
+                        </div>
+                        <div className="ac-field">
+                          <label className="ac-label">LinkedIn (Optional)</label>
+                          <input
+                            className="ac-input"
+                            placeholder="https://linkedin.com/in/..."
+                            value={patron.linkedin || ''}
+                            onChange={e => updatePatron(index, 'linkedin', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </ArrayEditor>
+              </div>
+            </section>
+
             {/* Convenor Section */}
             <section className="ac-section">
               <div className="ac-section-head">
@@ -1103,7 +1313,13 @@ export default function AboutContentManagement() {
                           min={1}
                           max={10}
                           value={editingTicker.priority ?? 5}
-                          onChange={e => setEditingTicker({ ...editingTicker, priority: Number(e.target.value) })}
+                          onChange={e => {
+                            const raw = e.target.value;
+                            setEditingTicker({
+                              ...editingTicker,
+                              priority: raw === '' ? undefined : Math.min(10, Math.max(1, Number(raw))),
+                            });
+                          }}
                         />
                       </div>
                       <div className="ac-field full">
@@ -1137,10 +1353,10 @@ export default function AboutContentManagement() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '.75rem', marginTop: '1rem' }}>
-                      <button className="btn-primary" onClick={handleSaveTicker}>
-                        Save Item
+                      <button type="button" className="btn-primary" disabled={tickerBusy} onClick={handleSaveTicker}>
+                        {tickerBusy ? 'Saving...' : 'Save Item'}
                       </button>
-                      <button className="btn-secondary" onClick={() => setEditingTicker(null)}>
+                      <button type="button" className="btn-secondary" disabled={tickerBusy} onClick={() => setEditingTicker(null)}>
                         Cancel
                       </button>
                     </div>
@@ -1163,7 +1379,13 @@ export default function AboutContentManagement() {
                         </tr>
                       </thead>
                       <tbody>
-                        {tickers.map(item => (
+                        {tickers.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} style={{ textAlign: 'center', padding: '1.5rem', color: 'var(--text-dim)' }}>
+                              No ticker announcements yet. Click "+ Add Ticker Item" to create one.
+                            </td>
+                          </tr>
+                        ) : tickers.map(item => (
                           <tr key={item._id}>
                             <td>
                               <strong>#{item.priority}</strong>

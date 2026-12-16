@@ -227,14 +227,33 @@ export default function ImageCropper({ src, onConfirm, onCancel }: Props) {
 
   /* Load image */
   useEffect(() => {
+    let cancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
+      if (cancelled) return;
       imgRef.current = img;
       fitToViewport(img);
     };
+    img.onerror = () => {
+      if (cancelled) return;
+      imgRef.current = null;
+    };
     img.src = src;
+    return () => { cancelled = true; };
   }, [src]);
+
+  /* Non-passive wheel zoom listener (avoids React 18 passive preventDefault error) */
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom(z => Math.min(Math.max(z * (e.deltaY < 0 ? 1.08 : 0.93), 0.1), 10));
+    };
+    vp.addEventListener('wheel', handleWheel, { passive: false });
+    return () => vp.removeEventListener('wheel', handleWheel);
+  }, []);
 
   /* Fit whole image into viewport on first load */
   const fitToViewport = (img: HTMLImageElement) => {
@@ -299,12 +318,6 @@ export default function ImageCropper({ src, onConfirm, onCancel }: Props) {
   };
   const onPointerUp = () => { dragStart.current = null; };
 
-  /* Wheel zoom */
-  const onWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    setZoom(z => Math.min(Math.max(z * (e.deltaY < 0 ? 1.08 : 0.93), 0.1), 10));
-  };
-
   /* Export cropped at high resolution (600x800) */
   const confirm = () => {
     const img = imgRef.current;
@@ -320,8 +333,12 @@ export default function ImageCropper({ src, onConfirm, onCancel }: Props) {
     outCanvas.height = outH;
     const outCtx = outCanvas.getContext('2d');
     if (!outCtx) {
-      const fallback = canvasRef.current?.toDataURL('image/jpeg', 0.9) ?? src;
-      onConfirm(fallback);
+      try {
+        const fallback = canvasRef.current?.toDataURL('image/jpeg', 0.9) ?? src;
+        onConfirm(fallback);
+      } catch {
+        onConfirm(src);
+      }
       return;
     }
     outCtx.fillStyle = '#010208';
@@ -336,9 +353,13 @@ export default function ImageCropper({ src, onConfirm, onCancel }: Props) {
     const x = ((w_vp - img.width * zoom) / 2 + offset.x) * scale;
     const y = ((h_vp - img.height * zoom) / 2 + offset.y) * scale;
 
-    outCtx.drawImage(img, x, y, w, h);
-    const croppedData = outCanvas.toDataURL('image/jpeg', 0.92);
-    onConfirm(croppedData);
+    try {
+      outCtx.drawImage(img, x, y, w, h);
+      const croppedData = outCanvas.toDataURL('image/jpeg', 0.92);
+      onConfirm(croppedData);
+    } catch {
+      onConfirm(src);
+    }
   };
 
   const zoomPct = Math.round(zoom * 100);
@@ -362,7 +383,6 @@ export default function ImageCropper({ src, onConfirm, onCancel }: Props) {
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerLeave={onPointerUp}
-            onWheel={onWheel}
           >
             <canvas ref={canvasRef} />
             {/* Rule-of-thirds grid */}

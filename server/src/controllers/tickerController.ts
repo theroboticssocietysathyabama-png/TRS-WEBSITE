@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import TickerItem from '../models/TickerItem';
+import SiteData from '../models/SiteData';
 import { safeDevDetail } from '../utils/envConfig';
 
 const DEFAULT_TICKERS = [
@@ -34,20 +35,67 @@ const DEFAULT_TICKERS = [
   },
 ];
 
+const ALLOWED_TICKER_TYPES = new Set(['event', 'achievement', 'recruitment', 'announcement', 'performer', 'blog']);
+
+function sanitizeTickerLink(val: unknown): string | null {
+  if (val === undefined || val === null) return '';
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  return null;
+}
+
+function parseOptionalBoolean(val: unknown, fallback: boolean): boolean {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const lower = val.trim().toLowerCase();
+    if (lower === 'true') return true;
+    if (lower === 'false') return false;
+  }
+  return fallback;
+}
+
 const parseExpiryDate = (val: unknown): Date | undefined => {
   if (!val) return undefined;
   const d = new Date(String(val));
   return isNaN(d.getTime()) ? undefined : d;
 };
 
-let defaultTickersChecked = false;
+const DEFAULT_TICKERS_SEED_KEY = 'trs_defaultTickersSeeded';
+let defaultTickersPromise: Promise<void> | null = null;
 async function ensureDefaultTickers(): Promise<void> {
-  if (defaultTickersChecked) return;
-  const count = await TickerItem.countDocuments();
-  if (count === 0) {
-    await TickerItem.insertMany(DEFAULT_TICKERS);
+  if (!defaultTickersPromise) {
+    defaultTickersPromise = (async () => {
+      const count = await TickerItem.countDocuments();
+      if (count > 0) return;
+
+      // Atomic cross-process seed guard using SiteData's unique key index to prevent duplicate seeds / E11000 crashes
+      try {
+        await SiteData.create({ key: DEFAULT_TICKERS_SEED_KEY, value: true });
+      } catch (err) {
+        if ((err as { code?: number })?.code === 11000) {
+          // Another instance already claimed the one-time default seed lock
+          return;
+        }
+        throw err;
+      }
+
+      const recheck = await TickerItem.countDocuments();
+      if (recheck === 0) {
+        await TickerItem.insertMany(DEFAULT_TICKERS, { ordered: false }).catch((insertErr) => {
+          if ((insertErr as { code?: number })?.code !== 11000) {
+            throw insertErr;
+          }
+        });
+      }
+    })().catch((err) => {
+      defaultTickersPromise = null;
+      throw err;
+    });
   }
-  defaultTickersChecked = true;
+  return defaultTickersPromise;
 }
 
 // GET /api/tickers - Active non-expired tickers for client UI
@@ -93,19 +141,31 @@ export const createTicker = async (req: Request, res: Response): Promise<void> =
   try {
     const { type, title, priority, desc, link, expiry, enabled } = req.body;
 
-    if (!title || !title.trim()) {
+    if (typeof title !== 'string' || !title.trim()) {
       res.status(400).json({ message: 'Title is required.' });
       return;
     }
 
+    const resolvedType = typeof type === 'string' && type.trim() ? type.trim() : 'announcement';
+    if (!ALLOWED_TICKER_TYPES.has(resolvedType)) {
+      res.status(400).json({ message: 'Invalid ticker type.' });
+      return;
+    }
+
+    const safeLink = sanitizeTickerLink(link);
+    if (safeLink === null) {
+      res.status(400).json({ message: 'Ticker link must be a relative path (/...) or an http(s):// URL.' });
+      return;
+    }
+
     const item = new TickerItem({
-      type: type || 'announcement',
+      type: resolvedType,
       title: title.trim(),
       priority: parsePriority(priority, 5),
-      desc: desc ? desc.trim() : '',
-      link: link ? link.trim() : '',
+      desc: typeof desc === 'string' ? desc.trim() : '',
+      link: safeLink,
       expiry: parseExpiryDate(expiry),
-      enabled: enabled !== undefined ? Boolean(enabled) : true,
+      enabled: parseOptionalBoolean(enabled, true),
     });
 
     await item.save();
@@ -133,13 +193,32 @@ export const updateTicker = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    if (type !== undefined) item.type = type;
-    if (title !== undefined) item.title = title.trim();
+    if (type !== undefined) {
+      if (typeof type !== 'string' || !ALLOWED_TICKER_TYPES.has(type)) {
+        res.status(400).json({ message: 'Invalid ticker type.' });
+        return;
+      }
+      item.type = type as typeof item.type;
+    }
+    if (title !== undefined) {
+      if (typeof title !== 'string' || !title.trim()) {
+        res.status(400).json({ message: 'Title cannot be empty.' });
+        return;
+      }
+      item.title = title.trim();
+    }
     if (priority !== undefined) item.priority = parsePriority(priority, item.priority);
-    if (desc !== undefined) item.desc = desc.trim();
-    if (link !== undefined) item.link = link.trim();
+    if (desc !== undefined) item.desc = typeof desc === 'string' ? desc.trim() : '';
+    if (link !== undefined) {
+      const safeLink = sanitizeTickerLink(link);
+      if (safeLink === null) {
+        res.status(400).json({ message: 'Ticker link must be a relative path (/...) or an http(s):// URL.' });
+        return;
+      }
+      item.link = safeLink;
+    }
     if (expiry !== undefined) item.expiry = parseExpiryDate(expiry);
-    if (enabled !== undefined) item.enabled = Boolean(enabled);
+    if (enabled !== undefined) item.enabled = parseOptionalBoolean(enabled, item.enabled);
 
     await item.save();
     res.json(item);

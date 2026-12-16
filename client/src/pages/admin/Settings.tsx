@@ -3,7 +3,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { updateAdminProfile, changeAdminPassword } from '../../services/admin/settingsService';
 import { fetchRecruitmentStatus, updateRecruitmentStatus } from '../../services/website/websiteService';
-import Loader from '../../components/Loader';
 
 const css = `
 .st { display:flex; flex-direction:column; gap:2rem; max-width:680px; margin: 0 auto; }
@@ -238,10 +237,11 @@ export default function Settings() {
     name: admin?.name ?? '',
     email: admin?.email ?? '',
   });
-  const [pageLoading, setPageLoading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ text:string; type:'success'|'error' }|null>(null);
 
   const [pwForm, setPwForm] = useState({ current:'', next:'', confirm:'' });
+  const [pwSaving, setPwSaving] = useState(false);
   const [msg, setMsg] = useState<{ text:string; type:'success'|'error' }|null>(null);
 
   const [showCurrent, setShowCurrent] = useState(false);
@@ -249,16 +249,32 @@ export default function Settings() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const [recruitmentOpen, setRecruitmentOpen] = useState(true);
+  const [recInitLoading, setRecInitLoading] = useState(true);
   const [recStatusLoading, setRecStatusLoading] = useState(false);
   const [recStatusMsg, setRecStatusMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetchRecruitmentStatus()
-      .then(res => setRecruitmentOpen(res.isOpen !== false))
-      .catch(() => {});
+      .then(res => {
+        if (active) setRecruitmentOpen(res.isOpen !== false);
+      })
+      .catch(err => {
+        if (active) {
+          setRecStatusMsg({
+            text: err instanceof Error && err.message ? err.message : 'Failed to load current recruitment status.',
+            type: 'error',
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setRecInitLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
   const handleToggleRecruitment = async () => {
+    if (recInitLoading || recStatusLoading) return;
     const next = !recruitmentOpen;
     setRecStatusLoading(true);
     setRecStatusMsg(null);
@@ -266,9 +282,11 @@ export default function Settings() {
       const res = await updateRecruitmentStatus(next);
       setRecruitmentOpen(next);
       setRecStatusMsg({ text: res.message || `Recruitment is now ${next ? 'OPEN' : 'CLOSED'}`, type: 'success' });
-      setTimeout(() => setRecStatusMsg(null), 3000);
-    } catch {
-      setRecStatusMsg({ text: 'Failed to update recruitment status.', type: 'error' });
+    } catch (err) {
+      setRecStatusMsg({
+        text: err instanceof Error && err.message ? err.message : 'Failed to update recruitment status.',
+        type: 'error',
+      });
     } finally {
       setRecStatusLoading(false);
     }
@@ -287,7 +305,7 @@ export default function Settings() {
     if (profileMsg) {
       const timer = setTimeout(() => {
         setProfileMsg(null);
-      }, 2000);
+      }, 4500);
       return () => clearTimeout(timer);
     }
   }, [profileMsg]);
@@ -296,13 +314,23 @@ export default function Settings() {
     if (msg) {
       const timer = setTimeout(() => {
         setMsg(null);
-      }, 2000);
+      }, 4500);
       return () => clearTimeout(timer);
     }
   }, [msg]);
 
+  useEffect(() => {
+    if (recStatusMsg && recStatusMsg.type === 'success') {
+      const timer = setTimeout(() => {
+        setRecStatusMsg(null);
+      }, 4500);
+      return () => clearTimeout(timer);
+    }
+  }, [recStatusMsg]);
+
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profileSaving) return;
     const trimmedName = profileForm.name.trim();
     const trimmedEmail = profileForm.email.trim();
 
@@ -319,7 +347,7 @@ export default function Settings() {
       setProfileMsg({ text: 'Please enter a valid email address.', type: 'error' });
       return;
     }
-    setPageLoading(true);
+    setProfileSaving(true);
     setProfileMsg(null);
     try {
       const res = await updateAdminProfile({
@@ -327,21 +355,25 @@ export default function Settings() {
         email: trimmedEmail,
       });
       
-      login({
-        email: res.email,
-        name: res.name,
-        token: res.token,
-      });
+      login(
+        {
+          email: res.email,
+          name: res.name,
+          role: res.role,
+        },
+        res.csrfToken
+      );
       setProfileMsg({ text: 'Profile updated successfully!', type: 'success' });
     } catch (err) {
       setProfileMsg({ text: (err as Error).message || 'Failed to update profile.', type: 'error' });
     } finally {
-      setPageLoading(false);
+      setProfileSaving(false);
     }
   };
 
   const handlePwChange = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (pwSaving) return;
     if (!pwForm.current) { setMsg({ text:'Enter your current password.', type:'error' }); return; }
     if (pwForm.next.length < 8) { setMsg({ text:'New password must be at least 8 characters.', type:'error' }); return; }
     
@@ -353,25 +385,31 @@ export default function Settings() {
     }
     if (pwForm.next !== pwForm.confirm) { setMsg({ text:'Passwords do not match.', type:'error' }); return; }
     
-    setPageLoading(true);
+    setPwSaving(true);
     setMsg(null);
     try {
-      await changeAdminPassword({
+      const res = await changeAdminPassword({
         currentPassword: pwForm.current,
         newPassword: pwForm.next,
       });
-      setMsg({ text: 'Password changed successfully!', type: 'success' });
+      if (res.csrfToken && (res.email || admin?.email)) {
+        login(
+          {
+            email: res.email || admin?.email || '',
+            name: res.name || admin?.name || '',
+            role: res.role || admin?.role || 'admin',
+          },
+          res.csrfToken
+        );
+      }
+      setMsg({ text: res.message || 'Password changed successfully!', type: 'success' });
       setPwForm({ current: '', next: '', confirm: '' });
     } catch (err) {
       setMsg({ text: (err as any).response?.data?.message || (err as Error).message || 'Failed to change password.', type: 'error' });
     } finally {
-      setPageLoading(false);
+      setPwSaving(false);
     }
   };
-
-  if (pageLoading) {
-    return <Loader fullScreen={false} />;
-  }
 
   return (
     <>
@@ -411,8 +449,8 @@ export default function Settings() {
               </div>
               {profileMsg && <div className={`st-msg ${profileMsg.type}`}>{profileMsg.text}</div>}
               <div className="st-actions">
-                <button type="submit" className="btn-primary">
-                  Update Profile
+                <button type="submit" className="btn-primary" disabled={profileSaving}>
+                  {profileSaving ? 'Updating...' : 'Update Profile'}
                 </button>
               </div>
             </div>
@@ -518,8 +556,10 @@ export default function Settings() {
               </div>
               {msg && <div className={`st-msg ${msg.type}`}>{msg.text}</div>}
               <div className="st-actions">
-                <button type="submit" className="btn-primary">Update Password</button>
-                <button type="button" className="btn-secondary" onClick={() => { setPwForm({ current:'', next:'', confirm:'' }); setMsg(null); setShowCurrent(false); setShowNew(false); setShowConfirm(false); }}>Cancel</button>
+                <button type="submit" className="btn-primary" disabled={pwSaving}>
+                  {pwSaving ? 'Updating...' : 'Update Password'}
+                </button>
+                <button type="button" className="btn-secondary" disabled={pwSaving} onClick={() => { setPwForm({ current:'', next:'', confirm:'' }); setMsg(null); setShowCurrent(false); setShowNew(false); setShowConfirm(false); }}>Cancel</button>
               </div>
             </div>
           </form>
@@ -540,15 +580,17 @@ export default function Settings() {
                     width: '10px',
                     height: '10px',
                     borderRadius: '50%',
-                    background: recruitmentOpen ? '#00d4ff' : '#ff5555',
-                    boxShadow: recruitmentOpen ? '0 0 10px #00d4ff' : '0 0 10px #ff5555',
+                    background: recInitLoading ? '#8ca0c8' : recruitmentOpen ? '#00d4ff' : '#ff5555',
+                    boxShadow: recInitLoading ? 'none' : recruitmentOpen ? '0 0 10px #00d4ff' : '0 0 10px #ff5555',
                   }} />
-                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.88rem', color: recruitmentOpen ? '#00d4ff' : '#ff5555' }}>
-                    RECRUITMENT IS {recruitmentOpen ? 'OPEN' : 'CLOSED'}
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.88rem', color: recInitLoading ? '#8ca0c8' : recruitmentOpen ? '#00d4ff' : '#ff5555' }}>
+                    {recInitLoading ? 'CHECKING RECRUITMENT STATUS...' : `RECRUITMENT IS ${recruitmentOpen ? 'OPEN' : 'CLOSED'}`}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-dim)' }}>
-                  {recruitmentOpen
+                  {recInitLoading
+                    ? 'Loading current intake setting from server...'
+                    : recruitmentOpen
                     ? 'Public Join form is active and accepting candidate applications (Fee: ₹650 / member).'
                     : 'Public Join form is disabled. New application submissions are blocked.'}
                 </div>
@@ -558,10 +600,12 @@ export default function Settings() {
                 type="button"
                 className={recruitmentOpen ? 'btn-danger' : 'btn-primary'}
                 onClick={handleToggleRecruitment}
-                disabled={recStatusLoading}
-                style={{ padding: '0.65rem 1.4rem', borderRadius: '8px', cursor: 'pointer' }}
+                disabled={recInitLoading || recStatusLoading}
+                style={{ padding: '0.65rem 1.4rem', borderRadius: '8px', cursor: recInitLoading || recStatusLoading ? 'not-allowed' : 'pointer' }}
               >
-                {recStatusLoading
+                {recInitLoading
+                  ? 'Loading...'
+                  : recStatusLoading
                   ? 'Updating...'
                   : recruitmentOpen
                   ? 'Close Recruitment'
@@ -579,7 +623,13 @@ export default function Settings() {
             <div className="st-section-sub">Safely sign out of your administrator account session</div>
           </div>
           <div className="st-section-body">
-            <button className="btn-danger-full" onClick={() => { logout(); navigate('/login'); }}>
+            <button
+              className="btn-danger-full"
+              onClick={async () => {
+                await logout();
+                navigate('/login', { replace: true });
+              }}
+            >
               Sign Out of Admin Portal
             </button>
           </div>

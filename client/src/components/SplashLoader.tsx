@@ -55,14 +55,15 @@ export default function SplashLoader({ onDone }: { onDone: () => void }) {
   const timers = useRef<number[]>([]);
   const completedRef = useRef(false);
 
-  // Lock body scroll while splash loader is active, restore on unmount
+  // Lock body scroll while splash loader is opaque; unlock once fade-out begins
   useEffect(() => {
+    if (phase === 'out') return;
     const origOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = origOverflow;
     };
-  }, []);
+  }, [phase]);
 
   const triggerCompletion = useCallback(() => {
     if (completedRef.current) return;

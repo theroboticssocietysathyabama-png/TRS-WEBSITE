@@ -3,6 +3,9 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface IEventCoordinator {
   memberId?: mongoose.Types.ObjectId | string;
   name?: string;
+  role?: string;
+  phone?: string;
+  email?: string;
   photo?: string;
   division?: string;
   team?: string;
@@ -37,6 +40,9 @@ const EventSchema = new Schema<IEvent>(
       {
         memberId: { type: Schema.Types.Mixed },
         name:     { type: String, trim: true },
+        role:     { type: String, trim: true },
+        phone:    { type: String, trim: true },
+        email:    { type: String, trim: true },
         photo:    { type: String, trim: true },
         division: { type: String, trim: true },
         team:     { type: String, trim: true },

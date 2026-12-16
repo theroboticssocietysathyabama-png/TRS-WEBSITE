@@ -29,6 +29,7 @@ const css = `
   display: flex;
   align-items: center;
   gap: 2.2rem;
+  padding-right: 2.2rem;
   width: max-content;
   will-change: transform;
   transform: translate3d(0, 0, 0);
@@ -118,6 +119,7 @@ const css = `
   }
   .ach-ticker-track {
     gap: 1.4rem;
+    padding-right: 1.4rem;
     animation-duration: 22s;
   }
   .ach-ticker-item {
@@ -135,8 +137,10 @@ export default function BadgeTicker() {
   const [badges, setBadges] = useState<Badge[]>([]);
 
   useEffect(() => {
+    let isMounted = true;
     getBadges()
       .then(data => {
+        if (!isMounted) return;
         if (Array.isArray(data) && data.length > 0) {
           setBadges(data);
         } else {
@@ -144,8 +148,9 @@ export default function BadgeTicker() {
         }
       })
       .catch(() => {
-        setBadges([]);
+        if (isMounted) setBadges([]);
       });
+    return () => { isMounted = false; };
   }, []);
 
   if (badges.length === 0) {

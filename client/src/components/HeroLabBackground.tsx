@@ -203,7 +203,7 @@ function HeroLabBackgroundComponent({ active = true }: HeroLabBackgroundProps) {
             <g key={tx}>
               <line x1={tx} y1="706" x2={tx} y2="714" stroke="rgba(0, 212, 255, 0.35)" strokeWidth="0.8" />
               <text x={tx + 3} y="722" fontFamily="Share Tech Mono, monospace" fontSize="5.5" fill="rgba(0, 180, 230, 0.3)">
-                +{tx - 820}
+                {tx - 820 >= 0 ? `+${tx - 820}` : `${tx - 820}`}
               </text>
             </g>
           ))}

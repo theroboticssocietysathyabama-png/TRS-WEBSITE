@@ -49,11 +49,37 @@ const DEFAULT_VALUES: AboutValueItem[] = [
 ];
 
 export const DEFAULT_FACULTY_CONTENT: AboutFacultyContent = {
+  patronTag: '◈ Institutional Leadership',
+  patronTitlePrefix: 'Chief',
+  patronTitleAccent: 'Patrons',
   convenorTag: '◈ Institutional Leadership',
   convenorTitlePrefix: 'Faculty',
   convenorTitleAccent: 'Convenor',
   coordinatorsTitlePrefix: 'Faculty',
   coordinatorsTitleAccent: 'Coordinators',
+  patrons: [
+    {
+      name: 'Dr. Mariazeena Johnson',
+      role: 'Chancellor',
+      photo: '',
+      email: '',
+      linkedin: '',
+    },
+    {
+      name: 'Dr. Marie Johnson',
+      role: 'President',
+      photo: '',
+      email: '',
+      linkedin: '',
+    },
+    {
+      name: 'Ms. Maria Catherine Johnson',
+      role: 'Vice President',
+      photo: '',
+      email: '',
+      linkedin: '',
+    },
+  ],
   convenors: [
     {
       name: 'Dr. SENENDURU SRINIVASALU',
@@ -71,22 +97,6 @@ export const DEFAULT_FACULTY_CONTENT: AboutFacultyContent = {
       dept: 'Department of Computer Science and Engineering',
       photo: '',
       email: 'coordinator1.trs@sathyabama.ac.in',
-      linkedin: '',
-    },
-    {
-      name: 'Dr.S. Sreeji',
-      role: 'Assistant Professor',
-      dept: 'Department of Computer Science and Engineering',
-      photo: '',
-      email: 'coordinator2.trs@sathyabama.ac.in',
-      linkedin: '',
-    },
-    {
-      name: 'Dr.D. Menaka',
-      role: 'Assistant Professor',
-      dept: 'Department of Computer Science and Engineering',
-      photo: '',
-      email: 'coordinator3.trs@sathyabama.ac.in',
       linkedin: '',
     },
   ],
@@ -134,30 +144,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function cleanStats(value: unknown, fallback: AboutStat[]): AboutStat[] {
   if (!Array.isArray(value)) return fallback;
-  const stats = value
+  return value
     .map(item => isRecord(item) ? {
       value: String(item.value ?? '').trim(),
       label: String(item.label ?? '').trim(),
     } : null)
     .filter((item): item is AboutStat => Boolean(item && item.value !== '' && item.label !== ''));
-  return stats.length ? stats : fallback;
 }
 
 function cleanValues(value: unknown, fallback: AboutValueItem[]): AboutValueItem[] {
   if (!Array.isArray(value)) return fallback;
-  const values = value
+  return value
     .map(item => isRecord(item) ? {
       icon: String(item.icon ?? '').trim() || '◈',
       title: String(item.title ?? '').trim(),
       desc: String(item.desc ?? '').trim(),
     } : null)
     .filter((item): item is AboutValueItem => Boolean(item?.title && item.desc));
-  return values.length ? values : fallback;
 }
 
 function cleanHistory(value: unknown, fallback: AboutHistoryItem[]): AboutHistoryItem[] {
   if (!Array.isArray(value)) return fallback;
-  const items = value
+  return value
     .map<AboutHistoryItem | null>(item => {
       if (!isRecord(item)) return null;
       const detail = String(item.detail ?? '').trim();
@@ -168,7 +176,6 @@ function cleanHistory(value: unknown, fallback: AboutHistoryItem[]): AboutHistor
       };
     })
     .filter((item): item is AboutHistoryItem => Boolean(item?.year && item.event));
-  return items.length ? items : fallback;
 }
 
 function cleanMedia(value: unknown, fallback: AboutHeroMediaItem[]): AboutHeroMediaItem[] {
@@ -195,7 +202,7 @@ function cleanMedia(value: unknown, fallback: AboutHeroMediaItem[]): AboutHeroMe
 
 function cleanFacultyMembers(value: unknown, fallback: FacultyMember[]): FacultyMember[] {
   if (!Array.isArray(value)) return fallback;
-  const members = value
+  return value
     .map<FacultyMember | null>(item => {
       if (!isRecord(item)) return null;
       const name = String(item.name ?? '').trim();
@@ -210,17 +217,20 @@ function cleanFacultyMembers(value: unknown, fallback: FacultyMember[]): Faculty
       };
     })
     .filter((item): item is FacultyMember => Boolean(item));
-  return members.length ? members : fallback;
 }
 
 function cleanFaculty(value: unknown, fallback: AboutFacultyContent): AboutFacultyContent {
   if (!isRecord(value)) return fallback;
   return {
+    patronTag: String(value.patronTag ?? fallback.patronTag),
+    patronTitlePrefix: String(value.patronTitlePrefix ?? fallback.patronTitlePrefix),
+    patronTitleAccent: String(value.patronTitleAccent ?? fallback.patronTitleAccent),
     convenorTag: String(value.convenorTag ?? fallback.convenorTag),
     convenorTitlePrefix: String(value.convenorTitlePrefix ?? fallback.convenorTitlePrefix),
     convenorTitleAccent: String(value.convenorTitleAccent ?? fallback.convenorTitleAccent),
     coordinatorsTitlePrefix: String(value.coordinatorsTitlePrefix ?? fallback.coordinatorsTitlePrefix),
     coordinatorsTitleAccent: String(value.coordinatorsTitleAccent ?? fallback.coordinatorsTitleAccent),
+    patrons: cleanFacultyMembers(value.patrons, fallback.patrons),
     convenors: cleanFacultyMembers(value.convenors, fallback.convenors),
     coordinators: cleanFacultyMembers(value.coordinators, fallback.coordinators),
   };

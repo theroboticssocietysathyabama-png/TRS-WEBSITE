@@ -56,6 +56,23 @@ export function getPasswordSalt(): string {
 }
 
 /**
+ * Validate critical environment variables at server startup so misconfigured
+ * production deployments fail fast rather than running with weak/missing secrets.
+ * Never logs actual secret values.
+ */
+export function validateStartupEnv(): void {
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) return;
+
+  if (!process.env.MONGO_URI || !process.env.MONGO_URI.trim()) {
+    throw new Error('MONGO_URI environment variable must be set in production.');
+  }
+  // Triggers strict length & weak-secret checks for JWT_SECRET and PASSWORD_SALT
+  getJwtSecret();
+  getPasswordSalt();
+}
+
+/**
  * Return detailed error string only outside production so internal DB/stack
  * strings are never leaked to clients in production.
  */

@@ -377,10 +377,18 @@ const PERKS = [
   'Certificate of participation', 'Priority workshop seats', 'Access to all club events', 'TRS identity card',
 ];
 const STEPS = ['Application', 'Confirmation email', 'Screening & Review', 'Profile evaluation', 'Shortlisting', 'Final selection', 'Team onboarding'];
+const RECRUITMENT_TEAMS = [
+  'Technical',
+  'Research and Development',
+  'Management',
+  'Design & Media',
+  'Logistics',
+] as const;
 
 export default function Join() {
   const [form, setForm] = useState({
     name: '',
+    registerNumber: '',
     email: '',
     phone: '',
     year: '',
@@ -393,7 +401,6 @@ export default function Join() {
   });
 
   const [resumeFile, setResumeFile] = useState<File | null>(null);
-  const [resumeBase64, setResumeBase64] = useState<string>('');
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
@@ -404,18 +411,23 @@ export default function Join() {
 
   const pageRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const submittingRef = useRef<boolean>(false);
 
   useScrollAnimations(pageRef, [submitted, recruitmentOpen]);
 
   useEffect(() => {
+    let isMounted = true;
     fetchRecruitmentStatus()
       .then(res => {
-        setRecruitmentOpen(res.isOpen !== false);
+        if (isMounted) setRecruitmentOpen(res.isOpen !== false);
       })
       .catch(() => {
-        setRecruitmentOpen(true);
+        if (isMounted) setRecruitmentOpen(true);
       })
-      .finally(() => setCheckingStatus(false));
+      .finally(() => {
+        if (isMounted) setCheckingStatus(false);
+      });
+    return () => { isMounted = false; };
   }, []);
 
   const set = (k: string, v: string) => {
@@ -447,15 +459,6 @@ export default function Join() {
       delete copy.resume;
       return copy;
     });
-
-    // Read as DataURL for universal fallback
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setResumeBase64(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -463,12 +466,12 @@ export default function Join() {
     if (file) {
       processFile(file);
     }
+    e.target.value = '';
   };
 
   const removeFile = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     setResumeFile(null);
-    setResumeBase64('');
     if (fileInputRef.current) fileInputRef.current.value = '';
     setErrors(prev => {
       const copy = { ...prev };
@@ -477,18 +480,15 @@ export default function Join() {
     });
   };
 
-  const readFileAsBase64 = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve((r.result as string) || '');
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
-
   const validate = () => {
     const newErrors: Record<string, string> = {};
 
     if (!form.name.trim()) newErrors.name = 'Full Name is required.';
+    if (!form.registerNumber.trim()) {
+      newErrors.registerNumber = 'Register Number is required.';
+    } else if (form.registerNumber.trim().length > 50) {
+      newErrors.registerNumber = 'Register Number must be 50 characters or fewer.';
+    }
     if (!form.email.trim()) {
       newErrors.email = 'Email address is required.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
@@ -507,7 +507,7 @@ export default function Join() {
     if (!form.team) {
       newErrors.team = 'Please select your preferred team.';
     } else if (form.team.toLowerCase() === 'admin') {
-      newErrors.team = 'The Admin team is not open for public recruitment. Please select Technical, Management, Design & Media, or Logistics.';
+      newErrors.team = 'The Admin team is not open for public recruitment. Please select Technical, Research and Development, Management, Design & Media, or Logistics.';
     }
     if (!form.skills.trim()) newErrors.skills = 'Skills & capabilities are required.';
     if (!form.interestReason.trim()) {
@@ -520,7 +520,8 @@ export default function Join() {
       const urlToTest = /^https?:\/\//i.test(cleanLinkedIn) ? cleanLinkedIn : `https://${cleanLinkedIn}`;
       try {
         const parsed = new URL(urlToTest);
-        if (!parsed.hostname.toLowerCase().includes('linkedin.com')) {
+        const host = parsed.hostname.toLowerCase();
+        if (host !== 'linkedin.com' && !host.endsWith('.linkedin.com')) {
           newErrors.linkedinUrl = 'Please provide a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).';
         }
       } catch {
@@ -534,7 +535,8 @@ export default function Join() {
       const urlToTest = /^https?:\/\//i.test(cleanGitHub) ? cleanGitHub : `https://${cleanGitHub}`;
       try {
         const parsed = new URL(urlToTest);
-        if (!parsed.hostname.toLowerCase().includes('github.com')) {
+        const host = parsed.hostname.toLowerCase();
+        if (host !== 'github.com' && host !== 'www.github.com') {
           newErrors.githubUrl = 'Please provide a valid GitHub profile URL (e.g. https://github.com/username).';
         }
       } catch {
@@ -557,29 +559,28 @@ export default function Join() {
   };
 
   const submit = async () => {
+    if (submittingRef.current) return;
     setSubmitError('');
     if (!validate()) {
       setSubmitError('Please fix the highlighted errors and fill all required fields.');
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
-      let b64 = resumeBase64;
-      if (!b64 && resumeFile) {
-        b64 = await readFileAsBase64(resumeFile);
-      }
-
       const cleanLinkedIn = form.linkedinUrl.trim();
       const cleanGitHub = form.githubUrl.trim();
 
       const payload: Record<string, any> = {
         name: form.name.trim(),
+        registerNumber: form.registerNumber.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
         year: form.year,
         branch: form.branch.trim(),
         team: form.team,
+        teams: [form.team],
         skills: form.skills.trim(),
         interestReason: form.interestReason.trim(),
         reason: form.interestReason.trim(),
@@ -587,13 +588,12 @@ export default function Join() {
         githubUrl: cleanGitHub ? (/^https?:\/\//i.test(cleanGitHub) ? cleanGitHub : `https://${cleanGitHub}`) : '',
       };
 
-      if (b64 && resumeFile) {
-        payload.resumeDataUrl = b64;
-        payload.resumeName = resumeFile.name;
-        await submitJoinRequest(payload);
-      } else if (resumeFile) {
+      if (resumeFile) {
         const data = new FormData();
-        Object.keys(payload).forEach(key => data.append(key, payload[key]));
+        Object.keys(payload).forEach(key => {
+          const val = payload[key];
+          data.append(key, Array.isArray(val) ? JSON.stringify(val) : val);
+        });
         data.append('resume', resumeFile);
         data.append('resumeName', resumeFile.name);
         await submitJoinRequest(data);
@@ -612,6 +612,7 @@ export default function Join() {
         'Unable to submit your application. Please check your details and try again.';
       setSubmitError(msg);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -619,6 +620,7 @@ export default function Join() {
   return (
     <div className={"jn-page"} ref={pageRef}>
       <style>{css}</style>
+      {loading && <Loader fullScreen={true} />}
 
       {/* Hero Section */}
       <section className={"jn-hero"}>
@@ -676,7 +678,6 @@ export default function Join() {
               ) : (
                 /* Active Recruitment Form — Every field mandatory */
                 <div className={"jn-form"}>
-                  {loading && <Loader fullScreen={true} />}
 
                   <div className={"jn-row"}>
                     <div className={"jn-field"}>
@@ -694,6 +695,23 @@ export default function Join() {
                     </div>
 
                     <div className={"jn-field"}>
+                      <label htmlFor="jn-register-number" className={"jn-label"}>
+                        Register Number <span className="jn-req">*</span>
+                      </label>
+                      <input
+                        id="jn-register-number"
+                        className={`jn-input ${errors.registerNumber ? 'error' : ''}`}
+                        value={form.registerNumber}
+                        onChange={e => set('registerNumber', e.target.value)}
+                        placeholder="e.g. 43110001"
+                        maxLength={50}
+                      />
+                      {errors.registerNumber && <span className="jn-error">{errors.registerNumber}</span>}
+                    </div>
+                  </div>
+
+                  <div className={"jn-row"}>
+                    <div className={"jn-field"}>
                       <label htmlFor="jn-email" className={"jn-label"}>
                         Email Address <span className="jn-req">*</span>
                       </label>
@@ -707,9 +725,7 @@ export default function Join() {
                       />
                       {errors.email && <span className="jn-error">{errors.email}</span>}
                     </div>
-                  </div>
 
-                  <div className={"jn-row"}>
                     <div className={"jn-field"}>
                       <label htmlFor="jn-phone" className={"jn-label"}>
                         Phone Number <span className="jn-req">*</span>
@@ -724,7 +740,9 @@ export default function Join() {
                       />
                       {errors.phone && <span className="jn-error">{errors.phone}</span>}
                     </div>
+                  </div>
 
+                  <div className={"jn-row"}>
                     <div className={"jn-field"}>
                       <label htmlFor="jn-year" className={"jn-label"}>
                         Year of Study <span className="jn-req">*</span>
@@ -743,9 +761,7 @@ export default function Join() {
                       </select>
                       {errors.year && <span className="jn-error">{errors.year}</span>}
                     </div>
-                  </div>
 
-                  <div className={"jn-row"}>
                     <div className={"jn-field"}>
                       <label htmlFor="jn-branch" className={"jn-label"}>
                         Branch / Department <span className="jn-req">*</span>
@@ -759,25 +775,26 @@ export default function Join() {
                       />
                       {errors.branch && <span className="jn-error">{errors.branch}</span>}
                     </div>
+                  </div>
 
-                    <div className={"jn-field"}>
-                      <label htmlFor="jn-team" className={"jn-label"}>
-                        Preferred Team <span className="jn-req">*</span>
-                      </label>
-                      <select
-                        id="jn-team"
-                        className={`jn-input ${errors.team ? 'error' : ''}`}
-                        value={form.team}
-                        onChange={e => set('team', e.target.value)}
-                      >
-                        <option value="">Select a team</option>
-                        <option value="Technical">Technical</option>
-                        <option value="Management">Management</option>
-                        <option value="Design & Media">Design & Media</option>
-                        <option value="Logistics">Logistics</option>
-                      </select>
-                      {errors.team && <span className="jn-error">{errors.team}</span>}
-                    </div>
+                  <div className={"jn-field"}>
+                    <label htmlFor="jn-team" className={"jn-label"}>
+                      Preferred Team <span className="jn-req">*</span>
+                    </label>
+                    <select
+                      id="jn-team"
+                      className={`jn-input ${errors.team ? 'error' : ''}`}
+                      value={form.team}
+                      onChange={e => set('team', e.target.value)}
+                    >
+                      <option value="">Select a team</option>
+                      {RECRUITMENT_TEAMS.map(teamOption => (
+                        <option key={teamOption} value={teamOption}>
+                          {teamOption}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.team && <span className="jn-error">{errors.team}</span>}
                   </div>
 
                   {/* Online Profiles: LinkedIn & GitHub */}

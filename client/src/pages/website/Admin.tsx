@@ -285,7 +285,7 @@ function TeamPanel({ members, reload }: { members: TeamMember[]; reload: () => v
             <div className="adm-field">
               <label className="adm-label">Division</label>
               <select className="adm-input" value={form.division} onChange={e => setForm(f => ({ ...f, division: e.target.value }))}>
-                {['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'].map(d => <option key={d} value={d}>{d}</option>)}
+                {['Admin', 'Technical', 'Research and Development', 'Management', 'Design & Media', 'Logistics'].map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
             <div className="adm-field">

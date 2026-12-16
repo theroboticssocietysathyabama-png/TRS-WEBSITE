@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { loginUser } from '../../services/authService';
@@ -173,7 +173,7 @@ const css = `
   border-radius: 10px;
   padding: 10px 14px;
   font-family: 'Share Tech Mono', monospace;
-  font-size: .72rem; color: var(--accent); letter-spacing: .06em;
+  font-size: .72rem; color: var(--cyan); letter-spacing: .06em;
   margin-bottom: 1rem;
   animation: errSlide .25s ease;
   text-align: center;
@@ -262,15 +262,15 @@ export default function Login() {
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [shake, setShake] = useState(false);
-  const { login, isAdmin } = useAuth();
+  const { login, isAdmin, authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    if (isAdmin && searchParams.get('expired') !== '1') {
+    if (!authLoading && isAdmin && searchParams.get('expired') !== '1') {
       navigate('/admin', { replace: true });
     }
-  }, [isAdmin, navigate, searchParams]);
+  }, [authLoading, isAdmin, navigate, searchParams]);
 
   useEffect(() => {
     if (searchParams.get('expired') === '1') {
@@ -278,12 +278,22 @@ export default function Login() {
     }
   }, [searchParams]);
 
+  const shakeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
+
   const triggerShake = () => {
     setShake(true);
-    setTimeout(() => setShake(false), 420);
+    if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = window.setTimeout(() => setShake(false), 420);
   };
 
   const submit = async () => {
+    if (loading) return;
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
       setError('Please enter your email and password.');
@@ -297,9 +307,9 @@ export default function Login() {
     setError(''); setLoading(true);
     try {
       const res = await loginUser({ email: trimmedEmail, password });
-      if (res.role === 'admin' && res.token) {
-        login({ email: res.email, name: res.name, token: res.token });
-        navigate('/admin');
+      if ((res.role === 'admin' || res.role === 'superadmin') && res.csrfToken) {
+        login({ email: res.email, name: res.name, role: res.role }, res.csrfToken);
+        navigate('/admin', { replace: true });
       } else {
         setError('Admin access required. Your account does not have admin privileges.');
         triggerShake();

@@ -338,12 +338,22 @@ export default function EventsManagement() {
   const [editId,  setEditId]  = useState<string|null>(null);
   const [form,    setForm]    = useState<Record<string,string>>(emptyForm);
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<{ id: string; title: string } | null>(null);
 
-  const load = () => getEvents().then(setEvents).catch(() => null);
+  const load = async () => {
+    try {
+      const data = await getEvents();
+      setEvents(Array.isArray(data) ? data : []);
+      setPageError(null);
+    } catch (err: unknown) {
+      setPageError(err instanceof Error && err.message ? err.message : 'Failed to load events.');
+    }
+  };
 
   useEffect(() => {
     load().finally(() => {
@@ -413,7 +423,9 @@ export default function EventsManagement() {
         regClosed: form.regClosed === 'true'
       };
       await (editId ? editEvent(editId, payload) : addEvent(payload));
-      setModal(false); load();
+      setFormError(null);
+      setModal(false);
+      await load();
     } catch (err: unknown) {
       setFormError(err instanceof Error && err.message ? err.message : 'Failed to save event.');
     } finally { setLoading(false); }
@@ -425,16 +437,19 @@ export default function EventsManagement() {
   };
 
   const confirmDelete = async () => {
-    if (!eventToDelete) return;
+    if (!eventToDelete || deleting) return;
+    setDeleting(true);
     try {
       await delEvent(eventToDelete.id);
-      setFormError(null);
-      load();
+      setPageError(null);
+      await load();
     } catch (err: unknown) {
-      setFormError(err instanceof Error && err.message ? err.message : 'Failed to delete event.');
+      setPageError(err instanceof Error && err.message ? err.message : 'Failed to delete event.');
+    } finally {
+      setDeleting(false);
+      setDeleteConfirmOpen(false);
+      setEventToDelete(null);
     }
-    setDeleteConfirmOpen(false);
-    setEventToDelete(null);
   };
 
   if (pageLoading) {
@@ -456,8 +471,8 @@ export default function EventsManagement() {
           </button>
         </div>
 
-        {formError && !modal && (
-          <div className="ev-form-error" style={{ marginBottom: '1rem' }}>{formError}</div>
+        {pageError && (
+          <div className="ev-form-error" style={{ marginBottom: '1rem' }}>{pageError}</div>
         )}
 
         {events.length === 0 ? (
@@ -591,8 +606,8 @@ export default function EventsManagement() {
               </div>
             </div>
             <div className="ev-modal-footer">
-              <button className="btn-secondary" onClick={() => setModal(false)}>Cancel</button>
-              <button className="btn-primary" onClick={save} disabled={loading}>
+              <button type="button" className="btn-secondary" onClick={() => { setFormError(null); setModal(false); }}>Cancel</button>
+              <button type="button" className="btn-primary" onClick={save} disabled={loading}>
                 {loading ? 'Saving…' : editId ? 'Save Changes' : 'Create Event'}
               </button>
             </div>
@@ -623,13 +638,15 @@ export default function EventsManagement() {
             </div>
 
             <div className="ev-modal-footer" style={{ marginTop: '1.5rem' }}>
-              <button className="btn-secondary" onClick={() => { setDeleteConfirmOpen(false); setEventToDelete(null); }}>Cancel</button>
-              <button 
-                className="btn-primary" 
+              <button type="button" className="btn-secondary" disabled={deleting} onClick={() => { setDeleteConfirmOpen(false); setEventToDelete(null); }}>Cancel</button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={deleting}
                 style={{ background: '#ff5050', color: '#010208', boxShadow: '0 4px 12px rgba(255,80,80,0.2)' }}
                 onClick={confirmDelete}
               >
-                Delete Event
+                {deleting ? 'Deleting…' : 'Delete Event'}
               </button>
             </div>
           </div>

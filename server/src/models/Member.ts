@@ -1,5 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { OFFICIAL_TEAMS, normalizeTeam, type OfficialTeam } from '../constants/teams';
+import { OFFICIAL_TEAMS, tryNormalizeTeam, type OfficialTeam } from '../constants/teams';
 
 export type Division = OfficialTeam | string;
 export type Department = 'AIML' | 'AIR' | 'AIDS' | 'CS' | 'BCT' | string;
@@ -29,13 +29,13 @@ const MemberSchema = new Schema<IMember>(
     year:     { type: String, default: '' },
     division: {
       type: String,
-      enum: ['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'],
+      enum: [...OFFICIAL_TEAMS],
       required: true,
       trim: true,
     },
     team: {
       type: String,
-      enum: ['Admin', 'Technical', 'Management', 'Design & Media', 'Logistics'],
+      enum: [...OFFICIAL_TEAMS],
       trim: true,
     },
     skills:   { type: [String], default: [] },
@@ -52,14 +52,23 @@ const MemberSchema = new Schema<IMember>(
 // Pre-validate hook to ensure division and team are always perfectly synchronized
 MemberSchema.pre('validate', function() {
   if (this.division && !this.team) {
-    this.team = normalizeTeam(this.division);
-    this.division = this.team;
+    const resolved = tryNormalizeTeam(this.division) ?? this.division;
+    this.team = resolved;
+    this.division = resolved;
   } else if (this.team && !this.division) {
-    this.division = normalizeTeam(this.team);
-    this.team = this.division;
+    const resolved = tryNormalizeTeam(this.team) ?? this.team;
+    this.division = resolved;
+    this.team = resolved;
   } else if (this.division && this.team) {
-    this.division = normalizeTeam(this.division);
-    this.team = this.division;
+    if (this.isModified('team') && !this.isModified('division')) {
+      const resolved = tryNormalizeTeam(this.team) ?? this.team;
+      this.team = resolved;
+      this.division = resolved;
+    } else {
+      const resolved = tryNormalizeTeam(this.division) ?? this.division;
+      this.division = resolved;
+      this.team = resolved;
+    }
   }
 });
 

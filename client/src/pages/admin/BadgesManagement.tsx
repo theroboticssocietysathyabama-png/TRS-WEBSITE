@@ -43,6 +43,7 @@ const css = `
 .t-badge-pill.hall-of-innovators { color:#ff8200; border-color:rgba(255,130,0,.4); background:rgba(255,130,0,.15); text-shadow:0 0 6px rgba(255,130,0,.5); }
 
 .btn-primary, .btn-secondary, .btn-danger { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:8px; font-family:var(--font-display); font-size:.76rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; cursor:pointer; transition:all .2s; }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-danger:disabled { opacity:.5; cursor:not-allowed; }
 .btn-primary { padding:.68rem 1.2rem; background:var(--accent); border:0; color:#010208; }
 .btn-secondary { padding:.62rem 1rem; background:transparent; border:1px solid rgba(232,240,255,.16); color:var(--text-dim); }
 .btn-danger { padding:.42rem .7rem; background:transparent; border:1px solid rgba(255,80,80,.25); color:#ff5050; font-family:var(--font-mono); font-size:.66rem; }
@@ -54,35 +55,56 @@ export default function BadgesManagement() {
   const [badges, setBadges] = useState<Badge[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [mutating, setMutating] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [customName, setCustomName] = useState('');
   const [selectedBadgeType, setSelectedBadgeType] = useState<BadgeType>('future-builder');
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  const loadData = () => {
-    setLoading(true);
-    Promise.all([
-      getBadges().catch(() => []),
-      axiosInstance.get('/members').then(res => res.data).catch(() => []),
-    ])
-      .then(([bList, mList]) => {
-        setBadges(bList);
-        setMembers(mList);
-      })
-      .catch(() => setMessage({ text: 'Failed to load badges data.', type: 'error' }))
-      .finally(() => setLoading(false));
+  const loadData = async (isInitial = false) => {
+    if (isInitial) setLoading(true);
+    else setRefreshing(true);
+    try {
+      const [badgesRes, membersRes] = await Promise.allSettled([
+        getBadges(),
+        axiosInstance.get('/members').then(res => res.data as TeamMember[]),
+      ]);
+
+      const errors: string[] = [];
+      if (badgesRes.status === 'fulfilled') {
+        setBadges(Array.isArray(badgesRes.value) ? badgesRes.value : []);
+      } else {
+        errors.push(badgesRes.reason instanceof Error ? badgesRes.reason.message : 'Failed to load badges.');
+      }
+
+      if (membersRes.status === 'fulfilled') {
+        setMembers(Array.isArray(membersRes.value) ? membersRes.value : []);
+      } else {
+        errors.push(membersRes.reason instanceof Error ? membersRes.reason.message : 'Failed to load team roster.');
+      }
+
+      if (errors.length > 0) {
+        setMessage({ text: errors.join(' '), type: 'error' });
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   };
 
   useEffect(() => {
-    loadData();
+    void loadData(true);
   }, []);
 
   const handleAssign = async () => {
+    if (mutating) return;
     if (!selectedMemberId && !customName.trim()) {
       setMessage({ text: 'Please select a member from roster OR type a member name.', type: 'error' });
       return;
     }
 
+    setMutating(true);
     try {
       await assignBadge({
         memberId: selectedMemberId || undefined,
@@ -92,34 +114,44 @@ export default function BadgesManagement() {
       setMessage({ text: 'Badge assigned successfully!', type: 'success' });
       setSelectedMemberId('');
       setCustomName('');
-      loadData();
+      await loadData(false);
     } catch (err: unknown) {
       const errMsg = err instanceof Error && err.message ? err.message : 'Failed to assign badge.';
       setMessage({ text: errMsg, type: 'error' });
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleDelete = async (id: string) => {
+    if (mutating) return;
     if (!window.confirm('Remove this badge assignment?')) return;
+    setMutating(true);
     try {
       await deleteBadge(id);
       setMessage({ text: 'Badge removed.', type: 'success' });
-      loadData();
+      await loadData(false);
     } catch (err: unknown) {
       const errMsg = err instanceof Error && err.message ? err.message : 'Failed to remove badge.';
       setMessage({ text: errMsg, type: 'error' });
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleClearAll = async () => {
+    if (mutating) return;
     if (!window.confirm('Are you sure you want to clear ALL badge assignments?')) return;
+    setMutating(true);
     try {
       await clearAllBadges();
       setMessage({ text: 'All badges cleared.', type: 'success' });
-      loadData();
+      await loadData(false);
     } catch (err: unknown) {
       const errMsg = err instanceof Error && err.message ? err.message : 'Failed to clear badges.';
       setMessage({ text: errMsg, type: 'error' });
+    } finally {
+      setMutating(false);
     }
   };
 
@@ -145,10 +177,10 @@ export default function BadgesManagement() {
             <div className="bm-sub">Assign achievement badges to TRS club members & leaders</div>
           </div>
           <div style={{ display: 'flex', gap: '.75rem' }}>
-            <button className="btn-secondary" onClick={loadData}>
-              Refresh
+            <button type="button" className="btn-secondary" onClick={() => void loadData(false)} disabled={refreshing || mutating}>
+              {refreshing ? 'Refreshing...' : 'Refresh'}
             </button>
-            <button className="btn-danger" onClick={handleClearAll}>
+            <button type="button" className="btn-danger" onClick={handleClearAll} disabled={mutating || badges.length === 0}>
               Clear All Badges
             </button>
           </div>
@@ -260,8 +292,8 @@ export default function BadgesManagement() {
             </div>
 
             <div style={{ marginTop: '1rem' }}>
-              <button className="btn-primary" onClick={handleAssign}>
-                Assign Badge
+              <button type="button" className="btn-primary" onClick={handleAssign} disabled={mutating}>
+                {mutating ? 'Saving...' : 'Assign Badge'}
               </button>
             </div>
           </div>
@@ -304,7 +336,7 @@ export default function BadgesManagement() {
                           {new Date(b.assignedAt).toLocaleDateString()}
                         </td>
                         <td>
-                          <button className="btn-danger" onClick={() => handleDelete(b._id)}>
+                          <button type="button" className="btn-danger" onClick={() => handleDelete(b._id)} disabled={mutating}>
                             Remove
                           </button>
                         </td>

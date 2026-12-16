@@ -431,14 +431,17 @@ export default function TeamHeroManager() {
       const uploaded = await uploadTeamBackgroundImage(file);
       setConfig(prev => ({
         ...prev,
-        ...uploaded,
         imageUrl: uploaded.imageUrl,
+        backgroundImage: uploaded.backgroundImage,
+        enabled: true,
+        updatedAt: uploaded.updatedAt,
       }));
-      setLocalPreview(null);
       showToast('success', 'Hero image uploaded and updated successfully!');
     } catch (err: any) {
       showToast('error', `Failed to upload image: ${err.message || 'Server error'}`);
     } finally {
+      setLocalPreview(null);
+      URL.revokeObjectURL(previewUrl);
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -473,7 +476,7 @@ export default function TeamHeroManager() {
   };
 
   if (loading) {
-    return <Loader />;
+    return <Loader fullScreen={false} />;
   }
 
   const activeImageUrl = localPreview || resolveMediaUrl(config.imageUrl || '/assets/backgrounds/team-bg.png');
@@ -592,7 +595,11 @@ export default function TeamHeroManager() {
             style={{ display: 'none' }}
             onChange={handleFileChange}
           />
-          <div className="thm-upload-box" onClick={() => fileInputRef.current?.click()}>
+          <div
+            className="thm-upload-box"
+            style={uploading ? { opacity: 0.65, pointerEvents: 'none' } : undefined}
+            onClick={() => { if (!uploading) fileInputRef.current?.click(); }}
+          >
             <div style={{ fontSize: '1.8rem', marginBottom: '0.4rem', color: 'var(--cyan)' }}>
               <IconUpload size={32} />
             </div>

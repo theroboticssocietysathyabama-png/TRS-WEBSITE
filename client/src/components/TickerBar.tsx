@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getActiveTickers } from '../services/tickerService';
 import type { TickerItem } from '../types/ticker';
 
@@ -259,6 +260,7 @@ const css = `
 `;
 
 export default function TickerBar() {
+  const navigate = useNavigate();
   const [tickers, setTickers] = useState<TickerItem[]>(FALLBACK_TICKERS);
   const [isPaused, setIsPaused] = useState(false);
   const touchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -365,19 +367,33 @@ export default function TickerBar() {
             >
               {displayItems.map((ti, index) => {
                 const { label, styleClass } = getBadgeMeta(ti.type);
+                const rawLink = (ti.link || '').trim();
+                const isExternal = /^https?:\/\//i.test(rawLink);
+                const isInternal = rawLink.startsWith('/') && !rawLink.startsWith('//');
+                const isClickable = isExternal || isInternal;
+
+                const activateLink = () => {
+                  if (isExternal) {
+                    window.open(rawLink, '_blank', 'noopener,noreferrer');
+                  } else if (isInternal) {
+                    navigate(rawLink);
+                  }
+                };
+
                 return (
                   <div
                     key={`${ti._id}-${index}`}
                     className="o-tag"
-                    onClick={() => {
-                      if (ti.link) {
-                        if (ti.link.startsWith('http')) {
-                          window.open(ti.link, '_blank');
-                        } else {
-                          window.location.href = ti.link;
-                        }
+                    style={isClickable ? undefined : { cursor: 'default' }}
+                    role={isClickable ? 'link' : undefined}
+                    tabIndex={isClickable ? 0 : undefined}
+                    onClick={isClickable ? activateLink : undefined}
+                    onKeyDown={isClickable ? (e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        activateLink();
                       }
-                    }}
+                    } : undefined}
                   >
                     <span className={`o-badge ${styleClass}`}>
                       {renderIcon(ti.type)}

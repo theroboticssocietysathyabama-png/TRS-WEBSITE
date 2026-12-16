@@ -11,12 +11,21 @@ import { requireAuth } from '../middleware/requireAuth';
 
 const router = Router();
 
+const ALLOWED_RESUME_MIMES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/octet-stream',
+  '',
+]);
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 }, // 10MB limit
   fileFilter(_req, file, cb) {
     const allowedExt = /\.(pdf|doc|docx)$/i;
-    if (allowedExt.test(file.originalname)) {
+    const mime = (file.mimetype || '').toLowerCase();
+    if (allowedExt.test(file.originalname) && ALLOWED_RESUME_MIMES.has(mime)) {
       cb(null, true);
     } else {
       cb(new Error('Only PDF, DOC, and DOCX files are allowed for resumes.'));

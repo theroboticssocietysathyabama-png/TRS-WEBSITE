@@ -469,7 +469,7 @@ export default function Scene({ progressRef }: { progressRef: MutableRefObject<n
           />
         </mesh>
 
-        <Particles progressRef={progressRef} centerLocal={centerLocal} targetR={ringMidR[0]} />
+        <Particles progressRef={progressRef} centerLocal={centerLocal} targetR={ringMidR[0] * PLANE_SIZE} />
         <TracerHeads progressRef={progressRef} centerLocal={centerLocal} midR={ringMidR[0]} start={STAGE.ring[0].start} end={STAGE.ring[0].end} />
         <TracerHeads progressRef={progressRef} centerLocal={centerLocal} midR={ringMidR[1]} start={STAGE.ring[1].start} end={STAGE.ring[1].end} />
         <TracerHeads progressRef={progressRef} centerLocal={centerLocal} midR={ringMidR[2]} start={STAGE.ring[2].start} end={STAGE.ring[2].end} />

@@ -11,30 +11,33 @@ import { IconUsers, IconImage } from '../../components/admin/AdminIcons';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 
-/* ── Divisions (Official Five TRS Teams) ── */
+/* ── Divisions (Official TRS Teams) ── */
 const DIVISIONS = OFFICIAL_TEAMS;
 
 const DIVISION_COLORS: Record<string, string> = {
-  Admin:             'rgba(0, 212, 255, 0.12)',
-  Technical:         'rgba(0, 212, 255, 0.08)',
-  Management:        'rgba(79, 212, 110, 0.08)',
-  'Design & Media':  'rgba(255, 80, 200, 0.08)',
-  Logistics:         'rgba(212, 166, 74, 0.08)',
+  Admin:                      'rgba(0, 212, 255, 0.12)',
+  Technical:                  'rgba(0, 212, 255, 0.08)',
+  'Research and Development': 'rgba(167, 139, 250, 0.1)',
+  Management:                 'rgba(79, 212, 110, 0.08)',
+  'Design & Media':           'rgba(255, 80, 200, 0.08)',
+  Logistics:                  'rgba(212, 166, 74, 0.08)',
 };
 const DIVISION_TEXT: Record<string, string> = {
-  Admin:             '#00d4ff',
-  Technical:         '#00d4ff',
-  Management:        '#4fd46e',
-  'Design & Media':  '#ff50c8',
-  Logistics:         '#d4a64a',
+  Admin:                      '#00d4ff',
+  Technical:                  '#00d4ff',
+  'Research and Development': '#a78bfa',
+  Management:                 '#4fd46e',
+  'Design & Media':           '#ff50c8',
+  Logistics:                  '#d4a64a',
 };
 
 const DIVISION_BORDERS: Record<string, string> = {
-  Admin:             '1px solid rgba(0, 212, 255, 0.4)',
-  Technical:         '1px solid rgba(0, 212, 255, 0.25)',
-  Management:        '1px solid rgba(79, 212, 110, 0.25)',
-  'Design & Media':  '1px solid rgba(255, 80, 200, 0.25)',
-  Logistics:         '1px solid rgba(212, 166, 74, 0.25)',
+  Admin:                      '1px solid rgba(0, 212, 255, 0.4)',
+  Technical:                  '1px solid rgba(0, 212, 255, 0.25)',
+  'Research and Development': '1px solid rgba(167, 139, 250, 0.3)',
+  Management:                 '1px solid rgba(79, 212, 110, 0.25)',
+  'Design & Media':           '1px solid rgba(255, 80, 200, 0.25)',
+  Logistics:                  '1px solid rgba(212, 166, 74, 0.25)',
 };
 
 const emptyForm = {
@@ -479,7 +482,7 @@ const css = `
 @media(max-width:600px) {
   .tm-form-grid { grid-template-columns:1fr; }
   .tm-search-wrap, .tm-search, .tm-search:focus { width:100%; }
-  .tm-table th:nth-child(n+4), .tm-table td:nth-child(n+4) { display:none; }
+  .tm-table th:nth-child(4), .tm-table td:nth-child(4) { display:none; }
 }
 `;
 
@@ -555,9 +558,16 @@ export default function TeamManagement() {
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { 
-      setFormError('Photo must be under 10 MB.'); 
-      return; 
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type.toLowerCase())) {
+      setFormError('Only JPG, PNG, and WEBP images are allowed.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError('Photo must be under 10 MB.');
+      e.target.value = '';
+      return;
     }
     try {
       const b64 = await fileToBase64(file);
@@ -584,8 +594,9 @@ export default function TeamManagement() {
 
   const save = async () => {
     const trimmedName = form.name.trim();
-    if (!trimmedName || !form.dept || !form.year) {
-      setFormError('Please fill all required fields.');
+    const trimmedDept = form.dept.trim();
+    if (!trimmedName || !trimmedDept) {
+      setFormError('Please fill Full Name and Department.');
       return;
     }
 
@@ -593,7 +604,7 @@ export default function TeamManagement() {
     if (form.github && form.github.trim()) {
       const str = form.github.trim();
       try {
-        const withProto = str.startsWith('http://') || str.startsWith('https://') ? str : `https://${str}`;
+        const withProto = /^https?:\/\//i.test(str) ? str : `https://${str}`;
         const parsed = new URL(withProto);
         const host = parsed.hostname.toLowerCase();
         const pathname = parsed.pathname.replace(/^\/+|\/+$/g, '');
@@ -612,17 +623,17 @@ export default function TeamManagement() {
     setSaving(true);
     try {
       const payload = {
-        name:      form.name.trim(),
-        dept:      form.dept.trim(),
+        name:      trimmedName,
+        dept:      trimmedDept,
         year:      form.year.trim(),
         division:  canonicalTeam,
         team:      canonicalTeam,
         skills:    form.skills.split(',').map(s => s.trim()).filter(Boolean),
-        photo:     form.photo || undefined,
-        role:      form.role.trim()      || undefined,
-        linkedin:  form.linkedin.trim()  || undefined,
-        instagram: form.instagram.trim() || undefined,
-        github:    form.github.trim()    || undefined,
+        photo:     form.photo,
+        role:      form.role.trim(),
+        linkedin:  form.linkedin.trim(),
+        instagram: form.instagram.trim(),
+        github:    form.github.trim(),
       };
       if (editId) await updateTeamMember(editId, payload);
       else        await createTeamMember(payload);
@@ -775,11 +786,11 @@ export default function TeamManagement() {
                             }
                             <div>
                               <div className="tm-member-name">{m.name}</div>
-                              <div className="tm-member-dept">{m.role ?? 'Member'}</div>
+                              <div className="tm-member-dept">{m.role || 'Member'}</div>
                             </div>
                           </div>
                         </td>
-                        <td>{m.dept ?? '—'}</td>
+                        <td>{m.dept || '—'}</td>
                         <td>
                           <span
                             className="tm-div-badge"
@@ -793,7 +804,7 @@ export default function TeamManagement() {
                             {divName}
                           </span>
                         </td>
-                        <td>{m.year ?? '—'}</td>
+                        <td>{m.year || '—'}</td>
                         <td>
                           <div className="tm-row-actions">
                             <button className="btn-e" onClick={() => openEdit(m)}>Edit</button>
@@ -834,7 +845,7 @@ export default function TeamManagement() {
                       {preview ? 'Change Photo' : 'Upload Photo'}
                     </button>
                     {preview && (
-                      <button type="button" className="tm-photo-pick" style={{ borderColor:'var(--accent)', color:'var(--accent)' }} onClick={() => { setRawSrc(preview); setCropping(true); }}>
+                      <button type="button" className="tm-photo-pick" style={{ borderColor:'var(--accent)', color:'var(--accent)' }} onClick={() => { setRawSrc(resolveMediaUrl(preview)); setCropping(true); }}>
                         Adjust
                       </button>
                     )}
@@ -862,7 +873,7 @@ export default function TeamManagement() {
                 </div>
 
                 <div className="tm-form-field">
-                  <label className="tm-form-label">Department</label>
+                  <label className="tm-form-label">Department *</label>
                   <input type="text" className="tm-form-input" placeholder="e.g. AIML, CSE, ECE, Mechanical..." value={form.dept} onChange={e => setForm(f => ({ ...f, dept: e.target.value }))} />
                 </div>
 

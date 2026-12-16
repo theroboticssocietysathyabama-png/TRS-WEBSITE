@@ -5,6 +5,7 @@ export interface IMediaAsset extends Document {
   contentType: string;
   size: number;
   data: Buffer;
+  isPrivate?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -15,6 +16,7 @@ const MediaAssetSchema = new Schema<IMediaAsset>(
     contentType: { type: String, required: true, trim: true },
     size: { type: Number, required: true },
     data: { type: Buffer, required: true },
+    isPrivate: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

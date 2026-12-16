@@ -16,12 +16,18 @@ const BADGE_LABELS: Record<string, string> = {
 export const getBadges = async (_req: Request, res: Response): Promise<void> => {
   try {
     const badges = await Badge.find().sort({ assignedAt: -1 }).lean();
-    const sanitized = badges.map(b => ({
-      ...b,
-      badgeLabel: (BADGE_LABELS[b.badgeType] || b.badgeLabel || b.badgeType)
-        .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|★|⭐/gu, '')
-        .trim(),
-    }));
+    const sanitized = badges.map(b => {
+      const mappedLabel =
+        typeof b.badgeType === 'string' && Object.prototype.hasOwnProperty.call(BADGE_LABELS, b.badgeType)
+          ? BADGE_LABELS[b.badgeType]
+          : undefined;
+      return {
+        ...b,
+        badgeLabel: (mappedLabel || b.badgeLabel || b.badgeType)
+          .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|★|⭐/gu, '')
+          .trim(),
+      };
+    });
     res.json(sanitized);
   } catch (error) {
     console.error('getBadges error:', error);
@@ -34,16 +40,17 @@ export const assignBadge = async (req: Request, res: Response): Promise<void> =>
   try {
     const { memberId, memberName, badgeType } = req.body;
 
-    if (!badgeType || !BADGE_LABELS[badgeType]) {
+    if (typeof badgeType !== 'string' || !Object.prototype.hasOwnProperty.call(BADGE_LABELS, badgeType)) {
       res.status(400).json({ message: 'Invalid badge type.' });
       return;
     }
 
-    let resolvedName = memberName ? String(memberName).trim() : '';
-    const validMemberId = memberId && mongoose.Types.ObjectId.isValid(memberId) ? memberId : undefined;
+    let resolvedName = typeof memberName === 'string' ? memberName.trim() : '';
+    const validMemberId =
+      typeof memberId === 'string' && mongoose.Types.ObjectId.isValid(memberId) ? memberId : undefined;
 
     if (validMemberId) {
-      const member = await Member.findById(validMemberId);
+      const member = await Member.findById(validMemberId).select('name').lean();
       if (member) {
         resolvedName = member.name;
       }

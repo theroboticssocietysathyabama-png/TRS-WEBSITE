@@ -460,7 +460,8 @@ const css = `
 
 .ga-card-info {
   position: absolute;
-  inset-x: 0;
+  left: 0;
+  right: 0;
   bottom: 0;
   padding: 2.5rem 1rem 0.9rem;
   background: linear-gradient(to top, rgba(1, 4, 14, 0.95) 0%, rgba(1, 4, 14, 0.7) 60%, transparent 100%);
@@ -721,19 +722,16 @@ export default function Gallery() {
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const galleryReqIdRef = useRef<number>(0);
+  const toastTimerRef = useRef<number | null>(null);
 
   useScrollAnimations(pageRef, [activeEventGallery, selectedMonth, galleries.length, eventImages.length]);
 
-  // Lock body scroll when Lightbox is active
   useEffect(() => {
-    if (lightboxIndex !== null) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-  }, [lightboxIndex]);
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Helper to format date string to "Month Year" (e.g. "July 2026")
   const getMonthYearKey = (dateStr?: string): string => {
@@ -762,31 +760,31 @@ export default function Gallery() {
     return dateStr;
   };
 
-  // Fetch initial list of all event galleries once
-  const loadGalleries = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [galRes, evRes] = await Promise.all([
-        fetchGalleries().catch(() => ({ galleries: [], stats: { totalGalleries: 0, totalImages: 0, storageUsedMB: '0', recentlyUploadedCount: 0 } })),
-        fetchEvents().catch(() => []),
-      ]);
-
-      const fetchedGalleries = galRes.galleries || [];
-      setGalleries(fetchedGalleries);
-      setEvents(evRes as ClubEvent[]);
-    } catch {
-      /* ignore fetch error */
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadGalleries();
-  }, [loadGalleries]);
+    let isMounted = true;
+    setLoading(true);
+    Promise.all([
+      fetchGalleries().catch(() => ({ galleries: [], stats: { totalGalleries: 0, totalImages: 0, storageUsedMB: '0', recentlyUploadedCount: 0 } })),
+      fetchEvents().catch(() => []),
+    ])
+      .then(([galRes, evRes]) => {
+        if (!isMounted) return;
+        setGalleries(galRes.galleries || []);
+        setEvents(evRes as ClubEvent[]);
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => { isMounted = false; };
+  }, []);
 
   // Open specific event gallery & load its photos
   const openEventGallery = useCallback(async (gallery: GalleryItem, syncUrl = true) => {
+    const reqId = ++galleryReqIdRef.current;
+    setLightboxIndex(null);
+    setIsZoomed(false);
+    setSelectedCategory('All');
+    setSearchQuery('');
     setActiveEventGallery(gallery);
     setImagesLoading(true);
     if (syncUrl && searchParams.get('galleryId') !== gallery.galleryId) {
@@ -794,12 +792,16 @@ export default function Gallery() {
     }
     try {
       const res = await fetchGalleryByEvent(gallery.galleryId);
+      if (galleryReqIdRef.current !== reqId) return;
       setEventImages(res.images || []);
     } catch {
+      if (galleryReqIdRef.current !== reqId) return;
       setEventImages([]);
     } finally {
-      setImagesLoading(false);
-      window.scrollTo({ top: 380, behavior: 'smooth' });
+      if (galleryReqIdRef.current === reqId) {
+        setImagesLoading(false);
+        window.scrollTo({ top: 380, behavior: 'smooth' });
+      }
     }
   }, [searchParams, setSearchParams]);
 
@@ -807,8 +809,14 @@ export default function Gallery() {
   useEffect(() => {
     if (loading) return;
     if (!eventIdParam) {
+      galleryReqIdRef.current++;
+      setLightboxIndex(null);
+      setIsZoomed(false);
+      setSelectedCategory('All');
+      setSearchQuery('');
       setActiveEventGallery(null);
       setEventImages([]);
+      setImagesLoading(false);
       return;
     }
 
@@ -823,22 +831,36 @@ export default function Gallery() {
     if (matched) {
       openEventGallery(matched, false);
     } else {
+      const reqId = ++galleryReqIdRef.current;
+      setLightboxIndex(null);
+      setIsZoomed(false);
+      setSelectedCategory('All');
+      setSearchQuery('');
       setImagesLoading(true);
       fetchGalleryByEvent(eventIdParam)
         .then(res => {
+          if (galleryReqIdRef.current !== reqId) return;
           setActiveEventGallery(res.gallery);
           setEventImages(res.images || []);
         })
         .catch(() => {
+          if (galleryReqIdRef.current !== reqId) return;
           setActiveEventGallery(null);
           setEventImages([]);
         })
-        .finally(() => setImagesLoading(false));
+        .finally(() => {
+          if (galleryReqIdRef.current === reqId) setImagesLoading(false);
+        });
     }
   }, [eventIdParam, loading, galleries, activeEventGallery, openEventGallery]);
 
   // Back to event list
   const closeEventGallery = () => {
+    galleryReqIdRef.current++;
+    setLightboxIndex(null);
+    setIsZoomed(false);
+    setSelectedCategory('All');
+    setSearchQuery('');
     setActiveEventGallery(null);
     setEventImages([]);
     setSearchParams({});
@@ -854,11 +876,16 @@ export default function Gallery() {
     });
 
     const arr = Array.from(monthsSet);
-    // Sort chronological descending
+    // Sort chronological descending, pinning General Archive to the end
     arr.sort((a, b) => {
-      const dateA = new Date(`1 ${a}`);
-      const dateB = new Date(`1 ${b}`);
-      return dateB.getTime() - dateA.getTime();
+      if (a === 'General Archive') return 1;
+      if (b === 'General Archive') return -1;
+      const tA = new Date(`1 ${a}`).getTime();
+      const tB = new Date(`1 ${b}`).getTime();
+      if (Number.isNaN(tA) && Number.isNaN(tB)) return a.localeCompare(b);
+      if (Number.isNaN(tA)) return 1;
+      if (Number.isNaN(tB)) return -1;
+      return tB - tA;
     });
     return arr;
   }, [galleries]);
@@ -871,7 +898,9 @@ export default function Gallery() {
     }).sort((a, b) => {
       const timeA = new Date(a.eventDate || a.createdAt).getTime();
       const timeB = new Date(b.eventDate || b.createdAt).getTime();
-      return timeB - timeA;
+      const safeA = Number.isNaN(timeA) ? 0 : timeA;
+      const safeB = Number.isNaN(timeB) ? 0 : timeB;
+      return safeB - safeA;
     });
   }, [galleries, selectedMonth]);
 
@@ -900,6 +929,17 @@ export default function Gallery() {
 
   // Lightbox Navigation
   const activeImage = lightboxIndex !== null ? filteredImages[lightboxIndex] : null;
+  const isLightboxOpen = Boolean(activeImage);
+
+  // Lock body scroll only while an actual Lightbox image is mounted
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isLightboxOpen]);
 
   const handleNext = useCallback(() => {
     if (lightboxIndex === null || filteredImages.length === 0) return;
@@ -930,7 +970,8 @@ export default function Gallery() {
 
   const triggerToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 3000);
   };
 
   const handleShare = async () => {
@@ -1116,7 +1157,7 @@ export default function Gallery() {
               {/* Search & Category Filter Controls */}
               <div className="ga-controls" data-reveal="fade">
                 <div className="ga-filter-tabs">
-                  {['All', 'Photos', 'Posters', 'Videos'].map(cat => (
+                  {['All', 'Photos', 'Posters', 'Certificates', 'Videos'].map(cat => (
                     <button
                       key={cat}
                       type="button"
@@ -1175,7 +1216,14 @@ export default function Gallery() {
 
                       <div className="ga-media-wrap">
                         {img.category === 'Videos' ? (
-                          <video src={resolveMediaUrl(img.url)} muted loop playsInline onMouseEnter={e => (e.target as HTMLVideoElement).play()} onMouseLeave={e => (e.target as HTMLVideoElement).pause()} />
+                          <video
+                            src={resolveMediaUrl(img.url)}
+                            muted
+                            loop
+                            playsInline
+                            onMouseEnter={e => { (e.target as HTMLVideoElement).play().catch(() => {}); }}
+                            onMouseLeave={e => (e.target as HTMLVideoElement).pause()}
+                          />
                         ) : (
                           <img
                             src={resolveMediaUrl(img.thumbnail || img.url)}
@@ -1243,22 +1291,31 @@ export default function Gallery() {
                   <line x1="8" y1="11" x2="14" y2="11"/>
                 </svg>
               </button>
-              <a
-                href={resolveMediaUrl(activeImage.url)}
-                download={activeImage.title || 'trs-photo'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ga-action-btn"
-                title="Download Full Resolution"
-                aria-label="Download Full Resolution"
-                onClick={e => e.stopPropagation()}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
-              </a>
+              {(() => {
+                const resolvedHref = resolveMediaUrl(activeImage.url);
+                const isSafeHref =
+                  /^https?:\/\//i.test(resolvedHref) ||
+                  (resolvedHref.startsWith('/') && !resolvedHref.startsWith('//')) ||
+                  /^data:(image\/(jpeg|jpg|png|webp|gif)|video\/(mp4|webm|ogg));base64,/i.test(resolvedHref);
+                return isSafeHref ? (
+                  <a
+                    href={resolvedHref}
+                    download={activeImage.title || 'trs-photo'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ga-action-btn"
+                    title="Download Full Resolution"
+                    aria-label="Download Full Resolution"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                      <polyline points="7 10 12 15 17 10"/>
+                      <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                  </a>
+                ) : null;
+              })()}
               <button
                 type="button"
                 className="ga-action-btn"

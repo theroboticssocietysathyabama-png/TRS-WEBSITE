@@ -13,18 +13,30 @@ export default function HeroCanvas({ fixed = false, className }: HeroCanvasProps
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
+    const getSize = () => ({
+      w: fixed ? window.innerWidth : (canvas.clientWidth || window.innerWidth),
+      h: fixed ? window.innerHeight : (canvas.clientHeight || window.innerHeight),
     });
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'low-power',
+      });
+    } catch {
+      return;
+    }
+
+    const initialSize = getSize();
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.setSize(initialSize.w, initialSize.h, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 1, 1000);
+    const camera = new THREE.PerspectiveCamera(50, initialSize.w / Math.max(initialSize.h, 1), 1, 1000);
     camera.position.set(0, 0, 130);
 
     // ── 1. Sparse Microscopic Star Particles ───────────────────
@@ -165,8 +177,8 @@ export default function HeroCanvas({ fixed = false, className }: HeroCanvasProps
     window.addEventListener('mousemove', onMouse, { passive: true });
 
     const onResize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const { w, h } = getSize();
+      if (!w || !h) return;
       renderer.setSize(w, h, false);
       const pr = Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(pr);
@@ -175,6 +187,11 @@ export default function HeroCanvas({ fixed = false, className }: HeroCanvasProps
       camera.updateProjectionMatrix();
     };
     window.addEventListener('resize', onResize, { passive: true });
+    let ro: ResizeObserver | null = null;
+    if (!fixed && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(canvas);
+    }
 
     // ── 3. Render Loop ───────────────────────────────────────────
     let raf = 0;
@@ -227,13 +244,14 @@ export default function HeroCanvas({ fixed = false, className }: HeroCanvasProps
 
     return () => {
       cancelAnimationFrame(raf);
+      ro?.disconnect();
       window.removeEventListener('mousemove', onMouse);
       window.removeEventListener('resize', onResize);
       renderer.dispose();
       geometry.dispose();
       material.dispose();
     };
-  }, []);
+  }, [fixed]);
 
   return (
     <canvas

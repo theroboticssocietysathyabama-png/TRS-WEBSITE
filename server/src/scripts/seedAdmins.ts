@@ -47,12 +47,15 @@ async function seed() {
       const updated = await Admin.findOneAndUpdate(
         { email },
         {
-          name: item.name,
-          email,
-          passwordHash,
-          isActive: true,
+          $set: {
+            name: item.name,
+            email,
+            passwordHash,
+            isActive: true,
+          },
+          $inc: { tokenVersion: 1 },
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true }
       );
 
       console.log(`Admin created/updated: ${updated.email} (${updated.name})`);
@@ -61,7 +64,7 @@ async function seed() {
     console.log('All 5 admin accounts successfully provisioned!');
   } catch (err) {
     console.error('Error seeding admins:', err);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
     console.log('Disconnected from MongoDB.');

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Readable } from 'stream';
 import TeamBackground from '../models/TeamBackground';
 import { safeDevDetail } from '../utils/envConfig';
+import { detectSafeImageMime, sanitizeFilename } from '../utils/fileSignatures';
 
 const DEFAULT_CONFIG = {
   page: 'team',
@@ -49,15 +50,66 @@ async function deleteOldGridFSFile(fileId?: mongoose.Types.ObjectId | string | n
   }
 }
 
+const SAFE_RASTER_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_TEAM_BG_BYTES = 15 * 1024 * 1024;
+const MAX_TEAM_BG_BASE64_CHARS = 21 * 1024 * 1024; // ~15MB binary encoded in base64
+
+function isSafeRedirectImageUrl(url: string): boolean {
+  const clean = url.trim();
+  if (!clean) return false;
+  // Never redirect back to any team-background streaming route (prevents infinite 302 loop)
+  if (/\/api\/(team-background|team\/background|team-page-background|teambackground)\/(image|stream)/i.test(clean)) {
+    return false;
+  }
+  // Only permit local bundled assets (block protocol-relative // and path traversal)
+  if (clean.startsWith('/assets/') && !clean.includes('..') && !clean.startsWith('//')) {
+    return true;
+  }
+  // Allow HTTPS images hosted strictly on Cloudinary CDN (prevent arbitrary open redirects)
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === 'res.cloudinary.com') {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function isAllowedStoredImageUrl(url: string): boolean {
+  const clean = url.trim();
+  if (!clean) return true;
+  if (/^\/api\/(team-background|team\/background|team-page-background|teambackground)\/(image|stream)(\?[^#\s]*)?$/i.test(clean)) {
+    return true;
+  }
+  if (/^\/api\/media\/[a-f0-9]{24}$/i.test(clean)) {
+    return true;
+  }
+  return isSafeRedirectImageUrl(clean);
+}
+
+async function ensureTeamBackgroundDoc() {
+  try {
+    return await TeamBackground.findOneAndUpdate(
+      { page: 'team' },
+      { $setOnInsert: DEFAULT_CONFIG },
+      { upsert: true, returnDocument: 'after', runValidators: true }
+    );
+  } catch (err) {
+    if ((err as { code?: number })?.code === 11000) {
+      const existing = await TeamBackground.findOne({ page: 'team' });
+      if (existing) return existing;
+    }
+    throw err;
+  }
+}
+
 // GET /api/team-background - Public endpoint to retrieve active configuration
 export const getTeamBackground = async (_req: Request, res: Response): Promise<void> => {
   try {
-    let doc = await TeamBackground.findOne({ page: 'team' }).lean();
-    if (!doc) {
-      const created = await TeamBackground.create(DEFAULT_CONFIG);
-      doc = created.toObject();
-    }
-    res.json(doc);
+    const doc = await ensureTeamBackgroundDoc();
+    res.json(doc.toObject ? doc.toObject() : doc);
   } catch (error) {
     console.error('getTeamBackground error:', error);
     res.status(500).json({ error: 'Failed to fetch team background configuration' });
@@ -65,11 +117,11 @@ export const getTeamBackground = async (_req: Request, res: Response): Promise<v
 };
 
 // GET /api/team-background/image - Stream the GridFS image binary
-export const streamTeamBackgroundImage = async (_req: Request, res: Response): Promise<void> => {
+export const streamTeamBackgroundImage = async (req: Request, res: Response): Promise<void> => {
   try {
     const doc = await TeamBackground.findOne({ page: 'team' }).select('imageUrl backgroundImage').lean();
     if (!doc || !doc.backgroundImage?.gridFsFileId) {
-      if (doc?.imageUrl && !doc.imageUrl.startsWith('/api/team-background/image')) {
+      if (doc?.imageUrl && isSafeRedirectImageUrl(doc.imageUrl)) {
         res.redirect(doc.imageUrl);
         return;
       }
@@ -87,18 +139,27 @@ export const streamTeamBackgroundImage = async (_req: Request, res: Response): P
     }
 
     const file = files[0];
-    const mimeType = (file as any).contentType || file.metadata?.contentType || doc.backgroundImage?.contentType || 'image/png';
+    const rawMime = String((file as any).contentType || file.metadata?.contentType || doc.backgroundImage?.contentType || 'image/png').toLowerCase();
+    const mimeType = SAFE_RASTER_MIMES.has(rawMime) ? rawMime : 'image/png';
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Content-Length', String(file.length));
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.setHeader('ETag', String(file._id));
+    res.setHeader('ETag', `"${String(file._id)}"`);
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
 
     const downloadStream = bucket.openDownloadStream(fileId);
+    req.on('close', () => {
+      if (!res.writableEnded) {
+        downloadStream.destroy();
+      }
+    });
     downloadStream.on('error', (err) => {
       console.error('GridFS download stream error:', err);
       if (!res.headersSent) {
         res.status(500).json({ error: 'Error streaming image file' });
+      } else {
+        res.destroy(err);
       }
     });
 
@@ -122,22 +183,40 @@ export const uploadTeamBackgroundImage = async (req: Request, res: Response): Pr
     const uploadedFile = req.file || (req.files && Array.isArray(req.files) ? req.files[0] : (req.files ? Object.values(req.files).flat()[0] : undefined));
 
     if (uploadedFile) {
-      const validMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!validMimes.includes(uploadedFile.mimetype)) {
+      const normalizedMime = (uploadedFile.mimetype || '').toLowerCase();
+      if (!SAFE_RASTER_MIMES.has(normalizedMime)) {
         res.status(400).json({ error: 'Invalid file type. Allowed: JPG, PNG, WEBP' });
         return;
       }
+      if (uploadedFile.size > MAX_TEAM_BG_BYTES) {
+        res.status(413).json({ error: 'File too large. Maximum allowed size is 15MB.' });
+        return;
+      }
       fileBuffer = uploadedFile.buffer;
-      mimeType = uploadedFile.mimetype;
-      originalName = uploadedFile.originalname || originalName;
+      mimeType = normalizedMime;
+      originalName = sanitizeFilename(uploadedFile.originalname, originalName);
       fileSize = uploadedFile.size;
     } else if (req.body?.image || req.body?.imageUrl || req.body?.file) {
-      const rawData = String(req.body.image || req.body.imageUrl || req.body.file);
-      const match = rawData.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-      if (match) {
-        mimeType = match[1];
-        fileBuffer = Buffer.from(match[2], 'base64');
-        fileSize = fileBuffer.length;
+      const rawCandidate = req.body.image ?? req.body.imageUrl ?? req.body.file;
+      if (typeof rawCandidate !== 'string') {
+        res.status(400).json({ error: 'Invalid image payload.' });
+        return;
+      }
+      if (rawCandidate.length > MAX_TEAM_BG_BASE64_CHARS) {
+        res.status(413).json({ error: 'File too large. Maximum allowed size is 15MB.' });
+        return;
+      }
+      const match = rawCandidate.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+      if (!match) {
+        res.status(400).json({ error: 'Invalid image format. Only JPG, PNG, and WEBP base64 images are allowed.' });
+        return;
+      }
+      mimeType = match[1].toLowerCase();
+      fileBuffer = Buffer.from(match[2], 'base64');
+      fileSize = fileBuffer.length;
+      if (fileSize === 0 || fileSize > MAX_TEAM_BG_BYTES) {
+        res.status(413).json({ error: 'File too large. Maximum allowed size is 15MB.' });
+        return;
       }
     }
 
@@ -146,11 +225,16 @@ export const uploadTeamBackgroundImage = async (req: Request, res: Response): Pr
       return;
     }
 
-    const bucket = getGridFSBucket();
-    let doc = await TeamBackground.findOne({ page: 'team' });
-    if (!doc) {
-      doc = await TeamBackground.create(DEFAULT_CONFIG);
+    // Verify actual binary magic bytes (blocks spoofed SVG/HTML/XML masquerading as PNG/JPG/WEBP)
+    const verifiedMime = detectSafeImageMime(fileBuffer, false);
+    if (!verifiedMime) {
+      res.status(400).json({ error: 'Invalid or corrupted image binary. Only genuine JPG, PNG, and WEBP files are allowed.' });
+      return;
     }
+    mimeType = verifiedMime;
+
+    const bucket = getGridFSBucket();
+    const doc = await ensureTeamBackgroundDoc();
 
     const oldGridFsId = doc.backgroundImage?.gridFsFileId;
 
@@ -176,11 +260,6 @@ export const uploadTeamBackgroundImage = async (req: Request, res: Response): Pr
     const cacheBuster = Date.now();
     const servedUrl = `/api/team-background/image?v=${cacheBuster}`;
 
-    // Safely delete old GridFS file only AFTER successful new stream
-    if (oldGridFsId && String(oldGridFsId) !== String(gridFsFileId)) {
-      await deleteOldGridFSFile(oldGridFsId);
-    }
-
     doc.backgroundImage = {
       url: servedUrl,
       filename: originalName,
@@ -193,7 +272,18 @@ export const uploadTeamBackgroundImage = async (req: Request, res: Response): Pr
     doc.enabled = true;
     doc.updatedAt = new Date();
 
-    await doc.save();
+    try {
+      await doc.save();
+    } catch (saveErr) {
+      // Roll back newly uploaded GridFS file if document save fails
+      await deleteOldGridFSFile(gridFsFileId as mongoose.Types.ObjectId);
+      throw saveErr;
+    }
+
+    // Safely delete old GridFS file only AFTER doc.save() succeeded
+    if (oldGridFsId && String(oldGridFsId) !== String(gridFsFileId)) {
+      await deleteOldGridFSFile(oldGridFsId);
+    }
 
     res.status(200).json({
       message: 'Background image uploaded to MongoDB GridFS successfully',
@@ -224,25 +314,41 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
       mobileHeight,
     } = req.body;
 
-    let doc = await TeamBackground.findOne({ page: 'team' });
-    if (!doc) {
-      doc = new TeamBackground({ page: 'team' });
+    if (typeof imageUrl === 'string' && imageUrl.trim() && !isAllowedStoredImageUrl(imageUrl)) {
+      res.status(400).json({ error: 'Invalid background imageUrl. Only local assets, internal media URLs, or Cloudinary HTTPS URLs are permitted.' });
+      return;
+    }
+    if (
+      backgroundImage &&
+      typeof backgroundImage === 'object' &&
+      !Array.isArray(backgroundImage) &&
+      typeof backgroundImage.url === 'string' &&
+      backgroundImage.url.trim() &&
+      !isAllowedStoredImageUrl(backgroundImage.url)
+    ) {
+      res.status(400).json({ error: 'Invalid backgroundImage.url.' });
+      return;
     }
 
+    const doc = await ensureTeamBackgroundDoc();
+
+    const hasExplicitImageUrl = typeof imageUrl === 'string' && imageUrl.trim().length > 0;
     if (typeof enabled === 'boolean') doc.enabled = enabled;
-    if (typeof imageUrl === 'string') doc.imageUrl = imageUrl.trim();
+    if (typeof imageUrl === 'string') {
+      doc.imageUrl = imageUrl.trim();
+    }
     if (typeof position === 'string') doc.position = position;
     if (typeof positionHorizontal === 'string') doc.positionHorizontal = positionHorizontal;
     if (typeof positionVertical === 'string') doc.positionVertical = positionVertical;
     if (typeof size === 'string') doc.size = size;
     if (typeof repeat === 'string') doc.repeat = repeat;
-    if (typeof overlayOpacity === 'number') {
+    if (typeof overlayOpacity === 'number' && !Number.isNaN(overlayOpacity)) {
       doc.overlayOpacity = Math.max(0, Math.min(1, overlayOpacity));
     }
-    if (typeof desktopFocalX === 'number') {
+    if (typeof desktopFocalX === 'number' && !Number.isNaN(desktopFocalX)) {
       doc.desktopFocalX = Math.max(0, Math.min(100, Math.round(desktopFocalX)));
     }
-    if (typeof mobileFocalX === 'number') {
+    if (typeof mobileFocalX === 'number' && !Number.isNaN(mobileFocalX)) {
       doc.mobileFocalX = Math.max(0, Math.min(100, Math.round(mobileFocalX)));
     }
     if (desktopHeight === 'compact' || desktopHeight === 'normal' || desktopHeight === 'large') {
@@ -251,14 +357,22 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
     if (mobileHeight === 'compact' || mobileHeight === 'normal' || mobileHeight === 'large') {
       doc.mobileHeight = mobileHeight;
     }
-    if (backgroundImage && typeof backgroundImage === 'object') {
-      doc.backgroundImage = {
-        ...doc.backgroundImage,
-        ...backgroundImage,
-      };
-      if (backgroundImage.url) {
-        doc.imageUrl = backgroundImage.url;
+    if (backgroundImage && typeof backgroundImage === 'object' && !Array.isArray(backgroundImage)) {
+      const existingBg = (doc.backgroundImage as any)?.toObject?.() ?? doc.backgroundImage ?? {};
+      const nextBg = { ...existingBg };
+      if (typeof backgroundImage.url === 'string') {
+        const trimmedBgUrl = backgroundImage.url.trim();
+        if (trimmedBgUrl && !isAllowedStoredImageUrl(trimmedBgUrl)) {
+          res.status(400).json({ error: 'Invalid backgroundImage.url.' });
+          return;
+        }
+        nextBg.url = trimmedBgUrl;
+        if (!hasExplicitImageUrl && trimmedBgUrl) {
+          doc.imageUrl = trimmedBgUrl;
+        }
       }
+      if (typeof backgroundImage.filename === 'string') nextBg.filename = backgroundImage.filename.trim();
+      doc.backgroundImage = nextBg;
     }
 
     doc.updatedAt = new Date();
@@ -285,7 +399,7 @@ export const restoreDefaultTeamBackground = async (_req: Request, res: Response)
         ...DEFAULT_CONFIG,
         updatedAt: new Date(),
       },
-      { upsert: true, returnDocument: 'after' }
+      { upsert: true, returnDocument: 'after', runValidators: true }
     );
 
     res.json({
@@ -321,7 +435,7 @@ export const deleteTeamBackground = async (_req: Request, res: Response): Promis
         imageUrl: '',
         updatedAt: new Date(),
       },
-      { returnDocument: 'after' }
+      { returnDocument: 'after', runValidators: true }
     );
 
     res.json({

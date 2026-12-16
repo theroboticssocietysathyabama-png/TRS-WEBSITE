@@ -76,14 +76,6 @@ export default function HeroTitle({ active }: { active: boolean }) {
             y: r.top - wrapRect.top - robotSize - 4,
             rotate: 0,
           });
-          live.idleTween = gsap.to(robotEl, {
-            y: '+=4',
-            rotate: 3,
-            duration: 1.1,
-            repeat: -1,
-            yoyo: true,
-            ease: 'sine.inOut',
-          });
         }
         return;
       }

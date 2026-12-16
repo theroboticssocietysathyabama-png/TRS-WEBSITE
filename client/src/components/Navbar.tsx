@@ -397,15 +397,15 @@ const css = `
   .nav-ham { display: flex; }
   .nav-right { gap: 0.65rem; }
   .nav-logo { margin-left: 0; }
-  .nav-logoImg { width: 52px; height: 52px; }
-  .nav-logoText { font-size: 1.7rem; }
+  .nav-logoImg, .nav-stuck .nav-logoImg { width: 50px; height: 50px; }
+  .nav-logoText, .nav-stuck .nav-logoText { font-size: 1.65rem; }
 }
 
 @media (max-width: 640px) {
   .nav-wrap { padding: 0 1.15rem; }
   .nav-logo { gap: 10px; margin-left: 0; }
-  .nav-logoImg { width: 48px; height: 48px; }
-  .nav-logoText { font-size: 1.55rem; }
+  .nav-logoImg, .nav-stuck .nav-logoImg { width: 46px; height: 46px; }
+  .nav-logoText, .nav-stuck .nav-logoText { font-size: 1.5rem; }
   .nav-mobile-join { height: 40px; padding: 0 11px; font-size: 0.74rem; }
   .nav-ham { min-width: 40px; min-height: 40px; padding: 8px 9px; }
   .nav-right { gap: 0.55rem; }
@@ -414,8 +414,8 @@ const css = `
 @media (max-width: 390px) {
   .nav-wrap { padding: 0 0.85rem; }
   .nav-logo { gap: 8px; margin-left: 0; }
-  .nav-logoImg { width: 42px; height: 42px; }
-  .nav-logoText { font-size: 1.38rem; }
+  .nav-logoImg, .nav-stuck .nav-logoImg { width: 40px; height: 40px; }
+  .nav-logoText, .nav-stuck .nav-logoText { font-size: 1.34rem; }
   .nav-mobile-join { height: 38px; padding: 0 9px; font-size: 0.7rem; gap: 4px; border-radius: 9px; }
   .nav-mobile-join-icon { width: 11px; height: 11px; }
   .nav-ham { min-width: 38px; min-height: 38px; padding: 7px 8px; border-radius: 9px; }
@@ -425,8 +425,8 @@ const css = `
 @media (max-width: 340px) {
   .nav-wrap { padding: 0 0.65rem; }
   .nav-logo { gap: 6px; }
-  .nav-logoImg { width: 36px; height: 36px; }
-  .nav-logoText { font-size: 1.25rem; }
+  .nav-logoImg, .nav-stuck .nav-logoImg { width: 36px; height: 36px; }
+  .nav-logoText, .nav-stuck .nav-logoText { font-size: 1.22rem; }
   .nav-mobile-join { height: 36px; padding: 0 8px; font-size: 0.68rem; gap: 3.5px; border-radius: 8px; }
   .nav-mobile-join-icon { width: 10px; height: 10px; }
   .nav-ham { min-width: 36px; min-height: 36px; padding: 6px 7px; border-radius: 8px; }
@@ -435,7 +435,7 @@ const css = `
 `;
 
 import { useState, useEffect, useRef } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 const NAV_LINKS = [
   { to: '/',        label: 'Home' },
@@ -450,7 +450,9 @@ export default function Navbar() {
   const [stuck, setStuck]   = useState(false);
   const [open,  setOpen]    = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const logoClicksRef = useRef<{ count: number; lastTime: number }>({ count: 0, lastTime: 0 });
+  const openPathRef = useRef<string>(pathname);
 
   useEffect(() => {
     const handler = () => setStuck(window.scrollY > 50);
@@ -458,9 +460,25 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handler);
   }, []);
 
+  // Close mobile drawer whenever route changes (including browser Back/Forward)
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // Close mobile drawer on Escape key
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   // Lock body scrolling when mobile navigation drawer is open
   useEffect(() => {
     if (open) {
+      openPathRef.current = window.location.pathname;
       const scrollY = window.scrollY;
       const originalOverflow = document.body.style.overflow;
       const originalPosition = document.body.style.position;
@@ -477,7 +495,9 @@ export default function Navbar() {
         document.body.style.position = originalPosition;
         document.body.style.top = originalTop;
         document.body.style.width = originalWidth;
-        window.scrollTo(0, scrollY);
+        if (window.location.pathname === openPathRef.current) {
+          window.scrollTo(0, scrollY);
+        }
       };
     }
   }, [open]);
@@ -500,9 +520,10 @@ export default function Navbar() {
   };
 
   return (
-    <nav className={`${"nav-nav"} ${stuck ? "nav-stuck" : ''} ${open ? "nav-open" : ''}`}>
+    <>
       <style>{css}</style>
-      <div className={"nav-wrap"}>
+      <nav className={`${"nav-nav"} ${stuck ? "nav-stuck" : ''} ${open ? "nav-open" : ''}`}>
+        <div className={"nav-wrap"}>
 
         <NavLink to="/" className={"nav-logo"} onClick={handleLogoClick}>
           <img
@@ -551,22 +572,25 @@ export default function Navbar() {
             </svg>
           </NavLink>
           <button
+            type="button"
             className={`${"nav-ham"} ${open ? "nav-hamOpen" : ''}`}
             onClick={() => setOpen(o => !o)}
             aria-label="Menu"
+            aria-expanded={open}
           >
             <span /><span /><span />
           </button>
         </div>
       </div>
+      </nav>
 
       {open && (
         <>
           <div className={"nav-overlay"} onClick={() => setOpen(false)} />
-          <div className={"nav-drawer"}>
+          <div className={"nav-drawer"} role="dialog" aria-modal="true" aria-label="Navigation menu">
             <div className={"nav-drawerHeader"}>
               <span className={"nav-drawerTitle"}>Navigation</span>
-              <button className={"nav-drawerClose"} onClick={() => setOpen(false)} aria-label="Close menu">
+              <button type="button" className={"nav-drawerClose"} onClick={() => setOpen(false)} aria-label="Close menu">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
@@ -595,6 +619,6 @@ export default function Navbar() {
           </div>
         </>
       )}
-    </nav>
+    </>
   );
 }

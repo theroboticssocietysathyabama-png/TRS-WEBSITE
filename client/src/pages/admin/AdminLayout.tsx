@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Loader from '../../components/Loader';
 
 const css = `
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -284,9 +285,9 @@ const css = `
   display: none;
 }
 .al-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); backdrop-filter: blur(4px); z-index: 99; }
-.al-overlay.show { display: block; }
 
 @media (max-width: 900px) {
+  .al-overlay.show { display: block; }
   .al-sidebar { transform: translateX(-100%); }
   .al-sidebar.open { transform: translateX(0); }
   .al-main { margin-left: 0; }
@@ -384,15 +385,25 @@ const NAV = [
 ];
 
 export default function AdminLayout() {
-  const { admin, logout, isAdmin } = useAuth();
+  const { admin, logout, isAdmin, authLoading } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!isAdmin) {
-      navigate('/login');
+    if (!authLoading && !isAdmin) {
+      navigate('/login', { replace: true });
     }
-  }, [isAdmin, navigate]);
+  }, [authLoading, isAdmin, navigate]);
+
+  // Close mobile drawer when viewport widens past 900px
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 901px)');
+    const handleResize = (e: MediaQueryListEvent) => {
+      if (e.matches) setOpen(false);
+    };
+    mq.addEventListener('change', handleResize);
+    return () => mq.removeEventListener('change', handleResize);
+  }, []);
 
   // Prevent background scrolling when mobile drawer is open
   useEffect(() => {
@@ -418,6 +429,10 @@ export default function AdminLayout() {
   }, [open]);
 
   const initials = admin?.name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() ?? 'A';
+
+  if (authLoading) {
+    return <Loader fullScreen={true} />;
+  }
 
   if (!isAdmin) {
     return null;
@@ -478,9 +493,9 @@ export default function AdminLayout() {
 
             <button
               className="al-logout-btn"
-              onClick={() => {
-                logout();
-                navigate('/login');
+              onClick={async () => {
+                await logout();
+                navigate('/login', { replace: true });
               }}
             >
               Logout
@@ -497,7 +512,7 @@ export default function AdminLayout() {
                 <line x1="3" y1="18" x2="21" y2="18" />
               </svg>
             </button>
-            <Link to="/admin" className="al-brand al-mobile-brand">
+            <Link to="/admin" className="al-brand al-mobile-brand" onClick={() => setOpen(false)}>
               <img
                 src="/assets/logos/trs-transparent-logo.png"
                 alt="TRS Logo"

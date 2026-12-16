@@ -10,6 +10,7 @@ import HeroCanvas from '../../components/HeroCanvas';
 import type { ClubEvent } from '../../types';
 
 const css = `
+.ev-page { padding-top: 70px; min-height: 100vh; }
 .ev-hero {
   position: relative;
   min-height: 48vh;
@@ -412,15 +413,27 @@ export default function Events() {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
   const [emptyGalleryToast, setEmptyGalleryToast] = useState<string | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   useScrollAnimations(pageRef, [events.length, filter]);
 
   useEffect(() => {
+    let isMounted = true;
     fetchEvents()
-      .then(d => setEvents(d as ClubEvent[]))
+      .then(d => { if (isMounted) setEvents(Array.isArray(d) ? (d as ClubEvent[]) : []); })
       .catch(() => null)
-      .finally(() => setLoading(false));
+      .finally(() => { if (isMounted) setLoading(false); });
+    return () => {
+      isMounted = false;
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
+
+  const showGalleryToast = (eventId: string) => {
+    setEmptyGalleryToast(eventId);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setEmptyGalleryToast(null), 3500);
+  };
 
   const handleViewGallery = async (eventId: string) => {
     try {
@@ -428,12 +441,19 @@ export default function Events() {
       if (g && g.images && g.images.length > 0) {
         navigate(`/gallery?eventId=${eventId}`);
       } else {
-        setEmptyGalleryToast(eventId);
-        setTimeout(() => setEmptyGalleryToast(null), 3500);
+        showGalleryToast(eventId);
       }
     } catch {
-      navigate(`/gallery?eventId=${eventId}`);
+      showGalleryToast(eventId);
     }
+  };
+
+  const getSafeRegLink = (link?: string): string => {
+    if (!link) return '';
+    const trimmed = link.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return '';
+    return `https://${trimmed}`;
   };
 
   const filteredEvents = events.filter(e => {
@@ -549,8 +569,8 @@ export default function Events() {
                           <>
                             {e.regClosed ? (
                               <span className="ev-closedText" style={{ flex: 1 }}>Closed</span>
-                            ) : e.regLink ? (
-                              <a href={e.regLink} target="_blank" rel="noopener noreferrer" className="ev-cta-btn" style={{ flex: 1 }}>
+                            ) : getSafeRegLink(e.regLink) ? (
+                              <a href={getSafeRegLink(e.regLink)} target="_blank" rel="noopener noreferrer" className="ev-cta-btn" style={{ flex: 1 }}>
                                 Register →
                               </a>
                             ) : null}

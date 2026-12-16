@@ -196,6 +196,45 @@ const css = `
   justify-content: space-between;
 }
 
+/* Timeline */
+.db-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.db-timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.08);
+}
+.db-timeline-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.db-tl-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.db-tl-text {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.35;
+}
+.db-tl-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
 /* Health Widget List */
 .db-health-item {
   display: flex;
@@ -290,8 +329,9 @@ import Loader from '../../components/Loader';
 import { fetchGalleries } from '../../services/galleryService';
 import { fetchBlogs } from '../../services/blogService';
 import { getBadges } from '../../services/badgeService';
-import { getActiveTickers, createTicker } from '../../services/tickerService';
+import { getActiveTickers, createTicker, updateTicker } from '../../services/tickerService';
 import { fetchJoinRequests } from '../../services/website/websiteService';
+import { getEventStatus } from '../../utils/eventUtils';
 
 export default function Dashboard() {
   const { admin } = useAuth();
@@ -302,6 +342,8 @@ export default function Dashboard() {
   const [blogPublished, setBlogPublished] = useState<number>(0);
   const [badgeTotal, setBadgeTotal] = useState<number>(0);
   const [joinCount, setJoinCount] = useState<number>(0);
+  const [activeTickerCount, setActiveTickerCount] = useState<number>(0);
+  const [topTickerId, setTopTickerId] = useState<string | null>(null);
   const [tickerText, setTickerText] = useState<string>('Welcome to The Robotics Society — Sathyabama!');
   const [pageLoading, setPageLoading] = useState(true);
 
@@ -333,8 +375,13 @@ export default function Dashboard() {
       setBadgeTotal(badgeRes.length);
       setJoinCount(Array.isArray(joinRes) ? joinRes.length : 0);
 
-      if (tickRes && tickRes.length > 0) {
-        setTickerText(tickRes[0].title);
+      const tickersList = Array.isArray(tickRes) ? tickRes : [];
+      setActiveTickerCount(tickersList.length);
+      if (tickersList.length > 0) {
+        setTopTickerId(tickersList[0]._id);
+        setTickerText(tickersList[0].title);
+      } else {
+        setTopTickerId(null);
       }
     } finally {
       setPageLoading(false);
@@ -346,15 +393,25 @@ export default function Dashboard() {
   }, []);
 
   const handleUpdateTicker = async () => {
-    if (!newTickerText.trim()) return;
+    if (!newTickerText.trim() || tickerSaving) return;
     setTickerError(null);
     setTickerSaving(true);
     try {
-      await createTicker({
-        title: newTickerText.trim(),
-        type: 'announcement',
-        enabled: true,
-      });
+      if (topTickerId) {
+        await updateTicker(topTickerId, {
+          title: newTickerText.trim(),
+          enabled: true,
+        });
+      } else {
+        const created = await createTicker({
+          title: newTickerText.trim(),
+          type: 'announcement',
+          priority: 1,
+          enabled: true,
+        });
+        setTopTickerId(created._id);
+        setActiveTickerCount(c => c + 1);
+      }
       setTickerText(newTickerText.trim());
       setShowTickerModal(false);
       setNewTickerText('');
@@ -435,9 +492,9 @@ export default function Dashboard() {
           <path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>
         </svg>
       ),
-      num: tickerText ? 1 : 0,
+      num: activeTickerCount,
       label: 'Live Announce',
-      hint: 'Banner Ticker',
+      hint: 'Active Tickers',
     },
   ];
 
@@ -474,9 +531,11 @@ export default function Dashboard() {
               <span>"{tickerText}"</span>
             </div>
             <button
+              type="button"
               className="db-action-btn"
               style={{ padding: '6px 14px', fontSize: '0.72rem' }}
               onClick={() => {
+                setTickerError(null);
                 setNewTickerText(tickerText);
                 setShowTickerModal(true);
               }}
@@ -555,21 +614,24 @@ export default function Dashboard() {
                 </Link>
               </div>
 
-              {(!stats || (stats.eventsAll.length === 0 && stats.teamCount === 0)) ? (
+              {(!stats || stats.eventsAll.length === 0) ? (
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem', color: 'var(--text-dim)', textAlign: 'center', padding: '1rem' }}>
                   No recent events recorded.
                 </div>
               ) : (
                 <div className="db-timeline">
-                  {stats.eventsAll.slice(0, 4).map((e: ClubEvent) => (
-                    <div key={e._id} className="db-timeline-item">
-                      <div className="db-tl-dot" />
-                      <div>
-                        <div className="db-tl-text">{e.title}</div>
-                        <div className="db-tl-time">{e.date ?? 'No date'} · STATUS: {e.status?.toUpperCase() ?? 'UPCOMING'}</div>
+                  {stats.eventsAll.slice(0, 4).map((e: ClubEvent) => {
+                    const resolvedStatus = e.status || getEventStatus(e.date, e.time);
+                    return (
+                      <div key={e._id} className="db-timeline-item">
+                        <div className="db-tl-dot" />
+                        <div>
+                          <div className="db-tl-text">{e.title}</div>
+                          <div className="db-tl-time">{e.date ?? 'No date'} · STATUS: {resolvedStatus.toUpperCase()}</div>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -593,7 +655,7 @@ export default function Dashboard() {
               </div>
               <div className="db-health-item">
                 <span className="db-health-key">Base64 Upload Limit</span>
-                <span className="db-health-val">50 MB</span>
+                <span className="db-health-val">25 MB</span>
               </div>
               <div className="db-health-item">
                 <span className="db-health-key">Admin Auth Session</span>
@@ -610,7 +672,7 @@ export default function Dashboard() {
 
         {/* Quick Ticker Update Modal */}
         {showTickerModal && (
-          <div className="db-modal-overlay" onClick={() => setShowTickerModal(false)}>
+          <div className="db-modal-overlay" onClick={() => { if (!tickerSaving) setShowTickerModal(false); }}>
             <div className="db-modal-box" onClick={e => e.stopPropagation()}>
               <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '1rem' }}>
                 Update Live Announcement Ticker

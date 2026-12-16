@@ -3,19 +3,61 @@ import mongoose from 'mongoose';
 import Blog from '../models/Blog';
 import { AuthRequest } from '../utils/tokenPayload';
 import { safeDevDetail } from '../utils/envConfig';
+import { isPrivilegedAdminRole } from '../middleware/requireAuth';
+import { isSafeImageOrDataUrl } from '../utils/fileSignatures';
 
 const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-const toValidMemberId = (id: unknown): string | null =>
-  typeof id === 'string' && mongoose.Types.ObjectId.isValid(id) ? id : null;
+const toValidMemberId = (id: unknown): string | null => {
+  if (!id) return null;
+  if (id instanceof mongoose.Types.ObjectId) return id.toString();
+  if (typeof id === 'string' && mongoose.Types.ObjectId.isValid(id)) return id;
+  if (typeof id === 'object' && '_id' in id) {
+    return toValidMemberId((id as { _id?: unknown })._id);
+  }
+  return null;
+};
+
+const safeStr = (val: unknown, fallback = ''): string =>
+  typeof val === 'string' ? val : fallback;
+
+const isSafeImageRef = (val: unknown): boolean => {
+  if (val === undefined || val === null || val === '') return true;
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!trimmed) return true;
+  // Blog cover may be a JSON metadata string { src, fit, position, alt }
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as { src?: unknown };
+      if (parsed && typeof parsed === 'object' && 'src' in parsed) {
+        return isSafeImageOrDataUrl(parsed.src);
+      }
+    } catch {
+      return false;
+    }
+  }
+  return isSafeImageOrDataUrl(trimmed);
+};
 
 // GET /api/blogs - Fetch all blogs (published for public, all for authenticated admin if requested)
 export const getBlogs = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    res.vary('Cookie');
+    res.vary('Authorization');
     const { admin, category, status } = req.query;
     const filter: any = {};
 
-    const isAdminRequest = admin === 'true' && req.user?.role === 'admin';
+    const isAdmin = isPrivilegedAdminRole(req.user?.role);
+    if (isAdmin || admin === 'true') {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+    if (admin === 'true' && !isAdmin) {
+      res.status(401).json({ error: 'Admin authentication required to view draft blogs' });
+      return;
+    }
+
+    const isAdminRequest = admin === 'true' && isAdmin;
     if (!isAdminRequest) {
       filter.status = 'Published';
     } else if (typeof status === 'string' && (status === 'Published' || status === 'Draft')) {
@@ -41,6 +83,11 @@ export const getBlogs = async (req: AuthRequest, res: Response): Promise<void> =
 // GET /api/blogs/:id - Fetch single blog post
 export const getBlogById = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    res.vary('Cookie');
+    res.vary('Authorization');
+    if (isPrivilegedAdminRole(req.user?.role)) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
     const { id } = req.params;
 
     let blog = await Blog.findOne({ blogId: id as string })
@@ -55,7 +102,11 @@ export const getBlogById = async (req: AuthRequest, res: Response): Promise<void
         .lean();
     }
 
-    if (!blog || (blog.status !== 'Published' && req.user?.role !== 'admin')) {
+    if (blog && blog.status !== 'Published') {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+
+    if (!blog || (blog.status !== 'Published' && !isPrivilegedAdminRole(req.user?.role))) {
       res.status(404).json({ error: 'Blog post not found' });
       return;
     }
@@ -70,38 +121,48 @@ export const getBlogById = async (req: AuthRequest, res: Response): Promise<void
 function processAuthorsInput(authors?: any[], primaryAuthor?: any, coAuthors?: any[]): any[] {
   let list: any[] = [];
 
-  if (primaryAuthor) {
+  if (primaryAuthor && typeof primaryAuthor === 'object' && !Array.isArray(primaryAuthor)) {
+    const pType = primaryAuthor.authorType === 'team' ? 'team' : 'manual';
+    const pPhoto = safeStr(primaryAuthor.authorPhoto);
     list.push({
-      authorType: primaryAuthor.authorType || 'manual',
-      memberId: primaryAuthor.authorType === 'team' ? toValidMemberId(primaryAuthor.memberId) : null,
-      authorName: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorName || 'TRS Author') : '',
-      authorRole: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorRole || '') : '',
-      authorPhoto: primaryAuthor.authorType === 'manual' ? (primaryAuthor.authorPhoto || '') : '',
+      authorType: pType,
+      memberId: pType === 'team' ? toValidMemberId(primaryAuthor.memberId) : null,
+      authorName: pType === 'manual' ? (safeStr(primaryAuthor.authorName).trim() || 'TRS Author') : '',
+      authorRole: pType === 'manual' ? safeStr(primaryAuthor.authorRole).trim() : '',
+      authorPhoto: pType === 'manual' && isSafeImageRef(pPhoto) ? pPhoto : '',
       roleInPost: 'primary',
     });
     if (Array.isArray(coAuthors)) {
       coAuthors.forEach(ca => {
-        if (ca && (ca.memberId || ca.authorName)) {
+        if (ca && typeof ca === 'object' && !Array.isArray(ca) && (ca.memberId || (typeof ca.authorName === 'string' && ca.authorName.trim()))) {
+          const cType = ca.authorType === 'team' ? 'team' : 'manual';
+          const cPhoto = safeStr(ca.authorPhoto);
           list.push({
-            authorType: ca.authorType || 'manual',
-            memberId: ca.authorType === 'team' ? toValidMemberId(ca.memberId) : null,
-            authorName: ca.authorType === 'manual' ? (ca.authorName || 'Co-Author') : '',
-            authorRole: ca.authorType === 'manual' ? (ca.authorRole || '') : '',
-            authorPhoto: ca.authorType === 'manual' ? (ca.authorPhoto || '') : '',
+            authorType: cType,
+            memberId: cType === 'team' ? toValidMemberId(ca.memberId) : null,
+            authorName: cType === 'manual' ? (safeStr(ca.authorName).trim() || 'Co-Author') : '',
+            authorRole: cType === 'manual' ? safeStr(ca.authorRole).trim() : '',
+            authorPhoto: cType === 'manual' && isSafeImageRef(cPhoto) ? cPhoto : '',
             roleInPost: 'co-author',
           });
         }
       });
     }
   } else if (Array.isArray(authors) && authors.length > 0) {
-    list = authors.map((a: any, idx: number) => ({
-      authorType: a.authorType || 'manual',
-      memberId: a.authorType === 'team' ? toValidMemberId(a.memberId) : null,
-      authorName: a.authorType === 'manual' ? (a.authorName || (idx === 0 ? 'TRS Author' : 'Co-Author')) : '',
-      authorRole: a.authorType === 'manual' ? (a.authorRole || '') : '',
-      authorPhoto: a.authorType === 'manual' ? (a.authorPhoto || '') : '',
-      roleInPost: idx === 0 ? 'primary' : 'co-author',
-    }));
+    list = authors
+      .filter((a: any) => a && typeof a === 'object' && !Array.isArray(a))
+      .map((a: any, idx: number) => {
+        const aType = a.authorType === 'team' ? 'team' : 'manual';
+        const aPhoto = safeStr(a.authorPhoto);
+        return {
+          authorType: aType,
+          memberId: aType === 'team' ? toValidMemberId(a.memberId) : null,
+          authorName: aType === 'manual' ? (safeStr(a.authorName).trim() || (idx === 0 ? 'TRS Author' : 'Co-Author')) : '',
+          authorRole: aType === 'manual' ? safeStr(a.authorRole).trim() : '',
+          authorPhoto: aType === 'manual' && isSafeImageRef(aPhoto) ? aPhoto : '',
+          roleInPost: idx === 0 ? 'primary' : 'co-author',
+        };
+      });
   }
 
   return list;
@@ -127,8 +188,25 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
       authorPhoto,
     } = req.body;
 
-    if (!title || !content) {
+    if (typeof title !== 'string' || !title.trim() || typeof content !== 'string' || !content.trim()) {
       res.status(400).json({ error: 'Title and Content are required' });
+      return;
+    }
+
+    if (status !== undefined && status !== 'Published' && status !== 'Draft') {
+      res.status(400).json({ error: 'Status must be either Published or Draft' });
+      return;
+    }
+    if (description !== undefined && typeof description !== 'string') {
+      res.status(400).json({ error: 'Description must be a string' });
+      return;
+    }
+    if (category !== undefined && typeof category !== 'string') {
+      res.status(400).json({ error: 'Category must be a string' });
+      return;
+    }
+    if (!isSafeImageRef(featuredImage)) {
+      res.status(400).json({ error: 'Invalid featuredImage URL' });
       return;
     }
 
@@ -136,12 +214,14 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
 
     // Fallback if no authors array provided
     if (processedAuthors.length === 0) {
+      const resolvedType = authorType === 'team' ? 'team' : 'manual';
+      const safePhoto = safeStr(authorPhoto);
       processedAuthors = [{
-        authorType: authorType || 'manual',
-        memberId: authorType === 'team' ? toValidMemberId(memberId) : null,
-        authorName: authorType === 'manual' ? (authorName || 'TRS Contributor') : '',
-        authorRole: authorType === 'manual' ? (authorRole || '') : '',
-        authorPhoto: authorType === 'manual' ? (authorPhoto || '') : '',
+        authorType: resolvedType,
+        memberId: resolvedType === 'team' ? toValidMemberId(memberId) : null,
+        authorName: resolvedType === 'manual' ? (safeStr(authorName).trim() || 'TRS Contributor') : '',
+        authorRole: resolvedType === 'manual' ? safeStr(authorRole).trim() : '',
+        authorPhoto: resolvedType === 'manual' && isSafeImageRef(safePhoto) ? safePhoto : '',
         roleInPost: 'primary',
       }];
     }
@@ -152,10 +232,10 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
     const newBlog = await Blog.create({
       blogId,
       title: title.trim(),
-      description: description || '',
+      description: safeStr(description),
       content,
-      featuredImage: featuredImage || '',
-      category: category || 'General',
+      featuredImage: safeStr(featuredImage),
+      category: safeStr(category).trim() || 'General',
       status: status || 'Published',
       authors: processedAuthors,
       // Backward compatibility fields set to primary author
@@ -229,15 +309,36 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
       res.status(400).json({ error: 'Content cannot be empty' });
       return;
     }
+    if (status !== undefined && status !== 'Published' && status !== 'Draft') {
+      res.status(400).json({ error: 'Status must be either Published or Draft' });
+      return;
+    }
+    if (description !== undefined && typeof description !== 'string') {
+      res.status(400).json({ error: 'Description must be a string' });
+      return;
+    }
+    if (category !== undefined && typeof category !== 'string') {
+      res.status(400).json({ error: 'Category must be a string' });
+      return;
+    }
+    if (featuredImage !== undefined && !isSafeImageRef(featuredImage)) {
+      res.status(400).json({ error: 'Invalid featuredImage URL' });
+      return;
+    }
+    if (authorType !== undefined && authorType !== 'team' && authorType !== 'manual') {
+      res.status(400).json({ error: 'authorType must be either team or manual' });
+      return;
+    }
 
+    const safeLegacyPhoto = safeStr(authorPhoto);
     const updated = await Blog.findOneAndUpdate(
       query,
       {
         ...(typeof title === 'string' && { title: title.trim() }),
-        ...(description !== undefined && { description }),
+        ...(typeof description === 'string' && { description }),
         ...(typeof content === 'string' && { content }),
-        ...(featuredImage !== undefined && { featuredImage }),
-        ...(category && { category }),
+        ...(typeof featuredImage === 'string' && { featuredImage }),
+        ...(typeof category === 'string' && category.trim() && { category: category.trim() }),
         ...(status && { status }),
         ...(processedAuthors && { authors: processedAuthors }),
         ...(primary && {
@@ -250,12 +351,12 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
         ...(!primary && authorType && {
           authorType,
           memberId: authorType === 'team' ? toValidMemberId(memberId) : null,
-          authorName: authorType === 'manual' ? (authorName || '') : '',
-          authorRole: authorType === 'manual' ? (authorRole || '') : '',
-          authorPhoto: authorType === 'manual' ? (authorPhoto || '') : '',
+          authorName: authorType === 'manual' ? safeStr(authorName).trim() : '',
+          authorRole: authorType === 'manual' ? safeStr(authorRole).trim() : '',
+          authorPhoto: authorType === 'manual' && isSafeImageRef(safeLegacyPhoto) ? safeLegacyPhoto : '',
         }),
       },
-      { returnDocument: 'after' }
+      { returnDocument: 'after', runValidators: true }
     )
       .populate('memberId', 'name role photo division dept team')
       .populate('authors.memberId', 'name role photo division dept team');

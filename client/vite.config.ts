@@ -4,7 +4,12 @@ import path from 'path';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const apiTarget = env.VITE_API_BASE || 'http://localhost:5000';
+  const rawApiTarget = (env.VITE_API_PROXY_TARGET || env.VITE_API_BASE || '').trim();
+  const apiTarget = /^https?:\/\//i.test(rawApiTarget)
+    ? rawApiTarget
+    : mode === 'production'
+      ? 'https://trs-website.onrender.com'
+      : 'http://localhost:5000';
 
   return {
     plugins: [react()],

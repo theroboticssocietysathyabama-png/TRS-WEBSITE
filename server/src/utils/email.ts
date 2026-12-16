@@ -1,10 +1,5 @@
 import nodemailer from 'nodemailer';
 
-const SMTP_HOST = process.env.SMTP_HOST;
-const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;
-const SMTP_USER = process.env.SMTP_USER;
-const SMTP_PASS = process.env.SMTP_PASS;
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -73,49 +68,47 @@ TRS Team`;
 </body>
 </html>`;
 
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const smtpPort = Number(process.env.SMTP_PORT) || 587;
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS;
+
   // Fallback if SMTP environment variables are not fully configured
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.log('--------------------------------------------------');
-    console.log('📬  [Email Fallback - SMTP Not Configured]');
-    console.log(`To:      ${toEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log('Body (HTML output is routed internally):');
-    console.log(text);
-    console.log('--------------------------------------------------');
-    return true; 
+  if (!smtpHost || !smtpUser || !smtpPass) {
+    console.warn('[Email] SMTP not configured; join confirmation email was skipped.');
+    return false;
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: SMTP_HOST,
-      port: SMTP_PORT,
-      secure: SMTP_PORT === 465, 
-      auth: {
-        user: SMTP_USER,
-        pass: SMTP_PASS,
-      },
-    });
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+    auth: {
+      user: smtpUser,
+      pass: smtpPass,
+    },
+  });
 
+  try {
     await transporter.sendMail({
-      from: `"TRS Sathyabama" <${SMTP_USER}>`,
+      from: `"TRS Sathyabama" <${smtpUser}>`,
       to: toEmail,
       subject: subject,
       text: text,
       html: html,
     });
 
-    console.log(`✅  Email successfully sent to ${toEmail}`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('Join confirmation email sent.');
+    }
     return true;
   } catch (error) {
-    console.error('❌  Error sending email via Nodemailer:', error);
-    // Log the fallback anyway so the message is not completely lost
-    console.log('--------------------------------------------------');
-    console.log('📬  [Email Fallback - Transmission Failed]');
-    console.log(`To:      ${toEmail}`);
-    console.log(`Subject: ${subject}`);
-    console.log('Body:');
-    console.log(text);
-    console.log('--------------------------------------------------');
+    console.error('Error sending join confirmation email:', error instanceof Error ? error.message : 'Unknown SMTP error');
     return false;
+  } finally {
+    transporter.close();
   }
 }

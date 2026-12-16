@@ -263,6 +263,17 @@ interface ParsedAuthor {
   dept?: string;
 }
 
+function parsePhotoSrc(val?: string): string {
+  if (!val) return '';
+  try {
+    const parsed = JSON.parse(val) as { src?: string };
+    if (parsed && typeof parsed.src === 'string') return parsed.src;
+  } catch {
+    // Plain URL or data URL
+  }
+  return val;
+}
+
 function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: ParsedAuthor[] } {
   const getAuthorObj = (auth: BlogAuthor): ParsedAuthor => {
     let name = 'TRS Author';
@@ -276,14 +287,14 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
       const m = auth.memberId as TeamMember;
       name = m.name || name;
       role = m.role || 'Member';
-      photo = m.photo || '';
+      photo = parsePhotoSrc(m.photo);
       division = (m as any).division || (m as any).team || '';
       dept = m.dept || '';
       isTeam = true;
     } else {
       name = auth.authorName || name;
       role = auth.authorRole || role;
-      photo = auth.authorPhoto || '';
+      photo = parsePhotoSrc(auth.authorPhoto);
       isTeam = false;
     }
 
@@ -298,7 +309,7 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
 
   let primaryName = blog.authorName || 'TRS Author';
   let primaryRole = blog.authorRole || 'Contributor';
-  let primaryPhoto = blog.authorPhoto || '';
+  let primaryPhoto = parsePhotoSrc(blog.authorPhoto);
   let isTeam = blog.authorType === 'team';
   let division = '';
   let dept = '';
@@ -307,7 +318,7 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
     const m = blog.memberId as TeamMember;
     primaryName = m.name || primaryName;
     primaryRole = m.role || 'Member';
-    primaryPhoto = m.photo || '';
+    primaryPhoto = parsePhotoSrc(m.photo);
     division = (m as any).division || (m as any).team || '';
     dept = m.dept || '';
     isTeam = true;
@@ -322,20 +333,34 @@ function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: Parse
 export default function Blog() {
   const [posts, setPosts] = useState<BlogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
   const pageRef = useRef<HTMLDivElement>(null);
 
   useScrollAnimations(pageRef, [posts.length]);
 
   useEffect(() => {
+    let cancelled = false;
     fetchBlogs({ status: 'Published' })
-      .then(d => setPosts(d))
-      .catch(() => setPosts([]))
-      .finally(() => setLoading(false));
+      .then(d => {
+        if (!cancelled) {
+          setPosts(d);
+          setBrokenAvatars({});
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPosts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const renderAuthorInfo = (p: BlogItem) => {
     const { primary, coAuthors } = parseAuthors(p);
     const primaryInitial = primary.name?.[0]?.toUpperCase() ?? 'T';
+    const postKey = p.blogId || p._id || p.title;
+    const avatarFailed = Boolean(brokenAvatars[postKey]);
 
     let coAuthorsText = '';
     if (coAuthors.length === 1) {
@@ -352,14 +377,12 @@ export default function Blog() {
         {/* Primary Author */}
         <div className="bl-author-line">
           <div className="bl-author-pill">
-            {primary.photo ? (
+            {primary.photo && !avatarFailed ? (
               <img
                 src={resolveMediaUrl(primary.photo)}
                 alt={primary.name}
                 className="bl-avatar-img"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.display = 'none';
-                }}
+                onError={() => setBrokenAvatars(prev => ({ ...prev, [postKey]: true }))}
               />
             ) : (
               <div className="bl-avatar-fallback">{primaryInitial}</div>

@@ -14,7 +14,7 @@ const router = Router();
 
 const multerInstance = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 },
+  limits: { fileSize: 15 * 1024 * 1024, files: 1 },
   fileFilter(_req, file, cb) {
     if (/^image\/(jpeg|jpg|png|webp)$/i.test(file.mimetype)) {
       cb(null, true);

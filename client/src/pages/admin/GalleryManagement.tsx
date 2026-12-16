@@ -441,6 +441,7 @@ import {
   bulkDeleteGalleryImages,
   bulkMoveGalleryImages,
 } from '../../services/galleryService';
+import { uploadMediaFiles } from '../../services/admin/mediaService';
 import type { ClubEvent } from '../../types';
 import type { GalleryItem, GalleryImageItem, GalleryStats } from '../../types/gallery';
 
@@ -492,9 +493,10 @@ export default function GalleryManagement() {
   const [editDesc, setEditDesc] = useState<string>('');
 
   // Upload Form Inputs
-  const [uploadFiles, setUploadFiles] = useState<{ title: string; caption: string; url: string; category: any; tags: string }[]>([]);
+  const [uploadFiles, setUploadFiles] = useState<{ title: string; caption: string; url: string; rawFile?: File; category: 'Photos' | 'Posters' | 'Certificates' | 'Videos'; tags: string }[]>([]);
   const [uploadTargetGallery, setUploadTargetGallery] = useState<string>('');
   const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [mutating, setMutating] = useState<boolean>(false);
 
   // Drag & Drop
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -548,6 +550,7 @@ export default function GalleryManagement() {
   }, [loadData]);
 
   useEffect(() => {
+    setSelectedImageIds([]);
     if (!viewingGallery) {
       setImages([]);
       return;
@@ -570,15 +573,17 @@ export default function GalleryManagement() {
 
   // Image compression helper
   const readFileAsCompressedBase64 = (file: File): Promise<string> => {
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
       if (file.type.startsWith('video')) {
         const reader = new FileReader();
-        reader.onload = e => resolve(e.target?.result as string);
+        reader.onload = e => resolve((e.target?.result as string) || '');
+        reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
         reader.readAsDataURL(file);
         return;
       }
 
       const reader = new FileReader();
+      reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
@@ -607,11 +612,11 @@ export default function GalleryManagement() {
             ctx.drawImage(img, 0, 0, width, height);
             resolve(canvas.toDataURL('image/jpeg', 0.78));
           } else {
-            resolve(e.target?.result as string);
+            resolve((e.target?.result as string) || '');
           }
         };
-        img.onerror = () => resolve(e.target?.result as string);
-        img.src = e.target?.result as string;
+        img.onerror = () => resolve((e.target?.result as string) || '');
+        img.src = (e.target?.result as string) || '';
       };
       reader.readAsDataURL(file);
     });
@@ -622,11 +627,12 @@ export default function GalleryManagement() {
       title: string;
       caption: string;
       url: string;
+      rawFile?: File;
       category: 'Photos' | 'Posters' | 'Certificates' | 'Videos';
       tags: string;
     }> = [];
     let skippedCount = 0;
-    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'video/mp4'];
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'video/mp4', 'video/webm', 'video/quicktime'];
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -634,68 +640,128 @@ export default function GalleryManagement() {
         skippedCount++;
         continue;
       }
-      if (file.size > 25 * 1024 * 1024) {
+      const isVideo = file.type.startsWith('video');
+      const maxBytes = 12 * 1024 * 1024;
+      if (file.size > maxBytes) {
         skippedCount++;
         continue;
       }
 
-      const base64 = await readFileAsCompressedBase64(file);
-      newItems.push({
-        title: file.name.replace(/\.[^/.]+$/, ''),
-        caption: '',
-        url: base64,
-        category: file.type.startsWith('video') ? ('Videos' as const) : ('Photos' as const),
-        tags: 'TRS, Event',
-      });
+      if (isVideo) {
+        // Upload videos via multipart /api/media on submit (avoids large base64 JSON payloads)
+        newItems.push({
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          caption: '',
+          url: '',
+          rawFile: file,
+          category: 'Videos',
+          tags: 'TRS, Event',
+        });
+        continue;
+      }
+
+      try {
+        const base64 = await readFileAsCompressedBase64(file);
+        if (!base64) {
+          skippedCount++;
+          continue;
+        }
+        newItems.push({
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          caption: '',
+          url: base64,
+          category: 'Photos',
+          tags: 'TRS, Event',
+        });
+      } catch {
+        skippedCount++;
+      }
     }
 
     if (skippedCount > 0) {
-      triggerToast(`${skippedCount} file(s) skipped (unsupported format or exceeded 25MB).`);
+      triggerToast(`${skippedCount} file(s) skipped (unsupported format or size exceeds 12MB limit).`);
     }
 
     setUploadFiles(prev => [...prev, ...newItems]);
   };
 
   const submitUpload = async () => {
-    if (uploadFiles.length === 0) return;
+    if (uploadFiles.length === 0 || uploadProgress > 0 || mutating) return;
     const targetGalId = uploadTargetGallery || viewingGallery?.galleryId || galleries[0]?.galleryId;
     if (!targetGalId) {
       triggerToast('Please select or create an event gallery first.');
       return;
     }
 
+    setMutating(true);
     try {
-      setUploadProgress(20);
-      const payload = {
-        images: uploadFiles.map(f => ({
-          ...f,
-          tags: f.tags ? f.tags.split(',').map(t => t.trim()) : ['TRS', 'Event'],
-        })),
-        galleryId: targetGalId,
-      };
+      setUploadProgress(15);
 
-      setUploadProgress(60);
-      await uploadGalleryImages(payload);
+      // Step 1: Upload raw video files via multipart /api/media (batches of <= 4) so no base64 video hits JSON/BSON limits
+      const resolvedItems: Array<{ title: string; caption: string; url: string; category: 'Photos' | 'Posters' | 'Certificates' | 'Videos'; tags: string[] }> = [];
+      const videoQueue = uploadFiles.filter(f => f.rawFile);
+      const videoUrlMap = new Map<File, string>();
+
+      for (let i = 0; i < videoQueue.length; i += 4) {
+        const batchFiles = videoQueue.slice(i, i + 4).map(item => item.rawFile!);
+        const uploaded = await uploadMediaFiles(batchFiles);
+        batchFiles.forEach((file, idx) => {
+          if (uploaded[idx]?.src) {
+            videoUrlMap.set(file, uploaded[idx].src);
+          }
+        });
+      }
+
+      for (const f of uploadFiles) {
+        const finalUrl = f.rawFile ? videoUrlMap.get(f.rawFile) || '' : f.url;
+        if (!finalUrl) continue;
+        resolvedItems.push({
+          title: f.title,
+          caption: f.caption,
+          url: finalUrl,
+          category: f.category,
+          tags: f.tags ? f.tags.split(',').map(t => t.trim()).filter(Boolean) : ['TRS', 'Event'],
+        });
+      }
+
+      if (resolvedItems.length === 0) {
+        throw new Error('No valid files could be prepared for upload.');
+      }
+
+      // Step 2: Persist gallery records in safe batches (<= 4 items per JSON request)
+      const CHUNK_SIZE = 4;
+      for (let i = 0; i < resolvedItems.length; i += CHUNK_SIZE) {
+        const chunk = resolvedItems.slice(i, i + CHUNK_SIZE);
+        setUploadProgress(30 + Math.round(((i + chunk.length) / resolvedItems.length) * 65));
+        await uploadGalleryImages({
+          images: chunk,
+          galleryId: targetGalId,
+        });
+      }
       setUploadProgress(100);
 
-      triggerToast(`Successfully uploaded ${uploadFiles.length} photos!`);
+      triggerToast(`Successfully uploaded ${resolvedItems.length} item(s)!`);
       setUploadFiles([]);
       setShowUploadModal(false);
       setUploadProgress(0);
       loadData();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to upload photos. Please check file sizes and try again.';
+      const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to upload media. Please check file sizes and try again.';
       triggerToast(msg);
       setUploadProgress(0);
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleCreateGallery = async () => {
+    if (mutating) return;
     if (!newGalleryTitle.trim()) {
       triggerToast('Please enter an event name');
       return;
     }
 
+    setMutating(true);
     try {
       await createGallery({
         title: newGalleryTitle.trim(),
@@ -714,11 +780,14 @@ export default function GalleryManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to create event gallery.';
       triggerToast(msg);
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleUpdateGallery = async () => {
-    if (!editGalleryModal) return;
+    if (!editGalleryModal || mutating) return;
+    setMutating(true);
     try {
       await updateGallery(editGalleryModal.galleryId, {
         title: editTitle.trim() || editGalleryModal.title,
@@ -731,11 +800,15 @@ export default function GalleryManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to update gallery.';
       triggerToast(msg);
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleDeleteGallery = async (galleryId: string) => {
+    if (mutating) return;
     if (!confirm('Are you sure you want to delete this Event Gallery and all its photos?')) return;
+    setMutating(true);
     try {
       await deleteGallery(galleryId);
       triggerToast('Event gallery deleted successfully');
@@ -746,10 +819,14 @@ export default function GalleryManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to delete gallery.';
       triggerToast(msg);
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleDeleteImage = async (imageId: string) => {
+    if (mutating) return;
+    setMutating(true);
     try {
       await deleteGalleryImage(imageId);
       triggerToast('Photo deleted');
@@ -758,12 +835,15 @@ export default function GalleryManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to delete photo.';
       triggerToast(msg);
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleBulkDelete = async () => {
-    if (selectedImageIds.length === 0) return;
+    if (selectedImageIds.length === 0 || mutating) return;
     if (!confirm(`Delete ${selectedImageIds.length} selected photos?`)) return;
+    setMutating(true);
     try {
       await bulkDeleteGalleryImages(selectedImageIds);
       triggerToast(`${selectedImageIds.length} photos deleted`);
@@ -772,11 +852,14 @@ export default function GalleryManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Bulk delete failed.';
       triggerToast(msg);
+    } finally {
+      setMutating(false);
     }
   };
 
   const handleBulkMove = async (targetGalleryId: string) => {
-    if (selectedImageIds.length === 0 || !targetGalleryId) return;
+    if (selectedImageIds.length === 0 || !targetGalleryId || mutating) return;
+    setMutating(true);
     try {
       await bulkMoveGalleryImages(selectedImageIds, targetGalleryId);
       triggerToast(`Moved ${selectedImageIds.length} photos!`);
@@ -785,6 +868,8 @@ export default function GalleryManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to move photos.';
       triggerToast(msg);
+    } finally {
+      setMutating(false);
     }
   };
 
@@ -797,9 +882,14 @@ export default function GalleryManagement() {
 
     const arr = Array.from(monthsSet);
     arr.sort((a, b) => {
-      const dateA = new Date(`1 ${a}`);
-      const dateB = new Date(`1 ${b}`);
-      return dateB.getTime() - dateA.getTime();
+      if (a === 'General Archive') return 1;
+      if (b === 'General Archive') return -1;
+      const tA = new Date(`1 ${a}`).getTime();
+      const tB = new Date(`1 ${b}`).getTime();
+      if (Number.isNaN(tA) && Number.isNaN(tB)) return a.localeCompare(b);
+      if (Number.isNaN(tA)) return 1;
+      if (Number.isNaN(tB)) return -1;
+      return tB - tA;
     });
     return arr;
   }, [galleries]);
@@ -957,7 +1047,17 @@ export default function GalleryManagement() {
                       );
                     }}
                   >
-                    <img src={resolveMediaUrl(img.thumbnail || img.url)} alt={img.title} className="gm-img-thumb" loading="lazy" />
+                    {img.category === 'Videos' || (img.url && /^data:video\//i.test(img.url)) ? (
+                      <video
+                        src={resolveMediaUrl(img.url)}
+                        className="gm-img-thumb"
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img src={resolveMediaUrl(img.thumbnail || img.url)} alt={img.title} className="gm-img-thumb" loading="lazy" />
+                    )}
                     <div className="gm-img-body">
                       <div className="gm-img-title">{img.title}</div>
                       <div className="gm-img-meta">{img.category} · {new Date(img.uploadedAt).toLocaleDateString()}</div>
@@ -1293,6 +1393,7 @@ export default function GalleryManagement() {
                 style={{ display: 'none' }}
                 onChange={e => {
                   if (e.target.files) handleFilesAdded(e.target.files);
+                  e.target.value = '';
                 }}
               />
             </div>
@@ -1333,10 +1434,10 @@ export default function GalleryManagement() {
               <button
                 type="button"
                 className="gm-btn gm-btn-cyan"
-                disabled={uploadFiles.length === 0}
+                disabled={uploadFiles.length === 0 || uploadProgress > 0 || mutating}
                 onClick={submitUpload}
               >
-                Upload {uploadFiles.length} {uploadFiles.length === 1 ? 'Photo' : 'Photos'}
+                {uploadProgress > 0 ? 'Uploading...' : `Upload ${uploadFiles.length} ${uploadFiles.length === 1 ? 'Item' : 'Items'}`}
               </button>
             </div>
           </div>
@@ -1394,18 +1495,27 @@ export default function GalleryManagement() {
               <button
                 type="button"
                 className="gm-btn gm-btn-cyan"
+                disabled={mutating}
                 onClick={async () => {
+                  if (mutating) return;
+                  setMutating(true);
                   try {
-                    await updateGalleryImage(editImageModal.imageId, editImageModal);
+                    await updateGalleryImage(editImageModal.imageId, {
+                      title: editImageModal.title,
+                      caption: editImageModal.caption,
+                      category: editImageModal.category,
+                    });
                     triggerToast('Photo details updated!');
                     setEditImageModal(null);
                     loadData();
-                  } catch {
-                    triggerToast('Failed to update photo.');
+                  } catch (err: any) {
+                    triggerToast(err?.message || 'Failed to update photo.');
+                  } finally {
+                    setMutating(false);
                   }
                 }}
               >
-                Save
+                {mutating ? 'Saving...' : 'Save'}
               </button>
             </div>
           </div>

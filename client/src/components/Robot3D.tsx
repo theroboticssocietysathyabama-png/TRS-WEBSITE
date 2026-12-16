@@ -14,9 +14,14 @@ export default function Robot3D() {
     const H = canvas.clientHeight || 520;
     const isMobile = window.innerWidth <= 768;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true, powerPreference: 'high-performance' });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, alpha: true, powerPreference: 'high-performance' });
+    } catch {
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
-    renderer.setSize(W, H);
+    renderer.setSize(W, H, false);
     renderer.shadowMap.enabled = !isMobile;
     if (!isMobile) {
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -128,15 +133,31 @@ export default function Robot3D() {
       controls.update();
     }
 
+    const disposeObject3D = (root: THREE.Object3D) => {
+      root.traverse(obj => {
+        const meshOrLine = obj as THREE.Mesh | THREE.Line;
+        if (meshOrLine.geometry) {
+          meshOrLine.geometry.dispose();
+        }
+        const mat = (meshOrLine as { material?: THREE.Material | THREE.Material[] }).material;
+        if (Array.isArray(mat)) {
+          mat.forEach(m => m?.dispose());
+        } else if (mat) {
+          mat.dispose();
+        }
+      });
+    };
+
     /* ── Apply realistic materials ── */
     function applyMaterials(model: THREE.Object3D) {
       model.traverse(child => {
         if (!(child as THREE.Mesh).isMesh) return;
+        const mesh = child as THREE.Mesh;
         if (!isMobile) {
-          child.castShadow    = true;
-          child.receiveShadow = true;
+          mesh.castShadow    = true;
+          mesh.receiveShadow = true;
         }
-        const name = (child.name || '').toLowerCase();
+        const name = (mesh.name || '').toLowerCase();
         let mat: THREE.MeshStandardMaterial;
         if (name.includes('eye') || name.includes('visor') || name.includes('lens')) {
           mat = new THREE.MeshStandardMaterial({
@@ -156,11 +177,18 @@ export default function Robot3D() {
             color: 0x647a90, metalness: 0.84, roughness: 0.24,
           });
         }
-        (child as THREE.Mesh).material = mat;
+        const prevMat = mesh.material;
+        if (Array.isArray(prevMat)) {
+          prevMat.forEach(m => m?.dispose());
+        } else if (prevMat) {
+          prevMat.dispose();
+        }
+        mesh.material = mat;
       });
     }
 
     /* ── Load model ── */
+    let disposed = false;
     let mixer: THREE.AnimationMixer | null = null;
     let loadedModel: THREE.Object3D | null = null;
 
@@ -168,6 +196,10 @@ export default function Robot3D() {
     loader.load(
       '/assets/models/RobotExpressive.glb',
       (gltf) => {
+        if (disposed) {
+          disposeObject3D(gltf.scene);
+          return;
+        }
         loadedModel = gltf.scene;
         loadedModel.scale.setScalar(1.1);
         applyMaterials(loadedModel);
@@ -185,6 +217,7 @@ export default function Robot3D() {
 
     /* ── Resize ── */
     const ro = new ResizeObserver(() => {
+      if (disposed) return;
       const w = canvas.clientWidth  || W;
       const h = canvas.clientHeight || H;
       renderer.setSize(w, h, false);
@@ -194,34 +227,41 @@ export default function Robot3D() {
     ro.observe(canvas);
 
     /* ── Click to spin ── */
+    let interactTimer: number | null = null;
     const onInteract = () => {
       controls.autoRotateSpeed = 8;
-      setTimeout(() => { controls.autoRotateSpeed = 1.8; }, 900);
+      if (interactTimer !== null) window.clearTimeout(interactTimer);
+      interactTimer = window.setTimeout(() => {
+        if (!disposed) controls.autoRotateSpeed = 1.8;
+      }, 900);
     };
     canvas.addEventListener('click',    onInteract);
     canvas.addEventListener('touchend', onInteract);
 
     /* ── Visibility & Pausing ── */
-    let isVisible = true;
+    let isIntersecting = true;
+    let isVisible = document.visibilityState === 'visible';
     const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting && document.visibilityState === 'visible';
+      isIntersecting = entry.isIntersecting;
+      isVisible = isIntersecting && document.visibilityState === 'visible';
     }, { threshold: 0.05 });
     io.observe(canvas);
 
     const onVisibilityChange = () => {
-      isVisible = document.visibilityState === 'visible';
+      isVisible = isIntersecting && document.visibilityState === 'visible';
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     /* ── Render loop ── */
     let frame = 0;
-    let raf: number;
+    let raf = 0;
     function loop() {
+      if (disposed) return;
       raf = requestAnimationFrame(loop);
       if (!isVisible) return;
 
       frame++;
-      const dt = clock.getDelta();
+      const dt = Math.min(clock.getDelta(), 0.1);
       if (mixer) mixer.update(dt);
       controls.update();
       reactL.intensity = 5 + Math.sin(frame * 0.05) * 1.4;
@@ -230,27 +270,19 @@ export default function Robot3D() {
       ring1.material.opacity = 0.6 + Math.sin(frame * 0.022) * 0.22;
       renderer.render(scene, camera);
     }
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
+      if (interactTimer !== null) window.clearTimeout(interactTimer);
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       canvas.removeEventListener('click',    onInteract);
       canvas.removeEventListener('touchend', onInteract);
       controls.dispose();
-      scene.traverse(obj => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh;
-          mesh.geometry?.dispose();
-          if (Array.isArray(mesh.material)) {
-            mesh.material.forEach(m => m.dispose());
-          } else {
-            mesh.material?.dispose();
-          }
-        }
-      });
+      disposeObject3D(scene);
       renderer.dispose();
     };
   }, []);

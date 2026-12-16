@@ -802,6 +802,8 @@ export default function BlogManagement() {
   // Validation Errors
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isDirty, setIsDirty] = useState<boolean>(false);
+  const [saving, setSaving] = useState<boolean>(false);
+  const [deleting, setDeleting] = useState<boolean>(false);
 
   const contentTextAreaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -870,12 +872,20 @@ export default function BlogManagement() {
     setFormCategory(blog.category || 'Robotics & AI');
     setFormStatus(blog.status || 'Published');
 
+    const extractMemberId = (val: unknown): string => {
+      if (!val) return '';
+      if (typeof val === 'object' && '_id' in val) {
+        return String((val as { _id?: unknown })._id || '');
+      }
+      return typeof val === 'string' ? val : '';
+    };
+
     // Parse authors
     if (blog.authors && blog.authors.length > 0) {
       const first = blog.authors[0];
       setPrimaryAuthor({
         authorType: first.authorType || 'manual',
-        memberId: typeof first.memberId === 'object' ? (first.memberId as any)._id : first.memberId || '',
+        memberId: extractMemberId(first.memberId),
         authorName: first.authorName || '',
         authorRole: first.authorRole || '',
         authorPhoto: first.authorPhoto || '',
@@ -883,14 +893,14 @@ export default function BlogManagement() {
 
       const rest = blog.authors.slice(1).map(a => ({
         authorType: a.authorType || 'manual',
-        memberId: typeof a.memberId === 'object' ? (a.memberId as any)._id : a.memberId || '',
+        memberId: extractMemberId(a.memberId),
         authorName: a.authorName || '',
         authorRole: a.authorRole || '',
         authorPhoto: a.authorPhoto || '',
       }));
       setCoAuthors(rest);
     } else {
-      const mId = typeof blog.memberId === 'object' ? (blog.memberId as any)._id : blog.memberId || '';
+      const mId = extractMemberId(blog.memberId);
       setPrimaryAuthor({
         authorType: blog.authorType || 'manual',
         memberId: mId || members[0]?._id || '',
@@ -932,7 +942,11 @@ export default function BlogManagement() {
     setIsDirty(true);
     setCoAuthors(prev => {
       const copy = [...prev];
-      copy[idx] = { ...copy[idx], [field]: val };
+      const next = { ...copy[idx], [field]: val };
+      if (field === 'authorType' && val === 'team' && !next.memberId) {
+        next.memberId = members[0]?._id || '';
+      }
+      copy[idx] = next;
       return copy;
     });
   };
@@ -955,11 +969,15 @@ export default function BlogManagement() {
 
   // Save Blog
   const handleSaveBlog = async (statusOverride?: 'Published' | 'Draft') => {
+    if (saving) return;
     const errs: Record<string, string> = {};
     if (!formTitle.trim()) errs.title = 'Title is required';
     if (!formContent.trim()) errs.content = 'Content is required';
     if (primaryAuthor.authorType === 'manual' && !primaryAuthor.authorName.trim()) {
       errs.primaryAuthor = 'Author Name is required for manual author';
+    }
+    if (primaryAuthor.authorType === 'team' && !primaryAuthor.memberId) {
+      errs.primaryAuthor = 'Please select a team member or switch to Manual author';
     }
 
     if (Object.keys(errs).length > 0) {
@@ -967,6 +985,8 @@ export default function BlogManagement() {
       triggerToast('Please fix the highlighted errors');
       return;
     }
+
+    setSaving(true);
 
     const payload: BlogPayload = {
       title: formTitle.trim(),
@@ -1030,10 +1050,14 @@ export default function BlogManagement() {
     } catch (err: any) {
       const msg = err.response?.data?.message || err.response?.data?.error || err.message || 'Failed to save blog post. Please check required fields and try again.';
       triggerToast(msg);
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteBlog(id);
       triggerToast('Blog post deleted!');
@@ -1042,6 +1066,8 @@ export default function BlogManagement() {
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message || 'Failed to delete blog post';
       triggerToast(msg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1757,17 +1783,19 @@ export default function BlogManagement() {
                   type="button"
                   className="btn-secondary"
                   style={{ color: '#ffd200', borderColor: 'rgba(255, 210, 0, 0.4)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  disabled={saving}
                   onClick={() => handleSaveBlog('Draft')}
                 >
-                  <IconSave size={14} /> Save Draft
+                  <IconSave size={14} /> {saving ? 'Saving...' : 'Save Draft'}
                 </button>
                 <button
                   type="button"
                   className="btn-primary"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                  onClick={() => handleSaveBlog('Published')}
+                  disabled={saving}
+                  onClick={() => handleSaveBlog(editingBlog ? undefined : 'Published')}
                 >
-                  <IconSend size={14} /> {editingBlog ? 'Save Changes' : 'Publish Article'}
+                  <IconSend size={14} /> {saving ? 'Saving...' : editingBlog ? 'Save Changes' : 'Publish Article'}
                 </button>
               </div>
             </div>
@@ -1800,7 +1828,7 @@ export default function BlogManagement() {
               const cover = parseBlogCover(previewModalBlog.featuredImage, previewModalBlog.title);
               return cover.src ? (
                 <img
-                  src={cover.src}
+                  src={resolveMediaUrl(cover.src)}
                   alt={cover.alt || previewModalBlog.title}
                   style={{
                     width: '100%',

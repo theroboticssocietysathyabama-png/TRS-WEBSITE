@@ -338,7 +338,8 @@ const css = `
 
 .tm-default-strip {
   position: absolute;
-  inset-x: 0;
+  left: 0;
+  right: 0;
   bottom: 0;
   z-index: 4;
   padding: 2.5rem 1.4rem 1.2rem;
@@ -613,6 +614,7 @@ import { fetchSiteData } from '../../services/website/websiteService';
 import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from '../../content/aboutContent';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
+import type { FacultyMember } from '../../types';
 
 const WE_ARE_TRS_PARAGRAPHS = [
   "The Robotics Society Sathyabama is a dynamic convergence of engineering, innovation, and intellectual curiosity.",
@@ -668,7 +670,8 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
       rafId = requestAnimationFrame(updateCounter);
     };
 
-    if (typeof IntersectionObserver === 'undefined') {
+    if (animatedRef.current || typeof IntersectionObserver === 'undefined') {
+      animatedRef.current = true;
       animate();
       return () => {
         if (rafId) cancelAnimationFrame(rafId);
@@ -686,13 +689,8 @@ function StatCounter({ value, className = "ab-statVal" }: { value: string; class
       { threshold: 0.15, rootMargin: '50px' }
     );
 
+    setDisplayValue(safeVal);
     observer.observe(el);
-
-    if (animatedRef.current) {
-      animate();
-    } else {
-      setDisplayValue(safeVal);
-    }
 
     return () => {
       observer.disconnect();
@@ -732,6 +730,7 @@ export default function About() {
       }
 
       setContent(next);
+      setBrokenPhotos({});
       setDataLoaded(true);
     }).catch(() => {
       if (isMounted) setDataLoaded(true);
@@ -750,24 +749,123 @@ export default function About() {
   };
 
   const getFacultyInitials = (nameStr: string) => {
-    const clean = nameStr.replace(/^Dr\.?\s*/i, '').trim();
+    const clean = nameStr.replace(/^(?:Dr|Ms|Mrs|Mr)\.?\s*/i, '').trim();
     const parts = clean.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
+    if (parts.length >= 3) {
+      return (parts[0][0] + parts[1][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    if (parts.length === 2) {
       return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
     return clean.slice(0, 2).toUpperCase() || 'FC';
+  };
+
+  const getSafeExternalHref = (url?: string): string | null => {
+    const trimmed = (url || '').trim();
+    if (!trimmed) return null;
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return null;
   };
 
   const handlePhotoError = (id: string) => {
     setBrokenPhotos(prev => ({ ...prev, [id]: true }));
   };
 
+  const renderFacultyCard = (member: FacultyMember, cardId: string, fallbackRole: string) => {
+    const isTapped = tappedFacultyId === cardId;
+    const initials = getFacultyInitials(member.name);
+    const isBroken = brokenPhotos[cardId];
+    const roleColorClass = getRoleColorClass(member.role || fallbackRole);
+    const safeLinkedin = getSafeExternalHref(member.linkedin);
+
+    return (
+      <div
+        key={cardId}
+        className={`tm-card ${isTapped ? 'is-tapped' : ''}`}
+        data-reveal-item
+        data-reveal="up"
+        data-hover-tilt
+        tabIndex={0}
+        role="button"
+        aria-label={`${member.name}, ${member.role || fallbackRole}`}
+        onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setTappedFacultyId(isTapped ? null : cardId);
+          }
+        }}
+      >
+        {member.photo && !isBroken ? (
+          <img
+            src={resolveMediaUrl(member.photo)}
+            alt={member.name}
+            className="tm-card-photo"
+            loading="lazy"
+            onError={() => handlePhotoError(cardId)}
+          />
+        ) : (
+          <div className="tm-card-initials">{initials || 'FC'}</div>
+        )}
+
+        <div className="tm-default-strip">
+          <h3 className="tm-member-name">{member.name}</h3>
+          <div className={`tm-member-role ${roleColorClass}`}>{member.role || fallbackRole}</div>
+          {(member.email || safeLinkedin) && (
+            <div className="tm-social-row" style={{ marginTop: '0.6rem' }}>
+              {member.email && (
+                <a href={`mailto:${member.email}`} className="tm-glass-btn email" title="Email" onClick={e => e.stopPropagation()}>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                  </svg>
+                </a>
+              )}
+              {safeLinkedin && (
+                <a href={safeLinkedin} target="_blank" rel="noopener noreferrer" className="tm-glass-btn linkedin" title="LinkedIn" onClick={e => e.stopPropagation()}>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
+                  </svg>
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="tm-hover-overlay">
+          <h3 className="tm-member-name">{member.name}</h3>
+          <div className={`tm-member-role ${roleColorClass}`}>{member.role || fallbackRole}</div>
+          {member.dept && <div className="tm-member-dept">{member.dept}</div>}
+          <div className="tm-member-team">The Robotics Society — Sathyabama</div>
+          {(member.email || safeLinkedin) && (
+            <div className="tm-social-row" style={{ marginTop: '0.8rem' }}>
+              {member.email && (
+                <a href={`mailto:${member.email}`} className="tm-glass-btn email" title="Email" onClick={e => e.stopPropagation()}>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+                  </svg>
+                </a>
+              )}
+              {safeLinkedin && (
+                <a href={safeLinkedin} target="_blank" rel="noopener noreferrer" className="tm-glass-btn linkedin" title="LinkedIn" onClick={e => e.stopPropagation()}>
+                  <svg viewBox="0 0 24 24">
+                    <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
+                  </svg>
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const patrons = content.faculty?.patrons || [];
   const convenors = content.faculty?.convenors || [];
   const coordinators = content.faculty?.coordinators || [];
 
   // Dedicated standalone video or media item from content.hero.media
   const activeMediaItem = content.hero.media?.find(m => m.type === 'video') || content.hero.media?.[0];
-  const videoSrc = activeMediaItem ? resolveMediaUrl(activeMediaItem.src) : '/api/media/6a8db6424fa8ec018f80f2bd';
+  const videoSrc = resolveMediaUrl(activeMediaItem ? activeMediaItem.src : '/api/media/6a8db6424fa8ec018f80f2bd');
 
   useEffect(() => {
     const v = videoRef.current;
@@ -900,11 +998,26 @@ export default function About() {
         </div>
       </section>
 
-      {/* ── 4. Faculty Section (Convenor + Coordinators + View Our Team) ── */}
+      {/* ── 4. Leadership Section (Patrons + Convenor + Coordinators) ── */}
       <section id="faculty-section" className={`section section-dark`}>
         <div className="container">
+          {patrons.length > 0 && (
+            <>
+              <div data-reveal="up">
+                <span className={"ab-sectionTag"}>{content.faculty?.patronTag || '◈ Institutional Leadership'}</span>
+                <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+                  {content.faculty?.patronTitlePrefix || 'Chief'} <span className="accent">{content.faculty?.patronTitleAccent || 'Patrons'}</span>
+                </h2>
+              </div>
+
+              <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '1.5rem' }}>
+                {patrons.map((member, idx) => renderFacultyCard(member, `patron-${idx}`, 'Patron'))}
+              </div>
+            </>
+          )}
+
           {/* Faculty Convenor */}
-          <div data-reveal="up">
+          <div data-reveal="up" style={{ marginTop: patrons.length > 0 ? '4.5rem' : undefined }}>
             <span className={"ab-sectionTag"}>{content.faculty?.convenorTag || '◈ Institutional Leadership'}</span>
             <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
               {content.faculty?.convenorTitlePrefix || 'Faculty'} <span className="accent">{content.faculty?.convenorTitleAccent || 'Convenor'}</span>
@@ -912,131 +1025,7 @@ export default function About() {
           </div>
 
           <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '1.5rem' }}>
-            {convenors.map((member, idx) => {
-              const cardId = `convenor-${idx}`;
-              const isTapped = tappedFacultyId === cardId;
-              const initials = getFacultyInitials(member.name);
-              const isBroken = brokenPhotos[cardId];
-              const roleColorClass = getRoleColorClass(member.role || 'Convenor');
-
-              return (
-                <div
-                  key={cardId}
-                  className={`tm-card ${isTapped ? 'is-tapped' : ''}`}
-                  data-reveal-item
-                  data-reveal="up"
-                  data-hover-tilt
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${member.name}, ${member.role || 'Faculty Convenor'}`}
-                  onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setTappedFacultyId(isTapped ? null : cardId);
-                    }
-                  }}
-                >
-                  {/* Photo Background / Initials */}
-                  {member.photo && !isBroken ? (
-                    <img
-                      src={resolveMediaUrl(member.photo)}
-                      alt={member.name}
-                      className="tm-card-photo"
-                      loading="lazy"
-                      onError={() => handlePhotoError(cardId)}
-                    />
-                  ) : (
-                    <div className="tm-card-initials">{initials || 'FC'}</div>
-                  )}
-
-                  {/* Default State Bottom Strip */}
-                  <div className="tm-default-strip">
-                    <h3 className="tm-member-name">{member.name}</h3>
-                    <div className={`tm-member-role ${roleColorClass}`}>
-                      {member.role || 'Faculty Convenor'}
-                    </div>
-                    {(member.email || member.linkedin) && (
-                      <div className="tm-social-row" style={{ marginTop: '0.6rem' }}>
-                        {member.email && (
-                          <a
-                            href={`mailto:${member.email}`}
-                            className="tm-glass-btn email"
-                            title="Email"
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <svg viewBox="0 0 24 24">
-                              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                            </svg>
-                          </a>
-                        )}
-                        {member.linkedin && (
-                          <a
-                            href={member.linkedin}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tm-glass-btn linkedin"
-                            title="LinkedIn"
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <svg viewBox="0 0 24 24">
-                              <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
-                            </svg>
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Translucent Hover Overlay */}
-                  <div className="tm-hover-overlay">
-                    <h3 className="tm-member-name">{member.name}</h3>
-                    <div className={`tm-member-role ${roleColorClass}`}>
-                      {member.role || 'Faculty Convenor'}
-                    </div>
-                    {member.dept && (
-                      <div className="tm-member-dept">
-                        {member.dept}
-                      </div>
-                    )}
-                    <div className="tm-member-team">
-                      The Robotics Society — Sathyabama
-                    </div>
-
-                    {(member.email || member.linkedin) && (
-                      <div className="tm-social-row" style={{ marginTop: '0.8rem' }}>
-                        {member.email && (
-                          <a
-                            href={`mailto:${member.email}`}
-                            className="tm-glass-btn email"
-                            title="Email"
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <svg viewBox="0 0 24 24">
-                              <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                            </svg>
-                          </a>
-                        )}
-                        {member.linkedin && (
-                          <a
-                            href={member.linkedin}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tm-glass-btn linkedin"
-                            title="LinkedIn"
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <svg viewBox="0 0 24 24">
-                              <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
-                            </svg>
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {convenors.map((member, idx) => renderFacultyCard(member, `convenor-${idx}`, 'Faculty Convenor'))}
           </div>
 
           {/* Faculty Coordinators */}
@@ -1049,131 +1038,7 @@ export default function About() {
               </div>
 
               <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '2rem' }}>
-                {coordinators.map((member, idx) => {
-                  const cardId = `coordinator-${idx}`;
-                  const isTapped = tappedFacultyId === cardId;
-                  const initials = getFacultyInitials(member.name);
-                  const isBroken = brokenPhotos[cardId];
-                  const roleColorClass = getRoleColorClass(member.role || 'Coordinator');
-
-                  return (
-                    <div
-                      key={cardId}
-                      className={`tm-card ${isTapped ? 'is-tapped' : ''}`}
-                      data-reveal-item
-                      data-reveal="up"
-                      data-hover-tilt
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`${member.name}, ${member.role || 'Faculty Coordinator'}`}
-                      onClick={() => setTappedFacultyId(isTapped ? null : cardId)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setTappedFacultyId(isTapped ? null : cardId);
-                        }
-                      }}
-                    >
-                      {/* Photo Background / Initials */}
-                      {member.photo && !isBroken ? (
-                        <img
-                          src={resolveMediaUrl(member.photo)}
-                          alt={member.name}
-                          className="tm-card-photo"
-                          loading="lazy"
-                          onError={() => handlePhotoError(cardId)}
-                        />
-                      ) : (
-                        <div className="tm-card-initials">{initials || 'CO'}</div>
-                      )}
-
-                      {/* Default State Bottom Strip */}
-                      <div className="tm-default-strip">
-                        <h3 className="tm-member-name">{member.name}</h3>
-                        <div className={`tm-member-role ${roleColorClass}`}>
-                          {member.role || 'Faculty Coordinator'}
-                        </div>
-                        {(member.email || member.linkedin) && (
-                          <div className="tm-social-row" style={{ marginTop: '0.6rem' }}>
-                            {member.email && (
-                              <a
-                                href={`mailto:${member.email}`}
-                                className="tm-glass-btn email"
-                                title="Email"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <svg viewBox="0 0 24 24">
-                                  <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                                </svg>
-                              </a>
-                            )}
-                            {member.linkedin && (
-                              <a
-                                href={member.linkedin}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="tm-glass-btn linkedin"
-                                title="LinkedIn"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <svg viewBox="0 0 24 24">
-                                  <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
-                                </svg>
-                              </a>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Translucent Hover Overlay */}
-                      <div className="tm-hover-overlay">
-                        <h3 className="tm-member-name">{member.name}</h3>
-                        <div className={`tm-member-role ${roleColorClass}`}>
-                          {member.role || 'Faculty Coordinator'}
-                        </div>
-                        {member.dept && (
-                          <div className="tm-member-dept">
-                            {member.dept}
-                          </div>
-                        )}
-                        <div className="tm-member-team">
-                          The Robotics Society — Sathyabama
-                        </div>
-
-                        {(member.email || member.linkedin) && (
-                          <div className="tm-social-row" style={{ marginTop: '0.8rem' }}>
-                            {member.email && (
-                              <a
-                                href={`mailto:${member.email}`}
-                                className="tm-glass-btn email"
-                                title="Email"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <svg viewBox="0 0 24 24">
-                                  <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-                                </svg>
-                              </a>
-                            )}
-                            {member.linkedin && (
-                              <a
-                                href={member.linkedin}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="tm-glass-btn linkedin"
-                                title="LinkedIn"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                <svg viewBox="0 0 24 24">
-                                  <path d="M19 0H5a5 5 0 0 0-5 5v14a5 5 0 0 0 5 5h14a5 5 0 0 0 5-5V5a5 5 0 0 0-5-5zM8 19H5V8h3v11zM6.5 6.732c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V8h3v1.765c1.396-2.586 7-2.777 7 2.476V19z"/>
-                                </svg>
-                              </a>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                {coordinators.map((member, idx) => renderFacultyCard(member, `coordinator-${idx}`, 'Faculty Coordinator'))}
               </div>
             </>
           )}

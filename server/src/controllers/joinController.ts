@@ -3,8 +3,133 @@ import JoinRequest from '../models/JoinRequest';
 import MediaAsset from '../models/MediaAsset';
 import SiteData from '../models/SiteData';
 import { sendJoinConfirmationEmail } from '../utils/email';
+import { sanitizeFilename } from '../utils/fileSignatures';
 
 const FIXED_RECRUITMENT_FEE = 650;
+
+export function detectResumeContentType(buffer: Buffer, fileName: string): string | null {
+  if (!buffer || buffer.length < 4) return null;
+  const lowerName = (fileName || '').toLowerCase();
+
+  // PDF magic bytes: %PDF-
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
+    if (!lowerName || lowerName.endsWith('.pdf')) return 'application/pdf';
+    return null;
+  }
+
+  // DOCX (ZIP/OOXML) magic bytes: PK\x03\x04 + OOXML structural markers ([Content_Types].xml or word/)
+  if (buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04) {
+    if (
+      lowerName.endsWith('.docx') &&
+      (buffer.includes(Buffer.from('[Content_Types].xml')) || buffer.includes(Buffer.from('word/')))
+    ) {
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    return null;
+  }
+
+  // Legacy DOC (OLE2 Compound File) magic bytes: D0 CF 11 E0 A1 B1 1A E1
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0xd0 &&
+    buffer[1] === 0xcf &&
+    buffer[2] === 0x11 &&
+    buffer[3] === 0xe0 &&
+    buffer[4] === 0xa1 &&
+    buffer[5] === 0xb1 &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0xe1
+  ) {
+    if (lowerName.endsWith('.doc')) {
+      return 'application/msword';
+    }
+    return null;
+  }
+
+  return null;
+}
+
+function asTrimmedString(val: unknown): string {
+  return typeof val === 'string' ? val.trim() : '';
+}
+
+export const VALID_RECRUITMENT_TEAMS = [
+  'Technical',
+  'Research and Development',
+  'Management',
+  'Design & Media',
+  'Logistics',
+] as const;
+
+export function normalizeRecruitmentTeam(raw: string): string | null {
+  const clean = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!clean) return null;
+  if (clean === 'admin') return '__ADMIN__';
+  if (
+    /^technical\s*[-–—]?\s*(research\s*(and|&)\s*development|r\s*&\s*d)$/.test(clean) ||
+    clean === 'research and development' ||
+    clean === 'research & development' ||
+    clean === 'r&d'
+  ) {
+    return 'Research and Development';
+  }
+  if (
+    clean === 'design & media' ||
+    clean === 'design and media' ||
+    clean === 'design' ||
+    clean === 'media'
+  ) {
+    return 'Design & Media';
+  }
+  if (clean === 'technical' || clean === 'tech') {
+    return 'Technical';
+  }
+  if (clean === 'management' || clean === 'mgmt') {
+    return 'Management';
+  }
+  if (clean === 'logistics' || clean === 'logistic') {
+    return 'Logistics';
+  }
+  return null;
+}
+
+export function parseRequestedTeams(teamsInput: unknown, teamInput: unknown): string[] {
+  const rawSource = teamsInput !== undefined && teamsInput !== null && teamsInput !== ''
+    ? teamsInput
+    : teamInput;
+
+  const collected: string[] = [];
+
+  const pushFromValue = (val: unknown) => {
+    if (Array.isArray(val)) {
+      for (const item of val) {
+        pushFromValue(item);
+      }
+      return;
+    }
+    if (typeof val !== 'string') return;
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          pushFromValue(parsed);
+          return;
+        }
+      } catch {
+        // Fall through to comma split
+      }
+    }
+    for (const part of trimmed.split(',')) {
+      const cleanPart = part.trim();
+      if (cleanPart) collected.push(cleanPart);
+    }
+  };
+
+  pushFromValue(rawSource);
+  return collected;
+}
 
 /**
  * Check recruitment status from database. Default to open (true) with ₹650 fee.
@@ -12,9 +137,9 @@ const FIXED_RECRUITMENT_FEE = 650;
 export async function checkRecruitmentStatus(): Promise<{ isOpen: boolean; fee: number }> {
   try {
     const doc = await SiteData.findOne({ key: 'recruitment_status' }).lean();
-    if (!doc || typeof doc.value !== 'object') {
+    if (!doc || !doc.value || typeof doc.value !== 'object') {
       const legacyDoc = await SiteData.findOne({ key: 'recruitment' }).lean();
-      if (legacyDoc && typeof legacyDoc.value === 'object') {
+      if (legacyDoc && legacyDoc.value && typeof legacyDoc.value === 'object') {
         const legacyVal = legacyDoc.value as { isOpen?: boolean; fee?: number };
         return {
           isOpen: legacyVal.isOpen !== false,
@@ -61,24 +186,18 @@ export async function toggleRecruitmentStatus(req: Request, res: Response): Prom
 
     const payload = { isOpen, fee: FIXED_RECRUITMENT_FEE, updatedAt: new Date() };
 
-    let doc = await SiteData.findOne({ key: 'recruitment_status' });
-    if (!doc) {
-      doc = new SiteData({ key: 'recruitment_status', value: payload });
-    } else {
-      doc.value = payload;
-      doc.markModified('value');
-    }
-    await doc.save();
-
-    // Also mirror to 'recruitment' key for compatibility
-    let legacy = await SiteData.findOne({ key: 'recruitment' });
-    if (!legacy) {
-      legacy = new SiteData({ key: 'recruitment', value: payload });
-    } else {
-      legacy.value = payload;
-      legacy.markModified('value');
-    }
-    await legacy.save();
+    await Promise.all([
+      SiteData.findOneAndUpdate(
+        { key: 'recruitment_status' },
+        { $set: { value: payload } },
+        { upsert: true, returnDocument: 'after', runValidators: true }
+      ),
+      SiteData.findOneAndUpdate(
+        { key: 'recruitment' },
+        { $set: { value: payload } },
+        { upsert: true, returnDocument: 'after', runValidators: true }
+      ),
+    ]);
 
     res.json({
       message: `Recruitment ${isOpen ? 'opened' : 'closed'} successfully.`,
@@ -107,136 +226,178 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
 
     const {
       name,
+      registerNumber,
+      regNo,
+      registerNo,
       email,
       phone,
       year,
       branch,
       team,
+      teams,
       skills,
       interestReason,
       reason,
       linkedinUrl,
       githubUrl,
     } = req.body;
-    const finalReason = (interestReason || reason || '').trim();
+    const cleanName = asTrimmedString(name);
+    const finalRegisterNumber = asTrimmedString(registerNumber ?? regNo ?? registerNo);
+    const cleanEmail = asTrimmedString(email);
+    const cleanPhone = asTrimmedString(phone);
+    const cleanYear = asTrimmedString(year);
+    const cleanBranch = asTrimmedString(branch);
+    const cleanSkills = asTrimmedString(skills);
+    const finalReason = asTrimmedString(interestReason) || asTrimmedString(reason);
 
-    // 2. Validate mandatory fields
-    if (!name || !name.trim()) {
+    // 2. Validate mandatory fields & schema length bounds
+    if (!cleanName) {
       res.status(400).json({ message: 'Full Name is required.' });
       return;
     }
-    if (!email || !email.trim()) {
+    if (cleanName.length > 120) {
+      res.status(400).json({ message: 'Full Name must be 120 characters or fewer.' });
+      return;
+    }
+    if (!finalRegisterNumber) {
+      res.status(400).json({ message: 'Register Number is required.' });
+      return;
+    }
+    if (finalRegisterNumber.length > 50) {
+      res.status(400).json({ message: 'Register Number must be 50 characters or fewer.' });
+      return;
+    }
+    if (!cleanEmail) {
       res.status(400).json({ message: 'Email address is required.' });
       return;
     }
-    if (!phone || !phone.trim()) {
+    if (cleanEmail.length > 150) {
+      res.status(400).json({ message: 'Email address must be 150 characters or fewer.' });
+      return;
+    }
+    if (!cleanPhone) {
       res.status(400).json({ message: 'Phone Number is required.' });
       return;
     }
-    if (!year || !year.trim()) {
+    if (cleanPhone.length > 25) {
+      res.status(400).json({ message: 'Phone Number must be 25 characters or fewer.' });
+      return;
+    }
+    if (!cleanYear) {
       res.status(400).json({ message: 'Year of Study is required.' });
       return;
     }
-    if (!branch || !branch.trim()) {
+    if (!cleanBranch) {
       res.status(400).json({ message: 'Branch / Department is required.' });
       return;
     }
-    if (!team || !team.trim()) {
-      res.status(400).json({ message: 'Team selection is required.' });
+    if (cleanBranch.length > 120) {
+      res.status(400).json({ message: 'Branch / Department must be 120 characters or fewer.' });
+      return;
+    }
+    const rawTeams = parseRequestedTeams(teams, team);
+    if (rawTeams.length === 0) {
+      res.status(400).json({ message: 'Please select at least one preferred team.' });
       return;
     }
 
-    const teamClean = team.trim();
-    if (teamClean.toLowerCase() === 'admin') {
-      res.status(400).json({
-        message: 'The Admin team is not open for public recruitment. Please select one of the recruitment teams: Technical, Management, Design & Media, or Logistics.',
-      });
-      return;
+    const normalizedTeams: string[] = [];
+    for (const rawTeam of rawTeams) {
+      const normalized = normalizeRecruitmentTeam(rawTeam);
+      if (normalized === '__ADMIN__') {
+        res.status(400).json({
+          message: `The Admin team is not open for public recruitment. Please select from: ${VALID_RECRUITMENT_TEAMS.join(', ')}.`,
+        });
+        return;
+      }
+      if (!normalized || !(VALID_RECRUITMENT_TEAMS as readonly string[]).includes(normalized)) {
+        res.status(400).json({
+          message: `Selected team(s) must be from the recruitment teams: ${VALID_RECRUITMENT_TEAMS.join(', ')}`,
+        });
+        return;
+      }
+      if (!normalizedTeams.includes(normalized)) {
+        normalizedTeams.push(normalized);
+      }
     }
 
-    const validRecruitmentTeams = ['Technical', 'Management', 'Design & Media', 'Logistics'];
-    let normalizedTeam = teamClean;
-    if (
-      normalizedTeam.toLowerCase() === 'design & media' ||
-      normalizedTeam.toLowerCase() === 'design and media' ||
-      normalizedTeam.toLowerCase() === 'design' ||
-      normalizedTeam.toLowerCase() === 'media'
-    ) {
-      normalizedTeam = 'Design & Media';
-    } else if (normalizedTeam.toLowerCase() === 'technical' || normalizedTeam.toLowerCase() === 'tech') {
-      normalizedTeam = 'Technical';
-    } else if (normalizedTeam.toLowerCase() === 'management' || normalizedTeam.toLowerCase() === 'mgmt') {
-      normalizedTeam = 'Management';
-    } else if (normalizedTeam.toLowerCase() === 'logistics') {
-      normalizedTeam = 'Logistics';
-    }
+    const normalizedTeamSummary = normalizedTeams.join(', ');
 
-    if (!validRecruitmentTeams.includes(normalizedTeam)) {
-      res.status(400).json({
-        message: `Selected team must be one of the recruitment teams: ${validRecruitmentTeams.join(', ')}`,
-      });
-      return;
-    }
-
-    if (!skills || !skills.trim()) {
+    if (!cleanSkills) {
       res.status(400).json({ message: 'Skills & Capabilities are required.' });
+      return;
+    }
+    if (cleanSkills.length > 1000) {
+      res.status(400).json({ message: 'Skills & Capabilities must be 1000 characters or fewer.' });
       return;
     }
     if (!finalReason) {
       res.status(400).json({ message: 'Explanation of your interest in the selected team is required.' });
       return;
     }
+    if (finalReason.length > 3000) {
+      res.status(400).json({ message: 'Statement of interest must be 3000 characters or fewer.' });
+      return;
+    }
 
     // 3. Format validations
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
+    if (!emailRegex.test(cleanEmail)) {
       res.status(400).json({ message: 'Invalid email address format.' });
       return;
     }
 
-    const phoneDigits = phone.replace(/\D/g, '');
+    const phoneDigits = cleanPhone.replace(/\D/g, '');
     if (phoneDigits.length < 10) {
       res.status(400).json({ message: 'Please provide a valid 10-digit phone number.' });
       return;
     }
 
-    // Optional LinkedIn URL Validation
-    let cleanLinkedIn = (linkedinUrl || '').trim();
+    // Optional LinkedIn URL Validation (strict hostname check)
+    let cleanLinkedIn = asTrimmedString(linkedinUrl);
     if (cleanLinkedIn) {
       const urlToTest = /^https?:\/\//i.test(cleanLinkedIn) ? cleanLinkedIn : `https://${cleanLinkedIn}`;
       try {
         const parsed = new URL(urlToTest);
-        if (!parsed.hostname.toLowerCase().includes('linkedin.com')) {
+        const host = parsed.hostname.toLowerCase();
+        if (
+          (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+          (host !== 'linkedin.com' && !host.endsWith('.linkedin.com'))
+        ) {
           res.status(400).json({ message: 'Please provide a valid LinkedIn profile URL (e.g. https://www.linkedin.com/in/username).' });
           return;
         }
-        cleanLinkedIn = urlToTest;
+        cleanLinkedIn = parsed.toString();
       } catch {
         res.status(400).json({ message: 'Please provide a valid LinkedIn profile URL.' });
         return;
       }
     }
 
-    // Optional GitHub URL Validation
-    let cleanGitHub = (githubUrl || '').trim();
+    // Optional GitHub URL Validation (strict hostname check)
+    let cleanGitHub = asTrimmedString(githubUrl);
     if (cleanGitHub) {
       const urlToTest = /^https?:\/\//i.test(cleanGitHub) ? cleanGitHub : `https://${cleanGitHub}`;
       try {
         const parsed = new URL(urlToTest);
-        if (!parsed.hostname.toLowerCase().includes('github.com')) {
+        const host = parsed.hostname.toLowerCase();
+        if (
+          (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+          (host !== 'github.com' && host !== 'www.github.com')
+        ) {
           res.status(400).json({ message: 'Please provide a valid GitHub profile URL (e.g. https://github.com/username).' });
           return;
         }
-        cleanGitHub = urlToTest;
+        cleanGitHub = parsed.toString();
       } catch {
         res.status(400).json({ message: 'Please provide a valid GitHub profile URL.' });
         return;
       }
     }
 
-    // 4. Resume handling (Optional)
-    let resumeUrl = (req.body.resumeUrl || '').trim();
-    let resumeName = (req.body.resumeName || '').trim();
+    // 4. Validate resume payload BEFORE checking DB / saving assets
+    let pendingResume: { originalName: string; contentType: string; buffer: Buffer } | null = null;
+    const requestedResumeName = asTrimmedString(req.body.resumeName);
 
     if (req.file) {
       const allowedExt = /\.(pdf|doc|docx)$/i;
@@ -250,87 +411,120 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
         return;
       }
 
-      const asset = new MediaAsset({
-        originalName: req.file.originalname,
-        contentType: req.file.mimetype || 'application/pdf',
-        size: req.file.size,
-        data: req.file.buffer,
-      });
-      await asset.save();
-      resumeUrl = `/api/media/${asset._id}`;
-      resumeName = req.file.originalname;
-    } else if (req.body.resumeDataUrl || req.body.resumeBase64) {
-      // Decode DataURL / Base64 fallback if provided (strictly allow PDF/DOC/DOCX MIME types)
-      const ALLOWED_RESUME_MIMES = new Set([
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      ]);
-      try {
-        const rawStr = String(req.body.resumeDataUrl || req.body.resumeBase64);
-        const matches = rawStr.match(/^data:([A-Za-z0-9.+/-]+);base64,(.+)$/);
-        let mime = 'application/pdf';
-        let buffer: Buffer;
-
-        if (matches && matches.length === 3) {
-          mime = matches[1].toLowerCase();
-          if (!ALLOWED_RESUME_MIMES.has(mime)) {
-            res.status(400).json({ message: 'Invalid resume MIME type. Only PDF, DOC, and DOCX are allowed.' });
-            return;
-          }
-          buffer = Buffer.from(matches[2], 'base64');
-        } else {
-          buffer = Buffer.from(rawStr, 'base64');
-        }
-
-        if (buffer.length > 10 * 1024 * 1024) {
-          res.status(400).json({ message: 'Resume file must be under 10MB.' });
-          return;
-        }
-
-        const asset = new MediaAsset({
-          originalName: resumeName || 'Resume.pdf',
-          contentType: mime,
-          size: buffer.length,
-          data: buffer,
-        });
-        await asset.save();
-        resumeUrl = `/api/media/${asset._id}`;
-        if (!resumeName) resumeName = 'Resume.pdf';
-      } catch (err) {
-        console.error('Error saving base64 resume:', err);
+      const detectedMime = detectResumeContentType(req.file.buffer, req.file.originalname);
+      if (!detectedMime) {
+        res.status(400).json({ message: 'Invalid or corrupted resume file. Only genuine PDF, DOC, and DOCX files are allowed.' });
+        return;
       }
+
+      pendingResume = {
+        originalName: sanitizeFilename(req.file.originalname, 'resume.pdf'),
+        contentType: detectedMime,
+        buffer: req.file.buffer,
+      };
+    } else if (req.body.resumeDataUrl || req.body.resumeBase64) {
+      const rawStr = typeof req.body.resumeDataUrl === 'string'
+        ? req.body.resumeDataUrl
+        : typeof req.body.resumeBase64 === 'string'
+        ? req.body.resumeBase64
+        : '';
+
+      if (rawStr.length > 14 * 1024 * 1024) {
+        res.status(413).json({ message: 'Resume file must be under 10MB.' });
+        return;
+      }
+
+      const matches = rawStr.match(/^data:([A-Za-z0-9.+/-]*);base64,(.+)$/);
+      if (!matches || matches.length !== 3) {
+        res.status(400).json({ message: 'Invalid resume payload format.' });
+        return;
+      }
+
+      const buffer = Buffer.from(matches[2], 'base64');
+      if (buffer.length === 0 || buffer.length > 10 * 1024 * 1024) {
+        res.status(400).json({ message: 'Resume file must be under 10MB.' });
+        return;
+      }
+
+      const safeFileName = sanitizeFilename(
+        requestedResumeName && /\.(pdf|doc|docx)$/i.test(requestedResumeName)
+          ? requestedResumeName
+          : 'Resume.pdf',
+        'Resume.pdf'
+      );
+      const detectedMime = detectResumeContentType(buffer, safeFileName);
+      if (!detectedMime) {
+        res.status(400).json({ message: 'Invalid or corrupted resume file. Only genuine PDF, DOC, and DOCX files are allowed.' });
+        return;
+      }
+
+      pendingResume = {
+        originalName: safeFileName,
+        contentType: detectedMime,
+        buffer,
+      };
     }
 
-    // 5. Check for duplicate application by email
-    const existing = await JoinRequest.findOne({ email: email.toLowerCase().trim() }).select('_id').lean();
+    // 5. Check for duplicate application by email BEFORE persisting any MediaAsset
+    const existing = await JoinRequest.findOne({ email: cleanEmail.toLowerCase() }).select('_id').lean();
     if (existing) {
       res.status(400).json({ message: 'An application with this email has already been submitted.' });
       return;
     }
 
-    // 6. Create database entry with fixed ₹650 fee
+    // 6. Persist private MediaAsset (if resume attached) and JoinRequest with rollback on failure
+    let resumeUrl = '';
+    let resumeName = '';
+    let savedAssetId: unknown = null;
+
+    if (pendingResume) {
+      const asset = new MediaAsset({
+        originalName: pendingResume.originalName,
+        contentType: pendingResume.contentType,
+        size: pendingResume.buffer.length,
+        data: pendingResume.buffer,
+        isPrivate: true,
+      });
+      await asset.save();
+      savedAssetId = asset._id;
+      resumeUrl = `/api/media/${asset._id}`;
+      resumeName = pendingResume.originalName;
+    }
+
     const joinRequest = new JoinRequest({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      phone: phone.trim(),
-      year: year.trim(),
-      branch: branch.trim(),
-      team: normalizedTeam,
-      skills: skills.trim(),
+      name: cleanName,
+      registerNumber: finalRegisterNumber,
+      email: cleanEmail.toLowerCase(),
+      phone: cleanPhone,
+      year: cleanYear,
+      branch: cleanBranch,
+      team: normalizedTeamSummary,
+      teams: normalizedTeams,
+      skills: cleanSkills,
       interestReason: finalReason,
       reason: finalReason,
       linkedinUrl: cleanLinkedIn,
       githubUrl: cleanGitHub,
-      resumeUrl: resumeUrl || '',
-      resumeName: resumeName || '',
+      resumeUrl,
+      resumeName,
       feeAmount: FIXED_RECRUITMENT_FEE,
     });
 
-    await joinRequest.save();
+    try {
+      await joinRequest.save();
+    } catch (saveErr: any) {
+      if (savedAssetId) {
+        await MediaAsset.findByIdAndDelete(savedAssetId).catch(() => {});
+      }
+      if (saveErr?.code === 11000) {
+        res.status(400).json({ message: 'An application with this email has already been submitted.' });
+        return;
+      }
+      throw saveErr;
+    }
 
     // 7. Trigger email send (asynchronous)
-    sendJoinConfirmationEmail(email.trim(), name.trim()).catch(err => {
+    sendJoinConfirmationEmail(cleanEmail, cleanName).catch(err => {
       console.error('Asynchronous email trigger failed:', err);
     });
 
@@ -352,7 +546,20 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
 export async function getJoinRequests(req: Request, res: Response): Promise<void> {
   try {
     const requests = await JoinRequest.find().sort({ createdAt: -1 }).lean();
-    res.json(requests);
+    const formatted = requests.map(r => {
+      const teamsList =
+        Array.isArray(r.teams) && r.teams.length > 0
+          ? r.teams
+          : typeof r.team === 'string' && r.team.trim()
+          ? r.team.split(',').map(t => t.trim()).filter(Boolean)
+          : [];
+      return {
+        ...r,
+        teams: teamsList,
+        team: r.team || teamsList.join(', '),
+      };
+    });
+    res.json(formatted);
   } catch (error) {
     console.error('Error fetching join requests:', error);
     res.status(500).json({ message: 'Server error while fetching applications.' });

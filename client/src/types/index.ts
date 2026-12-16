@@ -29,6 +29,18 @@ export interface BlogPost {
   photo?: string;
 }
 
+export interface EventCoordinator {
+  _id?: string;
+  memberId?: string;
+  name?: string;
+  role?: string;
+  phone?: string;
+  email?: string;
+  photo?: string;
+  division?: string;
+  team?: string;
+}
+
 export interface ClubEvent {
   _id: string;
   title: string;
@@ -45,7 +57,7 @@ export interface ClubEvent {
   regLink?: string;
   regClosed?: boolean;
   photo?: string;
-  coordinators?: any[];
+  coordinators?: EventCoordinator[];
 }
 
 export interface GalleryPhoto {
@@ -133,11 +145,15 @@ export interface FacultyMember {
 }
 
 export interface AboutFacultyContent {
+  patronTag?: string;
+  patronTitlePrefix?: string;
+  patronTitleAccent?: string;
   convenorTag?: string;
   convenorTitlePrefix?: string;
   convenorTitleAccent?: string;
   coordinatorsTitlePrefix?: string;
   coordinatorsTitleAccent?: string;
+  patrons: FacultyMember[];
   convenors: FacultyMember[];
   coordinators: FacultyMember[];
 }
@@ -190,7 +206,7 @@ export interface TeamBackgroundConfig {
 export interface AdminUser {
   email: string;
   name: string;
-  token: string;
+  role?: 'superadmin' | 'admin' | 'editor' | 'viewer' | 'user';
 }
 
 export interface LoginPayload {
