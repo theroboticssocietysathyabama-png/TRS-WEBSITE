@@ -1,4 +1,4 @@
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { UPLOAD_TIMEOUT_MS } from '../axiosInstance';
 import type { AboutHeroMediaItem } from '../../types';
 
 interface MediaUploadResponse {
@@ -10,7 +10,7 @@ export async function uploadMediaFiles(files: File[]): Promise<AboutHeroMediaIte
   files.forEach(file => form.append('files', file));
 
   const { data } = await axiosInstance.post<MediaUploadResponse>('/media', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT_MS,
   });
 
   return data.media.map(item => ({

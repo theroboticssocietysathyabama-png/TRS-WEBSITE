@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { fetchJoinRequests, fetchRecruitmentStatus, updateRecruitmentStatus } from '../../services/website/websiteService';
+import { fetchJoinRequests } from '../../services/website/websiteService';
+import { useRecruitmentStatus } from '../../hooks/useRecruitmentStatus';
 import axiosInstance from '../../services/axiosInstance';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import Loader from '../../components/Loader';
@@ -431,10 +432,19 @@ export default function NewJoiners() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [recruitmentOpen, setRecruitmentOpen] = useState(true);
-  const [statusLoading, setStatusLoading] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('');
-  const [statusIsError, setStatusIsError] = useState(false);
+  const {
+    isOpen: recruitmentOpen,
+    initLoading: statusInitLoading,
+    loadError: statusUnavailable,
+    updating: statusLoading,
+    statusMessage,
+    toggleStatus: handleToggleStatus,
+  } = useRecruitmentStatus({
+    loadErrorText: 'Failed to verify recruitment status.',
+    updateErrorText: 'Failed to update recruitment status. Please try again.',
+    autoClearSuccessMs: 4000,
+    autoClearErrorMs: 5000,
+  });
   const [loadError, setLoadError] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
@@ -442,24 +452,18 @@ export default function NewJoiners() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetchJoinRequests()
-        .then(d => {
-          if (active) setRequests(Array.isArray(d) ? (d as JoinRequest[]) : []);
-        })
-        .catch((err: unknown) => {
-          if (active) {
-            setLoadError(err instanceof Error && err.message ? err.message : 'Failed to load join applications.');
-          }
-        }),
-      fetchRecruitmentStatus()
-        .then(s => {
-          if (active) setRecruitmentOpen(s.isOpen !== false);
-        })
-        .catch(() => {}),
-    ]).finally(() => {
-      if (active) setLoading(false);
-    });
+    fetchJoinRequests()
+      .then(d => {
+        if (active) setRequests(Array.isArray(d) ? (d as JoinRequest[]) : []);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setLoadError(err instanceof Error && err.message ? err.message : 'Failed to load join applications.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => { active = false; };
   }, []);
 
@@ -506,25 +510,6 @@ export default function NewJoiners() {
     }
   };
 
-  const handleToggleStatus = async () => {
-    const nextState = !recruitmentOpen;
-    setStatusLoading(true);
-    setStatusMessage('');
-    setStatusIsError(false);
-    try {
-      const res = await updateRecruitmentStatus(nextState);
-      setRecruitmentOpen(nextState);
-      setStatusMessage(res.message || `Recruitment is now ${nextState ? 'OPEN' : 'CLOSED'}`);
-      setTimeout(() => setStatusMessage(''), 4000);
-    } catch (err: unknown) {
-      setStatusIsError(true);
-      setStatusMessage(err instanceof Error && err.message ? err.message : 'Failed to update recruitment status. Please try again.');
-      setTimeout(() => setStatusMessage(''), 5000);
-    } finally {
-      setStatusLoading(false);
-    }
-  };
-
   const toggleExpand = (id: string) => {
     setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -561,6 +546,7 @@ export default function NewJoiners() {
         if (val === null || val === undefined) return '""';
         let raw = String(val);
         // Prevent CSV formula injection (including leading whitespace/control chars before = + - @)
+        // eslint-disable-next-line no-control-regex
         if (/^(?:[=+\-@\t\r\n]|[\s\u0000-\u001f]+[=+\-@])/.test(raw)) {
           raw = `'${raw}`;
         }
@@ -672,14 +658,16 @@ export default function NewJoiners() {
       {/* Recruitment Status Control Bar */}
       <div className="nj-status-bar">
         <div className="nj-status-info">
-          <div className={`nj-status-badge ${recruitmentOpen ? 'open' : 'closed'}`}>
+          <div className={`nj-status-badge ${statusUnavailable ? 'closed' : recruitmentOpen ? 'open' : 'closed'}`}>
             <span className="nj-status-dot" />
-            <span>RECRUITMENT STATUS: {recruitmentOpen ? 'OPEN' : 'CLOSED'}</span>
+            <span>
+              RECRUITMENT STATUS: {statusInitLoading ? 'CHECKING...' : statusUnavailable ? 'UNAVAILABLE' : recruitmentOpen ? 'OPEN' : 'CLOSED'}
+            </span>
           </div>
           <span className="nj-fee-pill">Intake Fee: ₹650 / member</span>
           {statusMessage && (
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: statusIsError ? '#ff6b6b' : 'var(--cyan)' }}>
-              {statusMessage}
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: statusMessage.type === 'error' ? '#ff6b6b' : 'var(--cyan)' }}>
+              {statusMessage.text}
             </span>
           )}
         </div>
@@ -688,9 +676,11 @@ export default function NewJoiners() {
           type="button"
           className={`nj-toggle-btn ${recruitmentOpen ? 'close-btn' : 'open-btn'}`}
           onClick={handleToggleStatus}
-          disabled={statusLoading}
+          disabled={statusInitLoading || statusLoading || statusUnavailable}
         >
-          {statusLoading
+          {statusInitLoading
+            ? 'Checking Status...'
+            : statusLoading
             ? 'Updating Status...'
             : recruitmentOpen
             ? 'Close Recruitment'

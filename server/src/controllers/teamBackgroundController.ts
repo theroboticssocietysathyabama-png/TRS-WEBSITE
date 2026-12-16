@@ -40,7 +40,7 @@ function getGridFSBucket(): mongoose.mongo.GridFSBucket {
 
 // Safely delete an existing GridFS file if one was stored
 async function deleteOldGridFSFile(fileId?: mongoose.Types.ObjectId | string | null): Promise<void> {
-  if (!fileId || !mongoose.Types.ObjectId.isValid(String(fileId))) return;
+  if (!fileId || !mongoose.Types.ObjectId.isValid(String(fileId)) || !mongoose.connection.db) return;
   try {
     const bucket = getGridFSBucket();
     const objId = new mongoose.Types.ObjectId(String(fileId));
@@ -54,12 +54,22 @@ const SAFE_RASTER_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'imag
 const MAX_TEAM_BG_BYTES = 15 * 1024 * 1024;
 const MAX_TEAM_BG_BASE64_CHARS = 21 * 1024 * 1024; // ~15MB binary encoded in base64
 
+function isGridFsStreamUrl(url: string): boolean {
+  return /^\/api\/(team-background|team\/background|team-page-background|teambackground)\/(image|stream)(\?[^#\s]*)?$/i.test(
+    url.trim()
+  );
+}
+
 function isSafeRedirectImageUrl(url: string): boolean {
   const clean = url.trim();
   if (!clean) return false;
   // Never redirect back to any team-background streaming route (prevents infinite 302 loop)
   if (/\/api\/(team-background|team\/background|team-page-background|teambackground)\/(image|stream)/i.test(clean)) {
     return false;
+  }
+  // Allow GridFS MediaAsset API endpoints (strict 24-hex ObjectId)
+  if (/^\/api\/media\/[a-f0-9]{24}$/i.test(clean)) {
+    return true;
   }
   // Only permit local bundled assets (block protocol-relative // and path traversal)
   if (clean.startsWith('/assets/') && !clean.includes('..') && !clean.startsWith('//')) {
@@ -80,10 +90,7 @@ function isSafeRedirectImageUrl(url: string): boolean {
 function isAllowedStoredImageUrl(url: string): boolean {
   const clean = url.trim();
   if (!clean) return true;
-  if (/^\/api\/(team-background|team\/background|team-page-background|teambackground)\/(image|stream)(\?[^#\s]*)?$/i.test(clean)) {
-    return true;
-  }
-  if (/^\/api\/media\/[a-f0-9]{24}$/i.test(clean)) {
+  if (isGridFsStreamUrl(clean)) {
     return true;
   }
   return isSafeRedirectImageUrl(clean);
@@ -120,9 +127,11 @@ export const getTeamBackground = async (_req: Request, res: Response): Promise<v
 export const streamTeamBackgroundImage = async (req: Request, res: Response): Promise<void> => {
   try {
     const doc = await TeamBackground.findOne({ page: 'team' }).select('imageUrl backgroundImage').lean();
-    if (!doc || !doc.backgroundImage?.gridFsFileId) {
-      if (doc?.imageUrl && isSafeRedirectImageUrl(doc.imageUrl)) {
-        res.redirect(doc.imageUrl);
+    const docImageUrl = typeof doc?.imageUrl === 'string' ? doc.imageUrl.trim() : '';
+    const pointsElsewhere = Boolean(docImageUrl && !isGridFsStreamUrl(docImageUrl));
+    if (!doc || !doc.backgroundImage?.gridFsFileId || pointsElsewhere) {
+      if (docImageUrl && isSafeRedirectImageUrl(docImageUrl)) {
+        res.redirect(docImageUrl);
         return;
       }
       res.redirect('/assets/backgrounds/team-bg.png');
@@ -331,11 +340,14 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
     }
 
     const doc = await ensureTeamBackgroundDoc();
+    const existingBg = (doc.backgroundImage as any)?.toObject?.() ?? doc.backgroundImage ?? {};
+    const prevGridFsId = existingBg.gridFsFileId ?? null;
 
-    const hasExplicitImageUrl = typeof imageUrl === 'string' && imageUrl.trim().length > 0;
+    const hasImageUrlField = typeof imageUrl === 'string';
+    const trimmedImageUrl = hasImageUrlField ? imageUrl.trim() : '';
     if (typeof enabled === 'boolean') doc.enabled = enabled;
-    if (typeof imageUrl === 'string') {
-      doc.imageUrl = imageUrl.trim();
+    if (hasImageUrlField) {
+      doc.imageUrl = trimmedImageUrl;
     }
     if (typeof position === 'string') doc.position = position;
     if (typeof positionHorizontal === 'string') doc.positionHorizontal = positionHorizontal;
@@ -357,26 +369,63 @@ export const updateTeamBackground = async (req: Request, res: Response): Promise
     if (mobileHeight === 'compact' || mobileHeight === 'normal' || mobileHeight === 'large') {
       doc.mobileHeight = mobileHeight;
     }
-    if (backgroundImage && typeof backgroundImage === 'object' && !Array.isArray(backgroundImage)) {
-      const existingBg = (doc.backgroundImage as any)?.toObject?.() ?? doc.backgroundImage ?? {};
-      const nextBg = { ...existingBg };
+
+    const nextBg: Record<string, unknown> = { ...existingBg };
+    const hasBgObject = Boolean(backgroundImage && typeof backgroundImage === 'object' && !Array.isArray(backgroundImage));
+    const hasExplicitNonGridFsBgMeta =
+      hasBgObject &&
+      typeof backgroundImage.filename === 'string' &&
+      backgroundImage.filename.trim().length > 0 &&
+      (typeof backgroundImage.url !== 'string' || !isGridFsStreamUrl(backgroundImage.url));
+
+    if (hasBgObject) {
       if (typeof backgroundImage.url === 'string') {
         const trimmedBgUrl = backgroundImage.url.trim();
         if (trimmedBgUrl && !isAllowedStoredImageUrl(trimmedBgUrl)) {
           res.status(400).json({ error: 'Invalid backgroundImage.url.' });
           return;
         }
-        nextBg.url = trimmedBgUrl;
-        if (!hasExplicitImageUrl && trimmedBgUrl) {
+        if (!hasImageUrlField) {
+          nextBg.url = trimmedBgUrl;
           doc.imageUrl = trimmedBgUrl;
         }
       }
-      if (typeof backgroundImage.filename === 'string') nextBg.filename = backgroundImage.filename.trim();
-      doc.backgroundImage = nextBg;
+      if (typeof backgroundImage.filename === 'string') {
+        nextBg.filename = backgroundImage.filename.trim();
+      }
+    }
+    if (hasImageUrlField) {
+      nextBg.url = trimmedImageUrl;
+    }
+
+    const finalUrl = (doc.imageUrl || (typeof nextBg.url === 'string' ? nextBg.url : '') || '').trim();
+    const usingGridFs = isGridFsStreamUrl(finalUrl);
+    const gridFsIdToDelete = !usingGridFs && prevGridFsId ? prevGridFsId : null;
+
+    if (!usingGridFs) {
+      const derivedFilename = finalUrl
+        ? sanitizeFilename(finalUrl.split('?')[0].split('/').pop() || 'team-bg.png', 'team-bg.png')
+        : '';
+      doc.backgroundImage = {
+        url: finalUrl,
+        filename: hasExplicitNonGridFsBgMeta
+          ? sanitizeFilename(backgroundImage.filename, derivedFilename || 'team-bg.png')
+          : derivedFilename,
+        publicId: '',
+        gridFsFileId: null,
+        contentType: '',
+        size: 0,
+      };
+    } else {
+      doc.backgroundImage = nextBg as any;
     }
 
     doc.updatedAt = new Date();
     await doc.save();
+
+    if (gridFsIdToDelete) {
+      await deleteOldGridFSFile(gridFsIdToDelete);
+    }
 
     res.json(doc);
   } catch (error) {

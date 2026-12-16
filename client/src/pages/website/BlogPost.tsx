@@ -133,7 +133,7 @@ import ReactMarkdown from 'react-markdown';
 import Footer from '../../components/Footer';
 import Loader from '../../components/Loader';
 import { fetchBlogs, fetchBlogById } from '../../services/blogService';
-import { resolveMediaUrl } from '../../services/mediaUrl';
+import { resolveMediaUrl, parsePhotoSrc } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
 import HeroCanvas from '../../components/HeroCanvas';
 import type { BlogItem, BlogAuthor } from '../../types/blog';
@@ -149,23 +149,12 @@ interface ParsedAuthor {
   dept?: string;
 }
 
-function parsePhotoSrc(val?: string): string {
-  if (!val) return '';
-  try {
-    const parsed = JSON.parse(val) as { src?: string };
-    if (parsed && typeof parsed.src === 'string') return parsed.src;
-  } catch {
-    // Plain URL or data URL
-  }
-  return val;
-}
-
 function parseAuthors(blog: BlogItem): { primary: ParsedAuthor; coAuthors: ParsedAuthor[] } {
   const getAuthorObj = (auth: BlogAuthor): ParsedAuthor => {
     let name = 'TRS Author';
     let role = 'Contributor';
-    let photo = '';
-    let isTeam = false;
+    let photo: string;
+    let isTeam: boolean;
     let division = '';
     let dept = '';
 

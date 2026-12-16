@@ -5,6 +5,8 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",
+    "pretest": "npm run build",
+    "test": "node --test tests/*.test.cjs",
     "start": "node dist/server.js",
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "create-admin": "ts-node-dev --transpile-only src/scripts/seedAdmins.ts",
@@ -14,7 +16,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "cloudinary": "1.41.3",
     "cors": "2.8.6",
     "dotenv": "17.4.2",
     "express": "5.2.1",
@@ -23,7 +24,6 @@
     "jsonwebtoken": "9.0.3",
     "mongoose": "9.7.0",
     "multer": "2.2.0",
-    "multer-storage-cloudinary": "4.0.0",
     "nodemailer": "^9.0.3"
   },
   "devDependencies": {

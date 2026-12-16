@@ -8,6 +8,7 @@ import {
   toggleRecruitmentStatus,
 } from '../controllers/joinController';
 import { requireAuth } from '../middleware/requireAuth';
+import { rejectUnsafePayload } from '../utils/requestSanitizer';
 
 const router = Router();
 
@@ -63,7 +64,13 @@ const uploadResumeMiddleware = (req: Request, res: Response, next: NextFunction)
 };
 
 /** POST /api/join-requests — public */
-router.post('/', joinLimiter, uploadResumeMiddleware, submitJoinRequest);
+router.post(
+  '/',
+  joinLimiter,
+  uploadResumeMiddleware,
+  rejectUnsafePayload({ allowedStringArrayFields: ['teams', 'teams[]'] }),
+  submitJoinRequest
+);
 
 /** GET /api/join-requests — protected (admin) */
 router.get('/', requireAuth, getJoinRequests);

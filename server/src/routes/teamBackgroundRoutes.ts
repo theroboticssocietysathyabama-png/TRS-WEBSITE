@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { requireAuth } from '../middleware/requireAuth';
+import { rejectUnsafePayload } from '../utils/requestSanitizer';
 import {
   getTeamBackground,
   streamTeamBackgroundImage,
@@ -59,10 +60,10 @@ router.get('/image', streamTeamBackgroundImage);
 router.get('/stream', streamTeamBackgroundImage);
 
 // Admin-Protected Mutation Endpoints
-router.post('/upload', requireAuth, uploadMiddleware, uploadTeamBackgroundImage);
-router.put('/upload', requireAuth, uploadMiddleware, uploadTeamBackgroundImage);
-router.post('/', requireAuth, uploadMiddleware, handlePostOrUpload);
-router.put('/', requireAuth, uploadMiddleware, updateTeamBackground);
+router.post('/upload', requireAuth, uploadMiddleware, rejectUnsafePayload(), uploadTeamBackgroundImage);
+router.put('/upload', requireAuth, uploadMiddleware, rejectUnsafePayload(), uploadTeamBackgroundImage);
+router.post('/', requireAuth, uploadMiddleware, rejectUnsafePayload(), handlePostOrUpload);
+router.put('/', requireAuth, uploadMiddleware, rejectUnsafePayload(), updateTeamBackground);
 router.post('/restore-default', requireAuth, restoreDefaultTeamBackground);
 router.post('/restore', requireAuth, restoreDefaultTeamBackground);
 router.delete('/', requireAuth, deleteTeamBackground);

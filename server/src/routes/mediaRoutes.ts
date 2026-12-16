@@ -6,6 +6,7 @@ import { requireAuth, optionalAuth, isPrivilegedAdminRole } from '../middleware/
 import { AuthRequest } from '../utils/tokenPayload';
 import { safeDevDetail } from '../utils/envConfig';
 import { detectSafeMediaMime, sanitizeFilename } from '../utils/fileSignatures';
+import { rejectUnsafePayload } from '../utils/requestSanitizer';
 
 const router = Router();
 
@@ -115,7 +116,7 @@ const uploadMediaMiddleware = (req: Request, res: Response, next: NextFunction):
   });
 };
 
-router.post('/', requireAuth, uploadMediaMiddleware, async (req: Request, res: Response): Promise<void> => {
+router.post('/', requireAuth, uploadMediaMiddleware, rejectUnsafePayload(), async (req: Request, res: Response): Promise<void> => {
   try {
     const files = req.files as Express.Multer.File[] | undefined;
     if (!files?.length) {

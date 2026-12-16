@@ -16,7 +16,7 @@ export interface CreateMemberPayload {
   github?:    string;
 }
 
-export interface UpdateMemberPayload extends Partial<CreateMemberPayload> {}
+export type UpdateMemberPayload = Partial<CreateMemberPayload>;
 
 /** GET /api/team — fetch all team members */
 export const fetchTeamMembers = (): Promise<TeamMember[]> =>

@@ -1,4 +1,4 @@
-import axiosInstance from '../axiosInstance';
+import axiosInstance, { UPLOAD_TIMEOUT_MS } from '../axiosInstance';
 import { DEFAULT_TEAM_BACKGROUND, normalizeTeamBackground } from '../../content/teamBackgroundContent';
 import type { TeamBackgroundConfig } from '../../types';
 
@@ -38,7 +38,7 @@ export async function uploadTeamBackgroundImage(file: File): Promise<TeamBackgro
   formData.append('image', file);
 
   const res = await axiosInstance.post('/team-background/upload', formData, {
-    timeout: 60000,
+    timeout: UPLOAD_TIMEOUT_MS,
   });
 
   const returnedConfig = res.data?.config || res.data;

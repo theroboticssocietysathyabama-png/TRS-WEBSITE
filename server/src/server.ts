@@ -25,8 +25,10 @@ import tickerRoutes from './routes/tickerRoutes';
 import galleryRoutes from './routes/galleryRoutes';
 import blogRoutes from './routes/blogRoutes';
 import teamBackgroundRoutes from './routes/teamBackgroundRoutes';
+import { ensureJoinRequestIndexes } from './models/JoinRequest';
 import { validateStartupEnv } from './utils/envConfig';
 import { parseCookies, SESSION_COOKIE_NAME } from './utils/cookies';
+import { rejectUnsafePayload } from './utils/requestSanitizer';
 
 const app = express();
 app.disable('x-powered-by');
@@ -271,31 +273,7 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
 });
 
 // Global NoSQL operator ($-prefix) and prototype-pollution key rejection across req.body and req.query
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-function containsUnsafeObjectKeys(value: unknown, depth = 0): boolean {
-  if (depth > 12 || value === null || typeof value !== 'object') return false;
-  if (Array.isArray(value)) {
-    return value.some(item => containsUnsafeObjectKeys(item, depth + 1));
-  }
-  const obj = value as Record<string, unknown>;
-  for (const key of Object.keys(obj)) {
-    if (key.startsWith('$') || key.includes('[$') || FORBIDDEN_KEYS.has(key)) {
-      return true;
-    }
-    if (containsUnsafeObjectKeys(obj[key], depth + 1)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-app.use((req: Request, res: Response, next: NextFunction) => {
-  if (containsUnsafeObjectKeys(req.body) || containsUnsafeObjectKeys(req.query)) {
-    res.status(400).json({ message: 'Invalid request payload: disallowed operator or property key.' });
-    return;
-  }
-  next();
-});
+app.use(rejectUnsafePayload());
 
 // ── Health & Root Endpoints ───────────────────────────
 app.get('/', (_req: Request, res: Response) => {
@@ -427,6 +405,7 @@ async function connectMongo() {
   try {
     await mongoose.connect(mongoUri, mongoOptions);
     console.log('✅  MongoDB connected');
+    await ensureJoinRequestIndexes();
   } catch (err) {
     console.error('MongoDB error:', (err as Error).message);
     console.error('MongoDB stack:', (err as Error).stack);

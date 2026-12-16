@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Member from '../models/Member';
+import Badge from '../models/Badge';
 import { OFFICIAL_TEAMS, normalizeTeam, tryNormalizeTeam, isValidTeam } from '../constants/teams';
 import { safeDevDetail } from '../utils/envConfig';
 import { isSafeImageOrDataUrl } from '../utils/fileSignatures';
@@ -217,6 +218,11 @@ export async function updateMember(req: Request, res: Response): Promise<void> {
     ).select('-__v');
 
     if (!updated) { res.status(404).json({ message: 'Member not found' }); return; }
+    if (typeof updates.name === 'string' && mongoose.connection.readyState === 1) {
+      await Badge.updateMany({ memberId: updated._id }, { $set: { memberName: updated.name } }).catch((syncErr) => {
+        console.warn('Badge memberName sync warning (non-fatal):', (syncErr as Error).message);
+      });
+    }
     res.json(updated);
   } catch (err) {
     console.error('updateMember error:', err);
@@ -235,6 +241,11 @@ export async function deleteMember(req: Request, res: Response): Promise<void> {
     }
     const deleted = await Member.findByIdAndDelete(id);
     if (!deleted) { res.status(404).json({ message: 'Member not found' }); return; }
+    if (mongoose.connection.readyState === 1) {
+      await Badge.updateMany({ memberId: deleted._id }, { $unset: { memberId: '' } }).catch((unlinkErr) => {
+        console.warn('Badge memberId cleanup warning (non-fatal):', (unlinkErr as Error).message);
+      });
+    }
     res.json({ message: 'Member deleted', id });
   } catch (err) {
     console.error('deleteMember error:', err);

@@ -1,11 +1,54 @@
 import { Request, Response } from 'express';
-import JoinRequest from '../models/JoinRequest';
+import mongoose from 'mongoose';
+import JoinRequest, { ensureJoinRequestIndexes } from '../models/JoinRequest';
 import MediaAsset from '../models/MediaAsset';
 import SiteData from '../models/SiteData';
 import { sendJoinConfirmationEmail } from '../utils/email';
 import { sanitizeFilename } from '../utils/fileSignatures';
 
 const FIXED_RECRUITMENT_FEE = 650;
+const RECRUITMENT_QUERY_TIMEOUT_MS = 4000;
+
+export class RecruitmentStatusError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode = 503) {
+    super(message);
+    this.name = 'RecruitmentStatusError';
+    this.statusCode = statusCode;
+  }
+}
+
+async function querySiteDataWithTimeout(key: string, timeoutMs: number) {
+  const query = SiteData.findOne({ key }) as {
+    maxTimeMS?: (ms: number) => unknown;
+    lean: () => Promise<{ value?: unknown } | null>;
+  };
+  if (typeof query?.maxTimeMS === 'function') {
+    query.maxTimeMS(timeoutMs);
+  }
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      query.lean(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new RecruitmentStatusError('Timed out while verifying recruitment status.', 503));
+        }, timeoutMs);
+        if (typeof timer.unref === 'function') timer.unref();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+const inFlightJoinEmails = new Set<string>();
+
+function isDuplicateKeyError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const candidate = err as { code?: unknown; cause?: { code?: unknown }; err?: { code?: unknown } };
+  const code = candidate.code ?? candidate.cause?.code ?? candidate.err?.code;
+  return code === 11000 || code === 11001;
+}
 
 export function detectResumeContentType(buffer: Buffer, fileName: string): string | null {
   if (!buffer || buffer.length < 4) return null;
@@ -132,29 +175,42 @@ export function parseRequestedTeams(teamsInput: unknown, teamInput: unknown): st
 }
 
 /**
- * Check recruitment status from database. Default to open (true) with ₹650 fee.
+ * Check recruitment status from database. Defaults to open (true) with ₹650 fee ONLY when the DB is healthy and unconfigured;
+ * fails closed with RecruitmentStatusError (503) when database access is unavailable or times out.
  */
-export async function checkRecruitmentStatus(): Promise<{ isOpen: boolean; fee: number }> {
+export async function checkRecruitmentStatus(
+  timeoutMs = RECRUITMENT_QUERY_TIMEOUT_MS
+): Promise<{ isOpen: boolean; fee: number }> {
+  if (mongoose.connection.readyState !== 1) {
+    throw new RecruitmentStatusError('Database is currently disconnected. Unable to verify recruitment status.', 503);
+  }
+
   try {
-    const doc = await SiteData.findOne({ key: 'recruitment_status' }).lean();
-    if (!doc || !doc.value || typeof doc.value !== 'object') {
-      const legacyDoc = await SiteData.findOne({ key: 'recruitment' }).lean();
-      if (legacyDoc && legacyDoc.value && typeof legacyDoc.value === 'object') {
-        const legacyVal = legacyDoc.value as { isOpen?: boolean; fee?: number };
-        return {
-          isOpen: legacyVal.isOpen !== false,
-          fee: FIXED_RECRUITMENT_FEE,
-        };
-      }
-      return { isOpen: true, fee: FIXED_RECRUITMENT_FEE };
+    const doc = await querySiteDataWithTimeout('recruitment_status', timeoutMs);
+    if (doc?.value && typeof doc.value === 'object' && typeof (doc.value as { isOpen?: unknown }).isOpen === 'boolean') {
+      return {
+        isOpen: (doc.value as { isOpen: boolean }).isOpen,
+        fee: FIXED_RECRUITMENT_FEE,
+      };
     }
-    const val = doc.value as { isOpen?: boolean; fee?: number };
-    return {
-      isOpen: val.isOpen !== false,
-      fee: FIXED_RECRUITMENT_FEE,
-    };
-  } catch {
+
+    const legacyDoc = await querySiteDataWithTimeout('recruitment', timeoutMs);
+    if (
+      legacyDoc?.value &&
+      typeof legacyDoc.value === 'object' &&
+      typeof (legacyDoc.value as { isOpen?: unknown }).isOpen === 'boolean'
+    ) {
+      return {
+        isOpen: (legacyDoc.value as { isOpen: boolean }).isOpen,
+        fee: FIXED_RECRUITMENT_FEE,
+      };
+    }
+
+    // DB is healthy and reachable, but recruitment setting has not been configured yet
     return { isOpen: true, fee: FIXED_RECRUITMENT_FEE };
+  } catch (err) {
+    if (err instanceof RecruitmentStatusError) throw err;
+    throw new RecruitmentStatusError('Failed to retrieve recruitment status from database.', 503);
   }
 }
 
@@ -167,8 +223,12 @@ export async function getRecruitmentStatus(_req: Request, res: Response): Promis
     const status = await checkRecruitmentStatus();
     res.json(status);
   } catch (error) {
+    const statusCode = error instanceof RecruitmentStatusError ? error.statusCode : 503;
     console.error('Error getting recruitment status:', error);
-    res.status(500).json({ isOpen: true, fee: FIXED_RECRUITMENT_FEE });
+    res.status(statusCode).json({
+      error: 'Recruitment status unavailable',
+      message: error instanceof Error ? error.message : 'Unable to determine recruitment status.',
+    });
   }
 }
 
@@ -241,6 +301,42 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       linkedinUrl,
       githubUrl,
     } = req.body;
+    const scalarFields: Array<[string, unknown]> = [
+      ['name', name],
+      ['registerNumber', registerNumber ?? regNo ?? registerNo],
+      ['email', email],
+      ['phone', phone],
+      ['year', year],
+      ['branch', branch],
+      ['skills', skills],
+      ['interestReason', interestReason],
+      ['reason', reason],
+      ['linkedinUrl', linkedinUrl],
+      ['githubUrl', githubUrl],
+      ['resumeName', req.body.resumeName],
+      ['resumeDataUrl', req.body.resumeDataUrl],
+      ['resumeBase64', req.body.resumeBase64],
+    ];
+    for (const [fieldName, fieldVal] of scalarFields) {
+      if (fieldVal !== undefined && fieldVal !== null && typeof fieldVal !== 'string') {
+        res.status(400).json({ message: `Invalid value for "${fieldName}": expected a string.` });
+        return;
+      }
+    }
+    if (
+      teams !== undefined &&
+      teams !== null &&
+      typeof teams !== 'string' &&
+      !(Array.isArray(teams) && teams.every((item) => typeof item === 'string'))
+    ) {
+      res.status(400).json({ message: 'Invalid value for "teams": expected a string or array of strings.' });
+      return;
+    }
+    if (team !== undefined && team !== null && typeof team !== 'string') {
+      res.status(400).json({ message: 'Invalid value for "team": expected a string.' });
+      return;
+    }
+
     const cleanName = asTrimmedString(name);
     const finalRegisterNumber = asTrimmedString(registerNumber ?? regNo ?? registerNo);
     const cleanEmail = asTrimmedString(email);
@@ -465,62 +561,77 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       };
     }
 
-    // 5. Check for duplicate application by email BEFORE persisting any MediaAsset
-    const existing = await JoinRequest.findOne({ email: cleanEmail.toLowerCase() }).select('_id').lean();
-    if (existing) {
+    // 5. Serialize concurrent same-email submissions & check duplicates BEFORE persisting MediaAsset
+    const normalizedEmail = cleanEmail.toLowerCase();
+    if (inFlightJoinEmails.has(normalizedEmail)) {
       res.status(400).json({ message: 'An application with this email has already been submitted.' });
       return;
     }
 
-    // 6. Persist private MediaAsset (if resume attached) and JoinRequest with rollback on failure
-    let resumeUrl = '';
-    let resumeName = '';
+    inFlightJoinEmails.add(normalizedEmail);
     let savedAssetId: unknown = null;
-
-    if (pendingResume) {
-      const asset = new MediaAsset({
-        originalName: pendingResume.originalName,
-        contentType: pendingResume.contentType,
-        size: pendingResume.buffer.length,
-        data: pendingResume.buffer,
-        isPrivate: true,
-      });
-      await asset.save();
-      savedAssetId = asset._id;
-      resumeUrl = `/api/media/${asset._id}`;
-      resumeName = pendingResume.originalName;
-    }
-
-    const joinRequest = new JoinRequest({
-      name: cleanName,
-      registerNumber: finalRegisterNumber,
-      email: cleanEmail.toLowerCase(),
-      phone: cleanPhone,
-      year: cleanYear,
-      branch: cleanBranch,
-      team: normalizedTeamSummary,
-      teams: normalizedTeams,
-      skills: cleanSkills,
-      interestReason: finalReason,
-      reason: finalReason,
-      linkedinUrl: cleanLinkedIn,
-      githubUrl: cleanGitHub,
-      resumeUrl,
-      resumeName,
-      feeAmount: FIXED_RECRUITMENT_FEE,
-    });
+    let joinRequest;
 
     try {
+      await ensureJoinRequestIndexes().catch((idxErr) => {
+        console.warn('[JoinRequest] Deferred index check notice:', idxErr?.message || idxErr);
+      });
+
+      const existing = await JoinRequest.findOne({ email: normalizedEmail }).select('_id').lean();
+      if (existing) {
+        res.status(400).json({ message: 'An application with this email has already been submitted.' });
+        return;
+      }
+
+      // 6. Persist private MediaAsset (if resume attached) and JoinRequest with rollback on failure
+      let resumeUrl = '';
+      let resumeName = '';
+
+      if (pendingResume) {
+        const asset = new MediaAsset({
+          originalName: pendingResume.originalName,
+          contentType: pendingResume.contentType,
+          size: pendingResume.buffer.length,
+          data: pendingResume.buffer,
+          isPrivate: true,
+        });
+        await asset.save();
+        savedAssetId = asset._id;
+        resumeUrl = `/api/media/${asset._id}`;
+        resumeName = pendingResume.originalName;
+      }
+
+      joinRequest = new JoinRequest({
+        name: cleanName,
+        registerNumber: finalRegisterNumber,
+        email: normalizedEmail,
+        phone: cleanPhone,
+        year: cleanYear,
+        branch: cleanBranch,
+        team: normalizedTeamSummary,
+        teams: normalizedTeams,
+        skills: cleanSkills,
+        interestReason: finalReason,
+        reason: finalReason,
+        linkedinUrl: cleanLinkedIn,
+        githubUrl: cleanGitHub,
+        resumeUrl,
+        resumeName,
+        feeAmount: FIXED_RECRUITMENT_FEE,
+      });
+
       await joinRequest.save();
-    } catch (saveErr: any) {
+    } catch (saveErr: unknown) {
       if (savedAssetId) {
         await MediaAsset.findByIdAndDelete(savedAssetId).catch(() => {});
       }
-      if (saveErr?.code === 11000) {
+      if (isDuplicateKeyError(saveErr)) {
         res.status(400).json({ message: 'An application with this email has already been submitted.' });
         return;
       }
       throw saveErr;
+    } finally {
+      inFlightJoinEmails.delete(normalizedEmail);
     }
 
     // 7. Trigger email send (asynchronous)
@@ -534,6 +645,12 @@ export async function submitJoinRequest(req: Request, res: Response): Promise<vo
       fee: FIXED_RECRUITMENT_FEE,
     });
   } catch (error) {
+    if (error instanceof RecruitmentStatusError) {
+      res.status(error.statusCode).json({
+        message: 'Recruitment service is temporarily unavailable. Please try again shortly.',
+      });
+      return;
+    }
     console.error('Error submitting join request:', error);
     res.status(500).json({ message: 'Server error while submitting application.' });
   }

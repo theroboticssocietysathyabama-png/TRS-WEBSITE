@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import Blog from '../models/Blog';
+import Member from '../models/Member';
 import { AuthRequest } from '../utils/tokenPayload';
 import { safeDevDetail } from '../utils/envConfig';
 import { isPrivilegedAdminRole } from '../middleware/requireAuth';
@@ -8,15 +9,34 @@ import { isSafeImageOrDataUrl } from '../utils/fileSignatures';
 
 const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-const toValidMemberId = (id: unknown): string | null => {
-  if (!id) return null;
-  if (id instanceof mongoose.Types.ObjectId) return id.toString();
-  if (typeof id === 'string' && mongoose.Types.ObjectId.isValid(id)) return id;
-  if (typeof id === 'object' && '_id' in id) {
-    return toValidMemberId((id as { _id?: unknown })._id);
+const extractValidMemberId = (id: unknown): { present: boolean; valid: boolean; memberId: string | null } => {
+  if (id === undefined || id === null || id === '') {
+    return { present: false, valid: false, memberId: null };
   }
-  return null;
+  if (id instanceof mongoose.Types.ObjectId) {
+    return { present: true, valid: true, memberId: id.toString() };
+  }
+  if (typeof id === 'string') {
+    const trimmed = id.trim();
+    if (!trimmed) return { present: false, valid: false, memberId: null };
+    return mongoose.Types.ObjectId.isValid(trimmed)
+      ? { present: true, valid: true, memberId: trimmed }
+      : { present: true, valid: false, memberId: null };
+  }
+  if (typeof id === 'object' && !Array.isArray(id) && '_id' in id) {
+    return extractValidMemberId((id as { _id?: unknown })._id);
+  }
+  return { present: true, valid: false, memberId: null };
 };
+
+interface NormalizedBlogAuthor {
+  authorType: 'team' | 'manual';
+  memberId: string | null;
+  authorName: string;
+  authorRole: string;
+  authorPhoto: string;
+  roleInPost: 'primary' | 'co-author';
+}
 
 const safeStr = (val: unknown, fallback = ''): string =>
   typeof val === 'string' ? val : fallback;
@@ -117,55 +137,88 @@ export const getBlogById = async (req: AuthRequest, res: Response): Promise<void
   }
 };
 
-// Helper to normalize authors list
-function processAuthorsInput(authors?: any[], primaryAuthor?: any, coAuthors?: any[]): any[] {
-  let list: any[] = [];
-
-  if (primaryAuthor && typeof primaryAuthor === 'object' && !Array.isArray(primaryAuthor)) {
-    const pType = primaryAuthor.authorType === 'team' ? 'team' : 'manual';
-    const pPhoto = safeStr(primaryAuthor.authorPhoto);
-    list.push({
-      authorType: pType,
-      memberId: pType === 'team' ? toValidMemberId(primaryAuthor.memberId) : null,
-      authorName: pType === 'manual' ? (safeStr(primaryAuthor.authorName).trim() || 'TRS Author') : '',
-      authorRole: pType === 'manual' ? safeStr(primaryAuthor.authorRole).trim() : '',
-      authorPhoto: pType === 'manual' && isSafeImageRef(pPhoto) ? pPhoto : '',
-      roleInPost: 'primary',
-    });
-    if (Array.isArray(coAuthors)) {
-      coAuthors.forEach(ca => {
-        if (ca && typeof ca === 'object' && !Array.isArray(ca) && (ca.memberId || (typeof ca.authorName === 'string' && ca.authorName.trim()))) {
-          const cType = ca.authorType === 'team' ? 'team' : 'manual';
-          const cPhoto = safeStr(ca.authorPhoto);
-          list.push({
-            authorType: cType,
-            memberId: cType === 'team' ? toValidMemberId(ca.memberId) : null,
-            authorName: cType === 'manual' ? (safeStr(ca.authorName).trim() || 'Co-Author') : '',
-            authorRole: cType === 'manual' ? safeStr(ca.authorRole).trim() : '',
-            authorPhoto: cType === 'manual' && isSafeImageRef(cPhoto) ? cPhoto : '',
-            roleInPost: 'co-author',
-          });
-        }
-      });
-    }
-  } else if (Array.isArray(authors) && authors.length > 0) {
-    list = authors
-      .filter((a: any) => a && typeof a === 'object' && !Array.isArray(a))
-      .map((a: any, idx: number) => {
-        const aType = a.authorType === 'team' ? 'team' : 'manual';
-        const aPhoto = safeStr(a.authorPhoto);
-        return {
-          authorType: aType,
-          memberId: aType === 'team' ? toValidMemberId(a.memberId) : null,
-          authorName: aType === 'manual' ? (safeStr(a.authorName).trim() || (idx === 0 ? 'TRS Author' : 'Co-Author')) : '',
-          authorRole: aType === 'manual' ? safeStr(a.authorRole).trim() : '',
-          authorPhoto: aType === 'manual' && isSafeImageRef(aPhoto) ? aPhoto : '',
-          roleInPost: idx === 0 ? 'primary' : 'co-author',
-        };
-      });
+function normalizeAuthorEntry(
+  raw: unknown,
+  roleInPost: 'primary' | 'co-author',
+  fallbackManualName: string,
+  allowBlankManualCoAuthor = false
+): { status?: number; error?: string; author?: NormalizedBlogAuthor | null } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { status: 400, error: `Invalid ${roleInPost} author entry: expected an object` };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (obj.authorType !== undefined && obj.authorType !== 'team' && obj.authorType !== 'manual') {
+    return { status: 400, error: `Invalid authorType for ${roleInPost} author: must be 'team' or 'manual'` };
   }
 
-  return list;
+  const aType: 'team' | 'manual' = obj.authorType === 'team' ? 'team' : 'manual';
+  if (aType === 'team') {
+    const memberCheck = extractValidMemberId(obj.memberId);
+    if (!memberCheck.present || !memberCheck.valid || !memberCheck.memberId) {
+      return { status: 400, error: `A valid team memberId is required for ${roleInPost} team author` };
+    }
+    return {
+      author: {
+        authorType: 'team',
+        memberId: memberCheck.memberId,
+        authorName: '',
+        authorRole: '',
+        authorPhoto: '',
+        roleInPost,
+      },
+    };
+  }
+
+  if (obj.authorName !== undefined && typeof obj.authorName !== 'string') {
+    return { status: 400, error: `authorName must be a string for ${roleInPost} manual author` };
+  }
+  if (obj.authorRole !== undefined && typeof obj.authorRole !== 'string') {
+    return { status: 400, error: `authorRole must be a string for ${roleInPost} manual author` };
+  }
+  const cleanName = safeStr(obj.authorName).trim();
+  const cleanRole = safeStr(obj.authorRole).trim();
+  const cleanPhoto = safeStr(obj.authorPhoto).trim();
+  if (obj.authorPhoto !== undefined && typeof obj.authorPhoto !== 'string') {
+    return { status: 400, error: `authorPhoto must be a string for ${roleInPost} manual author` };
+  }
+  if (!isSafeImageRef(cleanPhoto)) {
+    return { status: 400, error: `Invalid authorPhoto URL for ${roleInPost} manual author` };
+  }
+
+  if (allowBlankManualCoAuthor && !cleanName && !cleanRole && !cleanPhoto) {
+    return { author: null };
+  }
+
+  return {
+    author: {
+      authorType: 'manual',
+      memberId: null,
+      authorName: cleanName || fallbackManualName,
+      authorRole: cleanRole,
+      authorPhoto: cleanPhoto,
+      roleInPost,
+    },
+  };
+}
+
+async function verifyTeamMemberIds(memberIds: string[]): Promise<{ status: number; error: string } | null> {
+  const uniqueIds = Array.from(new Set(memberIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return null;
+
+  if (mongoose.connection.readyState !== 1) {
+    return { status: 503, error: 'Database unavailable to validate team author members' };
+  }
+
+  const foundMembers = await Member.find({ _id: { $in: uniqueIds }, isActive: true })
+    .select('_id')
+    .lean();
+  const foundSet = new Set((foundMembers || []).map((m) => String(m._id)));
+  for (const id of uniqueIds) {
+    if (!foundSet.has(id)) {
+      return { status: 400, error: `Referenced team author member does not exist or is inactive: ${id}` };
+    }
+  }
+  return null;
 }
 
 // POST /api/blogs - Create new blog post
@@ -209,21 +262,94 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
       res.status(400).json({ error: 'Invalid featuredImage URL' });
       return;
     }
+    if (authors !== undefined && !Array.isArray(authors)) {
+      res.status(400).json({ error: 'authors must be an array' });
+      return;
+    }
+    if (coAuthors !== undefined && !Array.isArray(coAuthors)) {
+      res.status(400).json({ error: 'coAuthors must be an array' });
+      return;
+    }
+    if (primaryAuthor !== undefined && (!primaryAuthor || typeof primaryAuthor !== 'object' || Array.isArray(primaryAuthor))) {
+      res.status(400).json({ error: 'primaryAuthor must be an object' });
+      return;
+    }
+    if (authorType !== undefined && authorType !== 'team' && authorType !== 'manual') {
+      res.status(400).json({ error: 'authorType must be either team or manual' });
+      return;
+    }
 
-    let processedAuthors = processAuthorsInput(authors, primaryAuthor, coAuthors);
+    const processedAuthors: NormalizedBlogAuthor[] = [];
 
-    // Fallback if no authors array provided
-    if (processedAuthors.length === 0) {
-      const resolvedType = authorType === 'team' ? 'team' : 'manual';
-      const safePhoto = safeStr(authorPhoto);
-      processedAuthors = [{
-        authorType: resolvedType,
-        memberId: resolvedType === 'team' ? toValidMemberId(memberId) : null,
-        authorName: resolvedType === 'manual' ? (safeStr(authorName).trim() || 'TRS Contributor') : '',
-        authorRole: resolvedType === 'manual' ? safeStr(authorRole).trim() : '',
-        authorPhoto: resolvedType === 'manual' && isSafeImageRef(safePhoto) ? safePhoto : '',
-        roleInPost: 'primary',
-      }];
+    if (primaryAuthor !== undefined) {
+      const pRes = normalizeAuthorEntry(primaryAuthor, 'primary', 'TRS Author');
+      if (pRes.error || !pRes.author) {
+        res.status(pRes.status || 400).json({ error: pRes.error || 'Invalid primaryAuthor' });
+        return;
+      }
+      processedAuthors.push(pRes.author);
+
+      if (Array.isArray(coAuthors)) {
+        for (const ca of coAuthors) {
+          const cRes = normalizeAuthorEntry(ca, 'co-author', 'Co-Author', true);
+          if (cRes.error) {
+            res.status(cRes.status || 400).json({ error: cRes.error });
+            return;
+          }
+          if (cRes.author) processedAuthors.push(cRes.author);
+        }
+      }
+    } else if (Array.isArray(authors)) {
+      if (authors.length === 0) {
+        res.status(400).json({ error: 'Authors array cannot be empty' });
+        return;
+      }
+      for (let i = 0; i < authors.length; i++) {
+        const roleInPost: 'primary' | 'co-author' = i === 0 ? 'primary' : 'co-author';
+        const fallbackName = i === 0 ? 'TRS Author' : 'Co-Author';
+        const aRes = normalizeAuthorEntry(authors[i], roleInPost, fallbackName);
+        if (aRes.error || !aRes.author) {
+          res.status(aRes.status || 400).json({ error: aRes.error || 'Invalid author entry' });
+          return;
+        }
+        processedAuthors.push(aRes.author);
+      }
+    } else {
+      const legacyPrimaryRes = normalizeAuthorEntry(
+        {
+          authorType: authorType || 'manual',
+          memberId,
+          authorName,
+          authorRole,
+          authorPhoto,
+        },
+        'primary',
+        'TRS Contributor'
+      );
+      if (legacyPrimaryRes.error || !legacyPrimaryRes.author) {
+        res.status(legacyPrimaryRes.status || 400).json({ error: legacyPrimaryRes.error || 'Invalid author details' });
+        return;
+      }
+      processedAuthors.push(legacyPrimaryRes.author);
+
+      if (Array.isArray(coAuthors)) {
+        for (const ca of coAuthors) {
+          const cRes = normalizeAuthorEntry(ca, 'co-author', 'Co-Author', true);
+          if (cRes.error) {
+            res.status(cRes.status || 400).json({ error: cRes.error });
+            return;
+          }
+          if (cRes.author) processedAuthors.push(cRes.author);
+        }
+      }
+    }
+
+    const memberErr = await verifyTeamMemberIds(
+      processedAuthors.filter((a) => a.authorType === 'team').map((a) => a.memberId || '')
+    );
+    if (memberErr) {
+      res.status(memberErr.status).json({ error: memberErr.error });
+      return;
     }
 
     const blogId = generateId('blog');
@@ -237,10 +363,17 @@ export const createBlog = async (req: Request, res: Response): Promise<void> => 
       featuredImage: safeStr(featuredImage),
       category: safeStr(category).trim() || 'General',
       status: status || 'Published',
-      authors: processedAuthors,
+      authors: processedAuthors.map((a) => ({
+        authorType: a.authorType,
+        ...(a.memberId ? { memberId: a.memberId } : {}),
+        authorName: a.authorName,
+        authorRole: a.authorRole,
+        authorPhoto: a.authorPhoto,
+        roleInPost: a.roleInPost,
+      })),
       // Backward compatibility fields set to primary author
       authorType: primary.authorType,
-      memberId: primary.memberId,
+      ...(primary.memberId ? { memberId: primary.memberId } : {}),
       authorName: primary.authorName,
       authorRole: primary.authorRole,
       authorPhoto: primary.authorPhoto,
@@ -278,29 +411,6 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
       authorPhoto,
     } = req.body;
 
-    const query = mongoose.Types.ObjectId.isValid(id as string)
-      ? { $or: [{ blogId: id as string }, { _id: id as string }] }
-      : { blogId: id as string };
-
-    let processedAuthors: any[] | undefined = undefined;
-    if (primaryAuthor || (Array.isArray(authors) && authors.length > 0)) {
-      processedAuthors = processAuthorsInput(authors, primaryAuthor, coAuthors);
-    } else if (Array.isArray(coAuthors)) {
-      const existing = await Blog.findOne(query).lean();
-      if (existing) {
-        const existingPrimary = existing.authors?.[0] || {
-          authorType: existing.authorType || 'manual',
-          memberId: existing.memberId,
-          authorName: existing.authorName,
-          authorRole: existing.authorRole,
-          authorPhoto: existing.authorPhoto,
-        };
-        processedAuthors = processAuthorsInput(undefined, existingPrimary, coAuthors);
-      }
-    }
-
-    const primary = processedAuthors?.[0];
-
     if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
       res.status(400).json({ error: 'Title cannot be empty' });
       return;
@@ -325,37 +435,161 @@ export const updateBlog = async (req: Request, res: Response): Promise<void> => 
       res.status(400).json({ error: 'Invalid featuredImage URL' });
       return;
     }
+    if (authors !== undefined && !Array.isArray(authors)) {
+      res.status(400).json({ error: 'authors must be an array' });
+      return;
+    }
+    if (coAuthors !== undefined && !Array.isArray(coAuthors)) {
+      res.status(400).json({ error: 'coAuthors must be an array' });
+      return;
+    }
+    if (primaryAuthor !== undefined && (!primaryAuthor || typeof primaryAuthor !== 'object' || Array.isArray(primaryAuthor))) {
+      res.status(400).json({ error: 'primaryAuthor must be an object' });
+      return;
+    }
     if (authorType !== undefined && authorType !== 'team' && authorType !== 'manual') {
       res.status(400).json({ error: 'authorType must be either team or manual' });
       return;
     }
 
-    const safeLegacyPhoto = safeStr(authorPhoto);
+    const query = mongoose.Types.ObjectId.isValid(id as string)
+      ? { $or: [{ blogId: id as string }, { _id: id as string }] }
+      : { blogId: id as string };
+
+    let processedAuthors: NormalizedBlogAuthor[] | undefined = undefined;
+    let legacyFlatAuthor: NormalizedBlogAuthor | undefined = undefined;
+    const teamIdsToVerify: string[] = [];
+
+    if (primaryAuthor !== undefined) {
+      const pRes = normalizeAuthorEntry(primaryAuthor, 'primary', 'TRS Author');
+      if (pRes.error || !pRes.author) {
+        res.status(pRes.status || 400).json({ error: pRes.error || 'Invalid primaryAuthor' });
+        return;
+      }
+      processedAuthors = [pRes.author];
+      if (pRes.author.authorType === 'team' && pRes.author.memberId) {
+        teamIdsToVerify.push(pRes.author.memberId);
+      }
+
+      if (Array.isArray(coAuthors)) {
+        for (const ca of coAuthors) {
+          const cRes = normalizeAuthorEntry(ca, 'co-author', 'Co-Author', true);
+          if (cRes.error) {
+            res.status(cRes.status || 400).json({ error: cRes.error });
+            return;
+          }
+          if (cRes.author) {
+            processedAuthors.push(cRes.author);
+            if (cRes.author.authorType === 'team' && cRes.author.memberId) {
+              teamIdsToVerify.push(cRes.author.memberId);
+            }
+          }
+        }
+      }
+    } else if (Array.isArray(authors)) {
+      if (authors.length === 0) {
+        res.status(400).json({ error: 'Authors array cannot be empty' });
+        return;
+      }
+      processedAuthors = [];
+      for (let i = 0; i < authors.length; i++) {
+        const roleInPost: 'primary' | 'co-author' = i === 0 ? 'primary' : 'co-author';
+        const fallbackName = i === 0 ? 'TRS Author' : 'Co-Author';
+        const aRes = normalizeAuthorEntry(authors[i], roleInPost, fallbackName);
+        if (aRes.error || !aRes.author) {
+          res.status(aRes.status || 400).json({ error: aRes.error || 'Invalid author entry' });
+          return;
+        }
+        processedAuthors.push(aRes.author);
+        if (aRes.author.authorType === 'team' && aRes.author.memberId) {
+          teamIdsToVerify.push(aRes.author.memberId);
+        }
+      }
+    } else if (Array.isArray(coAuthors)) {
+      const normalizedCoAuthors: NormalizedBlogAuthor[] = [];
+      for (const ca of coAuthors) {
+        const cRes = normalizeAuthorEntry(ca, 'co-author', 'Co-Author', true);
+        if (cRes.error) {
+          res.status(cRes.status || 400).json({ error: cRes.error });
+          return;
+        }
+        if (cRes.author) {
+          normalizedCoAuthors.push(cRes.author);
+          if (cRes.author.authorType === 'team' && cRes.author.memberId) {
+            teamIdsToVerify.push(cRes.author.memberId);
+          }
+        }
+      }
+
+      const existing = await Blog.findOne(query).lean();
+      if (!existing) {
+        res.status(404).json({ error: 'Blog post not found' });
+        return;
+      }
+
+      const existingPrimarySource = existing.authors?.[0] || {
+        authorType: existing.authorType || 'manual',
+        memberId: existing.memberId,
+        authorName: existing.authorName,
+        authorRole: existing.authorRole,
+        authorPhoto: existing.authorPhoto,
+      };
+      const pRes = normalizeAuthorEntry(existingPrimarySource, 'primary', 'TRS Author');
+      if (pRes.error || !pRes.author) {
+        res.status(400).json({ error: pRes.error || 'Existing primary author is invalid; please specify a primaryAuthor' });
+        return;
+      }
+      processedAuthors = [pRes.author, ...normalizedCoAuthors];
+    } else if (authorType !== undefined) {
+      const flatRes = normalizeAuthorEntry(
+        { authorType, memberId, authorName, authorRole, authorPhoto },
+        'primary',
+        ''
+      );
+      if (flatRes.error || !flatRes.author) {
+        res.status(flatRes.status || 400).json({ error: flatRes.error || 'Invalid author details' });
+        return;
+      }
+      legacyFlatAuthor = flatRes.author;
+      if (legacyFlatAuthor.authorType === 'team' && legacyFlatAuthor.memberId) {
+        teamIdsToVerify.push(legacyFlatAuthor.memberId);
+      }
+    }
+
+    const memberErr = await verifyTeamMemberIds(teamIdsToVerify);
+    if (memberErr) {
+      res.status(memberErr.status).json({ error: memberErr.error });
+      return;
+    }
+
+    const primary = processedAuthors?.[0];
+    const updateDoc: Record<string, unknown> = {
+      ...(typeof title === 'string' && { title: title.trim() }),
+      ...(typeof description === 'string' && { description }),
+      ...(typeof content === 'string' && { content }),
+      ...(typeof featuredImage === 'string' && { featuredImage }),
+      ...(typeof category === 'string' && category.trim() && { category: category.trim() }),
+      ...(status && { status }),
+      ...(processedAuthors && { authors: processedAuthors }),
+      ...(primary && {
+        authorType: primary.authorType,
+        memberId: primary.memberId,
+        authorName: primary.authorName,
+        authorRole: primary.authorRole,
+        authorPhoto: primary.authorPhoto,
+      }),
+      ...(legacyFlatAuthor && {
+        authorType: legacyFlatAuthor.authorType,
+        memberId: legacyFlatAuthor.memberId,
+        authorName: legacyFlatAuthor.authorName,
+        authorRole: legacyFlatAuthor.authorRole,
+        authorPhoto: legacyFlatAuthor.authorPhoto,
+      }),
+    };
+
     const updated = await Blog.findOneAndUpdate(
       query,
-      {
-        ...(typeof title === 'string' && { title: title.trim() }),
-        ...(typeof description === 'string' && { description }),
-        ...(typeof content === 'string' && { content }),
-        ...(typeof featuredImage === 'string' && { featuredImage }),
-        ...(typeof category === 'string' && category.trim() && { category: category.trim() }),
-        ...(status && { status }),
-        ...(processedAuthors && { authors: processedAuthors }),
-        ...(primary && {
-          authorType: primary.authorType,
-          memberId: primary.memberId,
-          authorName: primary.authorName,
-          authorRole: primary.authorRole,
-          authorPhoto: primary.authorPhoto,
-        }),
-        ...(!primary && authorType && {
-          authorType,
-          memberId: authorType === 'team' ? toValidMemberId(memberId) : null,
-          authorName: authorType === 'manual' ? safeStr(authorName).trim() : '',
-          authorRole: authorType === 'manual' ? safeStr(authorRole).trim() : '',
-          authorPhoto: authorType === 'manual' && isSafeImageRef(safeLegacyPhoto) ? safeLegacyPhoto : '',
-        }),
-      },
+      updateDoc,
       { returnDocument: 'after', runValidators: true }
     )
       .populate('memberId', 'name role photo division dept team')

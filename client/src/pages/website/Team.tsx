@@ -1005,7 +1005,7 @@ import Loader from '../../components/Loader';
 import BadgeTicker from '../../components/BadgeTicker';
 import { fetchTeam } from '../../services/website/websiteService';
 import { getBadges } from '../../services/badgeService';
-import { resolveMediaUrl } from '../../services/mediaUrl';
+import { resolveMediaUrl, parsePhotoSrc } from '../../services/mediaUrl';
 import { fetchTeamBackground } from '../../services/admin/teamBackgroundService';
 import { DEFAULT_TEAM_BACKGROUND } from '../../content/teamBackgroundContent';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
@@ -1554,14 +1554,4 @@ export default function Team() {
       <Footer />
     </div>
   );
-}
-
-function parsePhotoSrc(val: string): string {
-  try {
-    const p = JSON.parse(val) as { src?: string };
-    if (p?.src) return p.src;
-  } catch {
-    /* ignore JSON error */
-  }
-  return val.startsWith('data:') ? val : val;
 }

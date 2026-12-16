@@ -406,7 +406,8 @@ export default function Join() {
   const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [recruitmentOpen, setRecruitmentOpen] = useState(true);
+  const [recruitmentOpen, setRecruitmentOpen] = useState(false);
+  const [statusError, setStatusError] = useState('');
   const [checkingStatus, setCheckingStatus] = useState(true);
 
   const pageRef = useRef<HTMLDivElement>(null);
@@ -419,10 +420,20 @@ export default function Join() {
     let isMounted = true;
     fetchRecruitmentStatus()
       .then(res => {
-        if (isMounted) setRecruitmentOpen(res.isOpen !== false);
+        if (isMounted) {
+          setRecruitmentOpen(Boolean(res.isOpen));
+          setStatusError('');
+        }
       })
-      .catch(() => {
-        if (isMounted) setRecruitmentOpen(true);
+      .catch(err => {
+        if (isMounted) {
+          setRecruitmentOpen(false);
+          setStatusError(
+            err instanceof Error && err.message
+              ? err.message
+              : 'Recruitment status is temporarily unavailable. Please try again shortly.'
+          );
+        }
       })
       .finally(() => {
         if (isMounted) setCheckingStatus(false);
@@ -652,6 +663,13 @@ export default function Join() {
               {checkingStatus ? (
                 <div style={{ padding: '4rem 0', textAlign: 'center' }}>
                   <Loader fullScreen={false} />
+                </div>
+              ) : statusError ? (
+                /* Service Unavailable State (Fail-Closed) */
+                <div className="jn-closedCard">
+                  <div className="jn-closedBadge">● SERVICE UNAVAILABLE</div>
+                  <h3 className="jn-closedTitle">Unable to Verify Recruitment Status</h3>
+                  <p className="jn-closedDesc">{statusError}</p>
                 </div>
               ) : !recruitmentOpen ? (
                 /* Recruitment Closed State */

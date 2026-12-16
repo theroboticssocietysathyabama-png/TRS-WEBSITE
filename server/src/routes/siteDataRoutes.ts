@@ -17,6 +17,141 @@ const PUBLIC_SITE_DATA_KEYS = new Set([
   'recruitment',
 ]);
 
+const ALLOWED_SITE_DATA_KEYS = new Set([
+  ...PUBLIC_SITE_DATA_KEYS,
+  'trs_joinResponses',
+  'trs_loginLog',
+]);
+
+const APPENDABLE_SITE_DATA_KEYS = new Set([
+  'trs_aboutStats',
+  'trs_aboutHistory',
+  'trs_joinResponses',
+  'trs_loginLog',
+]);
+
+const ABOUT_CONTENT_ALLOWED_SECTIONS = new Set([
+  'hero',
+  'mission',
+  'values',
+  'stats',
+  'timeline',
+  'faculty',
+  'cta',
+  'updatedAt',
+]);
+
+function isPlainObject(val: unknown): val is Record<string, unknown> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+function hasDangerousScheme(val: unknown): boolean {
+  if (typeof val !== 'string') return false;
+  const normalized = val.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+  return (
+    normalized.startsWith('javascript:') ||
+    normalized.startsWith('vbscript:') ||
+    /^data:text\/html([;,]|$)/.test(normalized)
+  );
+}
+
+function validateAboutContentSchema(value: unknown): string | null {
+  if (!isPlainObject(value) || Object.keys(value).length === 0) {
+    return 'trs_aboutContent must be a non-empty object.';
+  }
+  for (const section of Object.keys(value)) {
+    if (!ABOUT_CONTENT_ALLOWED_SECTIONS.has(section)) {
+      return `Unknown trs_aboutContent section "${section}".`;
+    }
+  }
+  if (value.hero !== undefined) {
+    if (!isPlainObject(value.hero)) return 'trs_aboutContent.hero must be an object.';
+    if (hasDangerousScheme(value.hero.primaryButtonTo) || hasDangerousScheme(value.hero.secondaryButtonTo)) {
+      return 'Unsafe URL protocol in hero buttons.';
+    }
+    if (value.hero.stats !== undefined && (!Array.isArray(value.hero.stats) || !value.hero.stats.every(isPlainObject))) {
+      return 'trs_aboutContent.hero.stats must be an array of stat objects.';
+    }
+    if (value.hero.media !== undefined) {
+      if (!Array.isArray(value.hero.media) || !value.hero.media.every(m => isPlainObject(m) && !hasDangerousScheme(m.src))) {
+        return 'trs_aboutContent.hero.media must be an array of valid media objects.';
+      }
+    }
+  }
+  if (value.mission !== undefined) {
+    if (!isPlainObject(value.mission)) return 'trs_aboutContent.mission must be an object.';
+    if (value.mission.paragraphs !== undefined && (!Array.isArray(value.mission.paragraphs) || !value.mission.paragraphs.every(p => typeof p === 'string'))) {
+      return 'trs_aboutContent.mission.paragraphs must be an array of strings.';
+    }
+  }
+  if (value.values !== undefined && (!Array.isArray(value.values) || !value.values.every(isPlainObject))) {
+    return 'trs_aboutContent.values must be an array of value objects.';
+  }
+  if (value.stats !== undefined && (!Array.isArray(value.stats) || !value.stats.every(isPlainObject))) {
+    return 'trs_aboutContent.stats must be an array of stat objects.';
+  }
+  if (value.timeline !== undefined) {
+    if (!isPlainObject(value.timeline)) return 'trs_aboutContent.timeline must be an object.';
+    if (value.timeline.items !== undefined && (!Array.isArray(value.timeline.items) || !value.timeline.items.every(isPlainObject))) {
+      return 'trs_aboutContent.timeline.items must be an array of timeline item objects.';
+    }
+  }
+  if (value.faculty !== undefined) {
+    if (!isPlainObject(value.faculty)) return 'trs_aboutContent.faculty must be an object.';
+    for (const group of ['patrons', 'convenors', 'coordinators', 'members'] as const) {
+      const list = value.faculty[group];
+      if (list !== undefined && (!Array.isArray(list) || !list.every(m => isPlainObject(m) && !hasDangerousScheme(m.photo) && !hasDangerousScheme(m.linkedin) && !hasDangerousScheme(m.email)))) {
+        return `trs_aboutContent.faculty.${group} must be an array of valid member objects.`;
+      }
+    }
+  }
+  if (value.cta !== undefined) {
+    if (!isPlainObject(value.cta)) return 'trs_aboutContent.cta must be an object.';
+    if (hasDangerousScheme(value.cta.buttonTo) || hasDangerousScheme(value.cta.secondaryButtonTo)) {
+      return 'Unsafe URL protocol in cta buttons.';
+    }
+  }
+  return null;
+}
+
+function validateSiteDataValue(key: string, value: unknown): string | null {
+  switch (key) {
+    case 'trs_aboutContent':
+      return validateAboutContentSchema(value);
+    case 'trs_aboutStats':
+    case 'trs_aboutHistory':
+    case 'trs_joinResponses':
+    case 'trs_loginLog':
+      if (!Array.isArray(value) || !value.every(isPlainObject)) {
+        return `${key} must be an array of objects.`;
+      }
+      return null;
+    case 'trs_teamBackground':
+      if (!isPlainObject(value)) return 'trs_teamBackground must be an object.';
+      if (value.enabled !== undefined && typeof value.enabled !== 'boolean') {
+        return 'trs_teamBackground.enabled must be a boolean.';
+      }
+      if (hasDangerousScheme(value.imageUrl)) {
+        return 'Unsafe imageUrl in trs_teamBackground.';
+      }
+      if (value.overlayOpacity !== undefined && (typeof value.overlayOpacity !== 'number' || Number.isNaN(value.overlayOpacity) || value.overlayOpacity < 0 || value.overlayOpacity > 1)) {
+        return 'trs_teamBackground.overlayOpacity must be between 0 and 1.';
+      }
+      return null;
+    case 'recruitment_status':
+    case 'recruitment':
+      if (!isPlainObject(value) || typeof value.isOpen !== 'boolean') {
+        return `${key} must be an object with a boolean isOpen field.`;
+      }
+      if (value.fee !== undefined && (typeof value.fee !== 'number' || !Number.isFinite(value.fee) || value.fee < 0)) {
+        return `${key}.fee must be a non-negative number.`;
+      }
+      return null;
+    default:
+      return 'Unsupported site data key.';
+  }
+}
+
 const RESERVED_KEYS = new Set([
   '__proto__',
   'constructor',
@@ -98,6 +233,10 @@ router.put('/:key', requireAuth, async (req: Request, res: Response): Promise<vo
       res.status(400).json({ message: 'Invalid site data key' });
       return;
     }
+    if (!ALLOWED_SITE_DATA_KEYS.has(key)) {
+      res.status(400).json({ message: 'Unsupported site data key' });
+      return;
+    }
 
     if (
       !Object.prototype.hasOwnProperty.call(req.body, 'value') ||
@@ -105,6 +244,12 @@ router.put('/:key', requireAuth, async (req: Request, res: Response): Promise<vo
       req.body.value === null
     ) {
       res.status(400).json({ message: 'value is required and cannot be null' });
+      return;
+    }
+
+    const schemaErr = validateSiteDataValue(key, req.body.value);
+    if (schemaErr) {
+      res.status(400).json({ message: schemaErr });
       return;
     }
 
@@ -128,9 +273,13 @@ router.post('/:key/append', requireAuth, async (req: Request, res: Response): Pr
       res.status(400).json({ message: 'Invalid site data key' });
       return;
     }
+    if (!APPENDABLE_SITE_DATA_KEYS.has(key)) {
+      res.status(400).json({ message: 'Append is only supported on allowed array site data keys' });
+      return;
+    }
 
-    if (!Object.prototype.hasOwnProperty.call(req.body, 'item') || req.body.item === undefined) {
-      res.status(400).json({ message: 'item is required' });
+    if (!Object.prototype.hasOwnProperty.call(req.body, 'item') || !isPlainObject(req.body.item)) {
+      res.status(400).json({ message: 'item is required and must be an object' });
       return;
     }
 
@@ -179,8 +328,8 @@ router.post('/:key/append', requireAuth, async (req: Request, res: Response): Pr
 router.delete('/:key', requireAuth, async (req: Request, res: Response): Promise<void> => {
   try {
     const key = getRouteKey(req.params.key);
-    if (!isValidKey(key)) {
-      res.status(400).json({ message: 'Invalid site data key' });
+    if (!isValidKey(key) || !ALLOWED_SITE_DATA_KEYS.has(key)) {
+      res.status(400).json({ message: 'Unsupported or invalid site data key' });
       return;
     }
 

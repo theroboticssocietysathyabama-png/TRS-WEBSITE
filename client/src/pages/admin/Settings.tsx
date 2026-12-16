@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { updateAdminProfile, changeAdminPassword } from '../../services/admin/settingsService';
-import { fetchRecruitmentStatus, updateRecruitmentStatus } from '../../services/website/websiteService';
+import { useRecruitmentStatus } from '../../hooks/useRecruitmentStatus';
 
 const css = `
 .st { display:flex; flex-direction:column; gap:2rem; max-width:680px; margin: 0 auto; }
@@ -248,49 +248,18 @@ export default function Settings() {
   const [showNew,     setShowNew]     = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const [recruitmentOpen, setRecruitmentOpen] = useState(true);
-  const [recInitLoading, setRecInitLoading] = useState(true);
-  const [recStatusLoading, setRecStatusLoading] = useState(false);
-  const [recStatusMsg, setRecStatusMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetchRecruitmentStatus()
-      .then(res => {
-        if (active) setRecruitmentOpen(res.isOpen !== false);
-      })
-      .catch(err => {
-        if (active) {
-          setRecStatusMsg({
-            text: err instanceof Error && err.message ? err.message : 'Failed to load current recruitment status.',
-            type: 'error',
-          });
-        }
-      })
-      .finally(() => {
-        if (active) setRecInitLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
-
-  const handleToggleRecruitment = async () => {
-    if (recInitLoading || recStatusLoading) return;
-    const next = !recruitmentOpen;
-    setRecStatusLoading(true);
-    setRecStatusMsg(null);
-    try {
-      const res = await updateRecruitmentStatus(next);
-      setRecruitmentOpen(next);
-      setRecStatusMsg({ text: res.message || `Recruitment is now ${next ? 'OPEN' : 'CLOSED'}`, type: 'success' });
-    } catch (err) {
-      setRecStatusMsg({
-        text: err instanceof Error && err.message ? err.message : 'Failed to update recruitment status.',
-        type: 'error',
-      });
-    } finally {
-      setRecStatusLoading(false);
-    }
-  };
+  const {
+    isOpen: recruitmentOpen,
+    initLoading: recInitLoading,
+    loadError: recLoadError,
+    updating: recStatusLoading,
+    statusMessage: recStatusMsg,
+    toggleStatus: handleToggleRecruitment,
+  } = useRecruitmentStatus({
+    loadErrorText: 'Failed to load current recruitment status.',
+    updateErrorText: 'Failed to update recruitment status.',
+    autoClearSuccessMs: 4500,
+  });
 
   useEffect(() => {
     if (admin) {
@@ -318,15 +287,6 @@ export default function Settings() {
       return () => clearTimeout(timer);
     }
   }, [msg]);
-
-  useEffect(() => {
-    if (recStatusMsg && recStatusMsg.type === 'success') {
-      const timer = setTimeout(() => {
-        setRecStatusMsg(null);
-      }, 4500);
-      return () => clearTimeout(timer);
-    }
-  }, [recStatusMsg]);
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -580,16 +540,22 @@ export default function Settings() {
                     width: '10px',
                     height: '10px',
                     borderRadius: '50%',
-                    background: recInitLoading ? '#8ca0c8' : recruitmentOpen ? '#00d4ff' : '#ff5555',
-                    boxShadow: recInitLoading ? 'none' : recruitmentOpen ? '0 0 10px #00d4ff' : '0 0 10px #ff5555',
+                    background: recInitLoading || recLoadError ? '#8ca0c8' : recruitmentOpen ? '#00d4ff' : '#ff5555',
+                    boxShadow: recInitLoading || recLoadError ? 'none' : recruitmentOpen ? '0 0 10px #00d4ff' : '0 0 10px #ff5555',
                   }} />
-                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.88rem', color: recInitLoading ? '#8ca0c8' : recruitmentOpen ? '#00d4ff' : '#ff5555' }}>
-                    {recInitLoading ? 'CHECKING RECRUITMENT STATUS...' : `RECRUITMENT IS ${recruitmentOpen ? 'OPEN' : 'CLOSED'}`}
+                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.88rem', color: recInitLoading || recLoadError ? '#8ca0c8' : recruitmentOpen ? '#00d4ff' : '#ff5555' }}>
+                    {recInitLoading
+                      ? 'CHECKING RECRUITMENT STATUS...'
+                      : recLoadError
+                      ? 'RECRUITMENT STATUS UNAVAILABLE'
+                      : `RECRUITMENT IS ${recruitmentOpen ? 'OPEN' : 'CLOSED'}`}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-dim)' }}>
                   {recInitLoading
                     ? 'Loading current intake setting from server...'
+                    : recLoadError
+                    ? 'Cannot verify current intake status from the server.'
                     : recruitmentOpen
                     ? 'Public Join form is active and accepting candidate applications (Fee: ₹650 / member).'
                     : 'Public Join form is disabled. New application submissions are blocked.'}
@@ -600,8 +566,8 @@ export default function Settings() {
                 type="button"
                 className={recruitmentOpen ? 'btn-danger' : 'btn-primary'}
                 onClick={handleToggleRecruitment}
-                disabled={recInitLoading || recStatusLoading}
-                style={{ padding: '0.65rem 1.4rem', borderRadius: '8px', cursor: recInitLoading || recStatusLoading ? 'not-allowed' : 'pointer' }}
+                disabled={recInitLoading || recStatusLoading || recLoadError}
+                style={{ padding: '0.65rem 1.4rem', borderRadius: '8px', cursor: recInitLoading || recStatusLoading || recLoadError ? 'not-allowed' : 'pointer' }}
               >
                 {recInitLoading
                   ? 'Loading...'

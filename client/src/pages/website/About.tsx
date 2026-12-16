@@ -159,7 +159,13 @@ const css = `
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95);
 }
 
-/* ── Section 2: Dedicated Video Section (Video Only, No Controls) ── */
+.ab-hero-cta {
+  margin-top: 1.5rem;
+  display: inline-flex;
+  justify-content: center;
+}
+
+/* ── Section 2: Dedicated Media Slideshow Section ── */
 .ab-video-section {
   position: relative;
   overflow: hidden;
@@ -184,19 +190,53 @@ const css = `
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8), 0 0 35px rgba(0, 212, 255, 0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.ab-standalone-video {
+.ab-media-stage {
+  position: relative;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ab-media-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ab-media-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.ab-media-fade-item {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.ab-media-fade-item.active {
+  opacity: 1;
+  z-index: 1;
+}
+
+.ab-standalone-video,
+.ab-standalone-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   background: #01040e;
   display: block;
   border-radius: 15px;
@@ -205,15 +245,129 @@ const css = `
   -webkit-user-select: none;
 }
 
-.ab-standalone-media {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: #01040e;
-  display: block;
-  border-radius: 15px;
-  pointer-events: none;
-  user-select: none;
+.ab-media-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.ab-media-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 212, 255, 0.6);
+  background: rgba(1, 4, 14, 0.7);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.ab-media-dot.active {
+  width: 24px;
+  background: #00d4ff;
+  border-color: #00d4ff;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.7);
+}
+
+/* ── Mission Section ── */
+.ab-missionCard {
+  max-width: 960px;
+  margin-top: 1.5rem;
+  padding: 2rem 2.2rem;
+  background: rgba(4, 12, 34, 0.75);
+  border: 1px solid rgba(0, 212, 255, 0.25);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.ab-missionPara {
+  font-family: var(--font-body);
+  font-size: 1.04rem;
+  line-height: 1.78;
+  color: #e4eefc;
+  margin: 0;
+}
+
+/* ── Club History Timeline ── */
+.ab-timelineList {
+  position: relative;
+  margin-top: 2rem;
+  padding-left: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ab-timelineList::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.75), rgba(0, 212, 255, 0.12));
+}
+
+.ab-timelineItem {
+  position: relative;
+  padding: 1.25rem 1.5rem;
+  background: rgba(3, 8, 28, 0.82);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 12px;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.ab-timelineItem:hover {
+  border-color: rgba(0, 212, 255, 0.55);
+  transform: translateX(4px);
+}
+
+.ab-timelineItem::before {
+  content: '';
+  position: absolute;
+  left: -2rem;
+  top: 1.5rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #00d4ff;
+  border: 2px solid #01040e;
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.8);
+}
+
+.ab-timelineYear {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #00d4ff;
+  text-transform: uppercase;
+}
+
+.ab-timelineEvent {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 0.25rem;
+}
+
+.ab-timelineDetail {
+  font-family: var(--font-body);
+  font-size: 0.96rem;
+  line-height: 1.65;
+  color: #c8d8f0;
+  margin-top: 0.45rem;
 }
 
 /* ── Section 3: Core Values (What Drives Us) ── */
@@ -614,16 +768,18 @@ import { fetchSiteData } from '../../services/website/websiteService';
 import { ABOUT_CONTENT_KEY, DEFAULT_ABOUT_CONTENT, normalizeAboutContent } from '../../content/aboutContent';
 import { resolveMediaUrl } from '../../services/mediaUrl';
 import { useScrollAnimations } from '../../hooks/useScrollAnimations';
-import type { FacultyMember } from '../../types';
+import type { AboutHeroMediaItem, FacultyMember } from '../../types';
 
-const WE_ARE_TRS_PARAGRAPHS = [
-  "The Robotics Society Sathyabama is a dynamic convergence of engineering, innovation, and intellectual curiosity.",
-  "We transform ideas into meaningful possibilities through experimentation, collaboration, and technological exploration.",
-  "TRS brings together aspiring engineers, creators, and problem-solvers driven by the pursuit of purposeful innovation.",
-  "Through robotics and emerging technologies, we continuously challenge ourselves to learn, build, and evolve.",
-  "We cultivate precision, ingenuity, resilience, and leadership through every project, event, and collaboration.",
-  "Together, we strive not merely to witness the future of technology, but to engineer its possibilities."
-];
+const FALLBACK_HERO_IMAGE = '/assets/backgrounds/sist-dome.jpg';
+
+function getSafeHeroButtonHref(rawTarget?: string): { kind: 'hash' | 'internal' | 'external' | 'none'; href: string } {
+  const target = (rawTarget || '').trim();
+  if (!target) return { kind: 'none', href: '' };
+  if (target.startsWith('#')) return { kind: 'hash', href: target };
+  if (target.startsWith('/') && !target.startsWith('//')) return { kind: 'internal', href: target };
+  if (/^https?:\/\//i.test(target)) return { kind: 'external', href: target };
+  return { kind: 'none', href: '' };
+}
 
 function StatCounter({ value, className = "ab-statVal" }: { value: string; className?: string }) {
   const safeVal = String(value ?? '').trim() || '0';
@@ -710,8 +866,9 @@ export default function About() {
   const [dataLoaded, setDataLoaded] = useState(false);
   const [tappedFacultyId, setTappedFacultyId] = useState<string | null>(null);
   const [brokenPhotos, setBrokenPhotos] = useState<Record<string, boolean>>({});
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
+  const [brokenMediaIndexes, setBrokenMediaIndexes] = useState<Record<number, boolean>>({});
   const pageRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
 
   useScrollAnimations(pageRef, [content, dataLoaded]);
 
@@ -720,17 +877,21 @@ export default function About() {
     fetchSiteData().then(d => {
       if (!isMounted) return;
       const data = d as Record<string, unknown>;
-      const next = normalizeAboutContent(data[ABOUT_CONTENT_KEY]);
+      const rawAbout = data[ABOUT_CONTENT_KEY];
+      const hasPrimaryAbout = Boolean(rawAbout && typeof rawAbout === 'object' && !Array.isArray(rawAbout));
+      const next = normalizeAboutContent(rawAbout);
 
-      if (Array.isArray(data.trs_aboutStats) && data.trs_aboutStats.length > 0) {
+      if ((!hasPrimaryAbout || !('stats' in (rawAbout as Record<string, unknown>))) && Array.isArray(data.trs_aboutStats) && data.trs_aboutStats.length > 0) {
         next.stats = normalizeAboutContent({ stats: data.trs_aboutStats }).stats;
       }
-      if (Array.isArray(data.trs_aboutHistory) && data.trs_aboutHistory.length > 0) {
+      if ((!hasPrimaryAbout || !('timeline' in (rawAbout as Record<string, unknown>))) && Array.isArray(data.trs_aboutHistory) && data.trs_aboutHistory.length > 0) {
         next.timeline.items = normalizeAboutContent({ timeline: { items: data.trs_aboutHistory } }).timeline.items;
       }
 
       setContent(next);
       setBrokenPhotos({});
+      setBrokenMediaIndexes({});
+      setActiveMediaIndex(0);
       setDataLoaded(true);
     }).catch(() => {
       if (isMounted) setDataLoaded(true);
@@ -863,20 +1024,66 @@ export default function About() {
   const convenors = content.faculty?.convenors || [];
   const coordinators = content.faculty?.coordinators || [];
 
-  // Dedicated standalone video or media item from content.hero.media
-  const activeMediaItem = content.hero.media?.find(m => m.type === 'video') || content.hero.media?.[0];
-  const videoSrc = resolveMediaUrl(activeMediaItem ? activeMediaItem.src : '/api/media/6a8db6424fa8ec018f80f2bd');
+  const heroEyebrow = content.hero.eyebrow.trim() || DEFAULT_ABOUT_CONTENT.hero.eyebrow;
+  const heroTitlePrefix = content.hero.titlePrefix.trim() || DEFAULT_ABOUT_CONTENT.hero.titlePrefix;
+  const heroTitleAccent = content.hero.titleAccent.trim() || DEFAULT_ABOUT_CONTENT.hero.titleAccent;
+  const heroDescText = content.hero.description.trim() || DEFAULT_ABOUT_CONTENT.hero.description;
+  const heroParagraphs = heroDescText.split(/\r?\n+/).map(p => p.trim()).filter(Boolean);
+  const heroCtaLabel = content.hero.primaryButtonLabel.trim();
+  const heroCtaTarget = getSafeHeroButtonHref(content.hero.primaryButtonTo);
+
+  const mediaItems: AboutHeroMediaItem[] =
+    content.hero.media && content.hero.media.length > 0
+      ? content.hero.media
+      : DEFAULT_ABOUT_CONTENT.hero.media;
+  const mediaTransition = content.hero.mediaTransition === 'slide' ? 'slide' : 'fade';
+  const safeMediaIndex = mediaItems.length > 0 ? activeMediaIndex % mediaItems.length : 0;
 
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.defaultMuted = true;
-    v.muted = true;
-    const playPromise = v.play();
-    if (playPromise !== undefined) {
-      playPromise.catch(() => {});
+    if (mediaItems.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveMediaIndex(prev => (prev + 1) % mediaItems.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [mediaItems.length]);
+
+  const renderHeroMediaElement = (item: AboutHeroMediaItem, idx: number) => {
+    const isBroken = Boolean(brokenMediaIndexes[idx]);
+    const mediaStyle = {
+      objectPosition: `${item.focalX ?? 50}% ${item.focalY ?? 50}%`,
+      transform: `scale(${item.zoom ?? 1})`,
+    };
+    if (item.type === 'video' && !isBroken) {
+      return (
+        <video
+          src={resolveMediaUrl(item.src)}
+          poster={FALLBACK_HERO_IMAGE}
+          title={item.title || 'About TRS Video'}
+          autoPlay
+          muted
+          loop
+          playsInline
+          controls={false}
+          preload="metadata"
+          className="ab-standalone-video"
+          style={mediaStyle}
+          onError={() => setBrokenMediaIndexes(prev => ({ ...prev, [idx]: true }))}
+        />
+      );
     }
-  }, [videoSrc]);
+    return (
+      <img
+        src={isBroken ? FALLBACK_HERO_IMAGE : resolveMediaUrl(item.src)}
+        alt={item.title || 'About TRS'}
+        className="ab-standalone-media"
+        style={mediaStyle}
+        loading="lazy"
+        onError={() => {
+          if (!isBroken) setBrokenMediaIndexes(prev => ({ ...prev, [idx]: true }));
+        }}
+      />
+    );
+  };
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
@@ -904,102 +1111,189 @@ export default function About() {
     <div className={"ab-page"} ref={pageRef}>
       <style>{css}</style>
 
-      {/* ── 1. First Section: WE ARE TRS + STAT BOXES ── */}
+      {/* ── 1. First Section: HERO + STAT BOXES ── */}
       <section className={"ab-hero-section"}>
         <HeroCanvas />
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <div className="ab-hero-content">
-            {/* Header: WE ARE TRS */}
             <div className="ab-hero-top" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <span className={"ab-sectionTag"}>◈ About TRS</span>
+              <span className={"ab-sectionTag"}>{heroEyebrow}</span>
               <h1 className={"ab-mainHeading"}>
-                We Are <span className="accent">TRS</span>
+                {heroTitlePrefix} <span className="accent">{heroTitleAccent}</span>
               </h1>
               <div className="ab-heroParagraphs">
-                {WE_ARE_TRS_PARAGRAPHS.map((paragraph, index) => (
+                {heroParagraphs.map((paragraph, index) => (
                   <p key={index} className={"ab-heroText"}>
                     {paragraph}
                   </p>
                 ))}
               </div>
+              {heroCtaLabel && heroCtaTarget.kind !== 'none' && (
+                <div className="ab-hero-cta">
+                  {heroCtaTarget.kind === 'internal' ? (
+                    <Link to={heroCtaTarget.href} className="btn btn-primary">
+                      <span>{heroCtaLabel}</span>
+                    </Link>
+                  ) : heroCtaTarget.kind === 'external' ? (
+                    <a href={heroCtaTarget.href} target="_blank" rel="noopener noreferrer" className="btn btn-primary">
+                      <span>{heroCtaLabel}</span>
+                    </a>
+                  ) : (
+                    <a href={heroCtaTarget.href} className="btn btn-primary">
+                      <span>{heroCtaLabel}</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Stat Boxes */}
-            <div className="ab-statsWrap" data-reveal="up">
-              <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
-                {content.stats && content.stats.length > 0 ? (
-                  content.stats.map(s => (
-                    <div key={s.label} className={"ab-stat"} data-reveal-item data-reveal="scale">
+            {content.stats && content.stats.length > 0 && (
+              <div className="ab-statsWrap" data-reveal="up">
+                <div className={"ab-statsGrid"} data-reveal-group data-reveal-stagger="0.08">
+                  {content.stats.map((s, idx) => (
+                    <div key={`${s.label}-${idx}`} className={"ab-stat"} data-reveal-item data-reveal="scale">
                       <StatCounter value={s.value} />
                       <div className={"ab-statLabel"}>{s.label}</div>
                     </div>
-                  ))
-                ) : (
-                  <div style={{ gridColumn: '1 / -1', padding: '2rem', color: '#00d4ff', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
-                    Loading statistics...
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 2. Hero Media Showcase / Slideshow ── */}
+      {mediaItems.length > 0 && (
+        <section className={"ab-video-section"}>
+          <div className="container">
+            <div className="ab-video-wrapper" data-reveal="up">
+              <div className="ab-video-container" data-transition-mode={mediaTransition}>
+                <div className="ab-media-stage">
+                  {mediaTransition === 'slide' && mediaItems.length > 1 ? (
+                    <div
+                      className="ab-media-track"
+                      style={{ transform: `translateX(-${safeMediaIndex * 100}%)` }}
+                    >
+                      {mediaItems.map((item, idx) => (
+                        <div key={`${item.src}-${idx}`} className="ab-media-slide">
+                          {renderHeroMediaElement(item, idx)}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    mediaItems.map((item, idx) => (
+                      <div
+                        key={`${item.src}-${idx}`}
+                        className={`ab-media-fade-item ${idx === safeMediaIndex ? 'active' : ''}`}
+                      >
+                        {renderHeroMediaElement(item, idx)}
+                      </div>
+                    ))
+                  )}
+                </div>
+                {mediaItems.length > 1 && (
+                  <div className="ab-media-controls" role="tablist" aria-label="About hero media slides">
+                    {mediaItems.map((item, idx) => (
+                      <button
+                        key={`dot-${idx}`}
+                        type="button"
+                        aria-label={`Show slide ${idx + 1}${item.title ? `: ${item.title}` : ''}`}
+                        aria-selected={idx === safeMediaIndex}
+                        className={`ab-media-dot ${idx === safeMediaIndex ? 'active' : ''}`}
+                        onClick={() => setActiveMediaIndex(idx)}
+                      />
+                    ))}
                   </div>
                 )}
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* ── 2. Dedicated Video Section (Video Only, No Controls, Autoplay/Muted/Loop/PlaysInline) ── */}
-      <section className={"ab-video-section"}>
-        <div className="container">
-          <div className="ab-video-wrapper" data-reveal="up">
-            <div className="ab-video-container">
-              {activeMediaItem && activeMediaItem.type === 'image' ? (
-                <img
-                  src={resolveMediaUrl(activeMediaItem.src)}
-                  alt={activeMediaItem.title || 'About TRS'}
-                  className="ab-standalone-media"
-                  loading="lazy"
-                />
-              ) : (
-                <video
-                  ref={videoRef}
-                  src={videoSrc}
-                  poster="/assets/backgrounds/sist-dome.jpg"
-                  title={activeMediaItem?.title || 'About TRS Video'}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  controls={false}
-                  preload="metadata"
-                  className="ab-standalone-video"
-                />
-              )}
+      {/* ── 3. Mission Section ── */}
+      {(content.mission.paragraphs.length > 0 || content.mission.titlePrefix.trim() || content.mission.titleAccent.trim()) && (
+        <section id="mission-section" className="section section-dark">
+          <div className="container">
+            <div data-reveal="up">
+              <span className="ab-sectionTag">
+                {content.mission.tag.trim() || DEFAULT_ABOUT_CONTENT.mission.tag}
+              </span>
+              <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+                {content.mission.titlePrefix.trim() || DEFAULT_ABOUT_CONTENT.mission.titlePrefix}{' '}
+                <span className="accent">
+                  {content.mission.titleAccent.trim() || DEFAULT_ABOUT_CONTENT.mission.titleAccent}
+                </span>
+              </h2>
+            </div>
+            {content.mission.paragraphs.length > 0 && (
+              <div className="ab-missionCard" data-reveal="up">
+                {content.mission.paragraphs.map((paragraph, idx) => (
+                  <p key={idx} className="ab-missionPara">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ── 4. Core Values (What Drives Us) ── */}
+      {content.values && content.values.length > 0 && (
+        <section className={`section section-darker`}>
+          <div className="container">
+            <div data-reveal="up">
+              <span className={"ab-sectionTag"}>◈ Core.exe</span>
+              <h2 className="section-title" style={{ marginTop: '0.5rem', marginBottom: '1.75rem' }}>
+                What <span className="accent">Drives Us</span>
+              </h2>
+            </div>
+            <div className={"ab-valuesGrid"} data-reveal-group data-reveal-stagger="0.1">
+              {content.values.map((v, idx) => (
+                <div key={`${v.title}-${idx}`} className={"ab-valueCard"} data-reveal-item data-reveal="up" data-hover-tilt>
+                  <div className={"ab-valueIcon"}>{v.icon}</div>
+                  <div className={"ab-valueTitle"}>{v.title}</div>
+                  <div className={"ab-valueDesc"}>{v.desc}</div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* ── 3. Core Values (What Drives Us) ── */}
-      <section className={`section section-darker`}>
-        <div className="container">
-          <div data-reveal="up">
-            <span className={"ab-sectionTag"}>◈ Core.exe</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem', marginBottom: '1.75rem' }}>
-              What <span className="accent">Drives Us</span>
-            </h2>
+      {/* ── 5. Club History & Milestones Timeline ── */}
+      {content.timeline.items && content.timeline.items.length > 0 && (
+        <section id="timeline-section" className="section section-dark">
+          <div className="container">
+            <div data-reveal="up">
+              <span className="ab-sectionTag">
+                {content.timeline.tag.trim() || DEFAULT_ABOUT_CONTENT.timeline.tag}
+              </span>
+              <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+                {content.timeline.titlePrefix.trim() || DEFAULT_ABOUT_CONTENT.timeline.titlePrefix}{' '}
+                <span className="accent">
+                  {content.timeline.titleAccent.trim() || DEFAULT_ABOUT_CONTENT.timeline.titleAccent}
+                </span>
+              </h2>
+            </div>
+            <div className="ab-timelineList" data-reveal-group data-reveal-stagger="0.08">
+              {content.timeline.items.map((item, idx) => (
+                <div key={`${item.year}-${item.event}-${idx}`} className="ab-timelineItem" data-reveal-item data-reveal="up">
+                  <div className="ab-timelineYear">{item.year}</div>
+                  <div className="ab-timelineEvent">{item.event}</div>
+                  {item.detail && <div className="ab-timelineDetail">{item.detail}</div>}
+                </div>
+              ))}
+            </div>
           </div>
-          <div className={"ab-valuesGrid"} data-reveal-group data-reveal-stagger="0.1">
-            {content.values.map(v => (
-              <div key={v.title} className={"ab-valueCard"} data-reveal-item data-reveal="up" data-hover-tilt>
-                <div className={"ab-valueIcon"}>{v.icon}</div>
-                <div className={"ab-valueTitle"}>{v.title}</div>
-                <div className={"ab-valueDesc"}>{v.desc}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* ── 4. Leadership Section (Patrons + Convenor + Coordinators) ── */}
-      <section id="faculty-section" className={`section section-dark`}>
+      {/* ── 6. Leadership Section (Patrons + Convenor + Coordinators) ── */}
+      <section id="faculty-section" className={`section section-darker`}>
         <div className="container">
           {patrons.length > 0 && (
             <>
@@ -1017,16 +1311,20 @@ export default function About() {
           )}
 
           {/* Faculty Convenor */}
-          <div data-reveal="up" style={{ marginTop: patrons.length > 0 ? '4.5rem' : undefined }}>
-            <span className={"ab-sectionTag"}>{content.faculty?.convenorTag || '◈ Institutional Leadership'}</span>
-            <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
-              {content.faculty?.convenorTitlePrefix || 'Faculty'} <span className="accent">{content.faculty?.convenorTitleAccent || 'Convenor'}</span>
-            </h2>
-          </div>
+          {convenors.length > 0 && (
+            <>
+              <div data-reveal="up" style={{ marginTop: patrons.length > 0 ? '4.5rem' : undefined }}>
+                <span className={"ab-sectionTag"}>{content.faculty?.convenorTag || '◈ Institutional Leadership'}</span>
+                <h2 className="section-title" style={{ marginTop: '0.5rem' }}>
+                  {content.faculty?.convenorTitlePrefix || 'Faculty'} <span className="accent">{content.faculty?.convenorTitleAccent || 'Convenor'}</span>
+                </h2>
+              </div>
 
-          <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '1.5rem' }}>
-            {convenors.map((member, idx) => renderFacultyCard(member, `convenor-${idx}`, 'Faculty Convenor'))}
-          </div>
+              <div className="tm-grid" data-reveal-group data-reveal-stagger="0.08" style={{ marginTop: '1.5rem' }}>
+                {convenors.map((member, idx) => renderFacultyCard(member, `convenor-${idx}`, 'Faculty Convenor'))}
+              </div>
+            </>
+          )}
 
           {/* Faculty Coordinators */}
           {coordinators.length > 0 && (

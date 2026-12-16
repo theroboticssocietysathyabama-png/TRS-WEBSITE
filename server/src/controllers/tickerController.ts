@@ -57,11 +57,45 @@ function parseOptionalBoolean(val: unknown, fallback: boolean): boolean {
   return fallback;
 }
 
-const parseExpiryDate = (val: unknown): Date | undefined => {
-  if (!val) return undefined;
-  const d = new Date(String(val));
-  return isNaN(d.getTime()) ? undefined : d;
-};
+function parseStrictExpiryDate(val: unknown): { valid: boolean; value?: Date } {
+  if (val === undefined || val === null) {
+    return { valid: true, value: undefined };
+  }
+  if (val instanceof Date) {
+    return Number.isNaN(val.getTime()) ? { valid: false } : { valid: true, value: val };
+  }
+  if (typeof val !== 'string') {
+    return { valid: false };
+  }
+  const trimmed = val.trim();
+  if (!trimmed) {
+    return { valid: true, value: undefined };
+  }
+  // Reject bare signed/unsigned numeric strings (e.g. "12345", "-1", "123.45")
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) {
+    return { valid: false };
+  }
+  // Reject calendar rollovers for ISO date prefixes (e.g. 2026-02-31 rolling into March)
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})(?:$|T|\s)/.exec(trimmed);
+  if (isoDateMatch) {
+    const year = Number(isoDateMatch[1]);
+    const month = Number(isoDateMatch[2]);
+    const day = Number(isoDateMatch[3]);
+    const utcCheck = new Date(Date.UTC(year, month - 1, day));
+    if (
+      utcCheck.getUTCFullYear() !== year ||
+      utcCheck.getUTCMonth() !== month - 1 ||
+      utcCheck.getUTCDate() !== day
+    ) {
+      return { valid: false };
+    }
+  }
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return { valid: false };
+  }
+  return { valid: true, value: parsed };
+}
 
 const DEFAULT_TICKERS_SEED_KEY = 'trs_defaultTickersSeeded';
 let defaultTickersPromise: Promise<void> | null = null;
@@ -158,13 +192,19 @@ export const createTicker = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
+    const parsedExpiry = parseStrictExpiryDate(expiry);
+    if (!parsedExpiry.valid) {
+      res.status(400).json({ message: 'Invalid expiry date format.' });
+      return;
+    }
+
     const item = new TickerItem({
       type: resolvedType,
       title: title.trim(),
       priority: parsePriority(priority, 5),
       desc: typeof desc === 'string' ? desc.trim() : '',
       link: safeLink,
-      expiry: parseExpiryDate(expiry),
+      expiry: parsedExpiry.value,
       enabled: parseOptionalBoolean(enabled, true),
     });
 
@@ -217,7 +257,14 @@ export const updateTicker = async (req: Request, res: Response): Promise<void> =
       }
       item.link = safeLink;
     }
-    if (expiry !== undefined) item.expiry = parseExpiryDate(expiry);
+    if (expiry !== undefined) {
+      const parsedExpiry = parseStrictExpiryDate(expiry);
+      if (!parsedExpiry.valid) {
+        res.status(400).json({ message: 'Invalid expiry date format.' });
+        return;
+      }
+      item.expiry = parsedExpiry.value;
+    }
     if (enabled !== undefined) item.enabled = parseOptionalBoolean(enabled, item.enabled);
 
     await item.save();

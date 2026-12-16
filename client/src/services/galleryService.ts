@@ -1,4 +1,4 @@
-import axiosInstance from './axiosInstance';
+import axiosInstance, { UPLOAD_TIMEOUT_MS } from './axiosInstance';
 import type {
   GalleriesResponse,
   EventGalleryResponse,
@@ -56,7 +56,9 @@ export const uploadGalleryImages = async (payload: {
   eventId?: string;
   eventDate?: string;
 }): Promise<{ message: string; images: GalleryImageItem[]; galleryId: string }> => {
-  const { data } = await axiosInstance.post('/gallery/upload', payload);
+  const { data } = await axiosInstance.post('/gallery/upload', payload, {
+    timeout: UPLOAD_TIMEOUT_MS,
+  });
   return data;
 };
 

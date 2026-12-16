@@ -21,8 +21,8 @@ The TRS website is engineered as a high-performance, modern full-stack web appli
 | **HTTP Client** | Axios | Configured API instance with JWT interceptors |
 | **Backend Runtime** | Node.js & Express (TypeScript) | RESTful API server with modular controllers & routes |
 | **Database** | MongoDB & Mongoose | Document database with schema validation & indexing |
-| **Media Storage** | MongoDB GridFS & Cloudinary | Landscape team banners, event photos, and member avatars |
-| **Security & Auth** | JWT, Helmet, HMAC-SHA256 | Admin session auth, rate limiting, and CORS lockdown |
+| **Media Storage** | MongoDB MediaAsset & GridFS | Binary media storage (`MediaAsset` up to 12 MB) and GridFS team banners |
+| **Security & Auth** | JWT (`HttpOnly` cookie), CSRF, Helmet, `scrypt` | Session cookies + HMAC `X-CSRF-Token`, strict CORS lockdown, NoSQL/multipart guards |
 | **Email Delivery** | Nodemailer (SMTP) | Automated confirmation emails for recruitment applications |
 
 ### 1.2 System Architecture Diagram
@@ -42,17 +42,17 @@ graph TD
     end
 
     subgraph Backend [Express API Server - Node.js]
-        AuthMW[JWT Auth Middleware]
+        AuthMW[JWT Cookie & CSRF Middleware]
         RateLimit[Express Rate Limiter & Helmet]
-        Controllers[Member, Event, Blog, Badge, Hero Controllers]
-        GridFS[MongoDB GridFS Storage Engine]
+        Controllers[Member, Event, Blog, Gallery, Badge, Join, Hero, Ticker Controllers]
+        MediaStore[MongoDB MediaAsset & GridFS Storage]
         MailUtil[SMTP Email Dispatcher]
     end
 
     subgraph Persistence [Data Layer]
         MongoDB[(MongoDB Database)]
+        MediaDocs[(MediaAsset Binary Docs)]
         GridFSBuckets[(GridFS Files & Chunks)]
-        CloudinaryCDN[(Cloudinary Media CDN)]
     end
 
     User --> Splash
@@ -61,14 +61,14 @@ graph TD
     Admin --> AdminPanel
     
     HomeView & TeamView & Pages -- Public REST API --> RateLimit
-    AdminPanel -- Authenticated REST API (Bearer JWT) --> AuthMW
+    AdminPanel -- Cookie Session + X-CSRF-Token --> AuthMW
     
     AuthMW --> Controllers
     RateLimit --> Controllers
     Controllers --> MongoDB
-    Controllers --> GridFS
+    Controllers --> MediaStore
     Controllers --> MailUtil
-    GridFS --> GridFSBuckets
+    MediaStore --> MediaDocs & GridFSBuckets
 ```
 
 ---
@@ -89,7 +89,7 @@ TRS-WEBSITE/
 │   │   ├── components/         # Reusable presentation & visual components
 │   │   │   ├── admin/          # Admin-specific suites
 │   │   │   │   ├── AdminIcons.tsx       # Crisp, professional SVG cyber vector icons
-│   │   │   │   └── BlogCoverManager.tsx # Cloudinary cover uploader & previewer
+│   │   │   │   └── BlogCoverManager.tsx # Media cover uploader & previewer
 │   │   │   ├── BadgeTicker.tsx # Achievement badge infinite carousel
 │   │   │   ├── DomeSVG.tsx     # Hero decorative cyber geometry
 │   │   │   ├── Footer.tsx      # Global footer with branding & social links
@@ -99,41 +99,41 @@ TRS-WEBSITE/
 │   │   │   ├── ImageCropper.tsx# Client-side 1:1 image cropping tool
 │   │   │   ├── Loader.tsx      # In-page data fetching spinner
 │   │   │   ├── Navbar.tsx      # Fixed navigation with persistent hamburger & transparent logo
-│   │   │   ├── Robot3D.tsx     # WebGL 3D Robot container (Three.js)
-│   │   │   ├── SplashLoader.tsx# Global first-entry session loader
+│   │   │   ├── Robot3D.tsx     # Lazy-loaded WebGL 3D Robot container (Three.js)
+│   │   │   ├── SplashLoader.tsx# Lazy-loaded first-entry session loader
 │   │   │   ├── TickerBar.tsx   # Live announcement ticker
 │   │   │   └── TRSIntro/       # Canvas logo reveal animations
 │   │   ├── constants/          # Official teams, divisions, and badges
-│   │   ├── context/            # AuthContext (JWT & login state)
-│   │   ├── hooks/              # Custom React hooks (e.g., useScrollAnimations)
+│   │   ├── context/            # AuthContext (cookie session restore & auth state)
+│   │   ├── hooks/              # Custom React hooks (useScrollAnimations, useRecruitmentStatus)
 │   │   ├── lib/                # GSAP registration & motion helpers
 │   │   ├── pages/
-│   │   │   ├── admin/          # Protected Admin interfaces
-│   │   │   │   ├── AboutContentManagement.tsx
+│   │   │   ├── admin/          # Protected Admin interfaces (route code-split)
+│   │   │   │   ├── AboutContentManagement.tsx # About CMS & announcement ticker management
 │   │   │   │   ├── AdminLayout.tsx       # Sidebar, mobile drawer, branding & nav
 │   │   │   │   ├── BadgesManagement.tsx   # Badge assignment with native SVG badges
-│   │   │   │   ├── BlogManagement.tsx     # Article CRUD with Cloudinary covers
-│   │   │   │   ├── Dashboard.tsx          # Real-time metrics & system stats
-│   │   │   │   ├── EventsManagement.tsx   # Event schedule & registration toggling
-│   │   │   │   ├── GalleryManagement.tsx  # Photo gallery curation
+│   │   │   │   ├── BlogManagement.tsx     # Article CRUD with author/media support
+│   │   │   │   ├── Dashboard.tsx          # Real-time metrics, /api/health diagnostics & quick ticker
+│   │   │   │   ├── EventsManagement.tsx   # Event schedule, coordinators & registration toggling
+│   │   │   │   ├── GalleryManagement.tsx  # Photo gallery curation & batch operations
 │   │   │   │   ├── NewJoiners.tsx         # Join responses, resume previews & CSV export
-│   │   │   │   ├── Settings.tsx           # Password & admin settings
-│   │   │   │   ├── TeamBackgroundManager.tsx # Landscape hero uploader
+│   │   │   │   ├── Settings.tsx           # Recruitment control, profile & password settings
 │   │   │   │   ├── TeamHeroManager.tsx    # Live dual simulator preview & focal controls
-│   │   │   │   ├── TeamManagement.tsx     # Member directory & division manager
-│   │   │   │   └── TickerManagement.tsx   # Announcement ticker editor
-│   │   │   └── website/        # Public Views
+│   │   │   │   └── TeamManagement.tsx     # Member directory & division manager
+│   │   │   └── website/        # Public Views (route code-split except initial Home entry)
 │   │   │       ├── About.tsx, Blog.tsx, BlogPost.tsx, Events.tsx
 │   │   │       ├── Gallery.tsx, Home.tsx, Join.tsx, Login.tsx, Team.tsx
-│   │   ├── services/           # Axios service modules
+│   │   ├── services/           # Axios client, mediaUrl helpers, domain & admin API services
 │   │   ├── styles/             # Global CSS styles & design tokens
 │   │   ├── types/              # TypeScript type definitions
 │   │   ├── utils/              # Client utilities
 │   │   │   ├── badgeIcons.tsx  # Dynamic SVG vector badge renderers
 │   │   │   ├── blogCover.ts    # Cover placeholder & normalization
-│   │   │   └── eventUtils.ts   # Date & time formatting
-│   │   ├── App.tsx             # Application router, titles & session loader
+│   │   │   └── eventUtils.ts   # Strict IST date & time parsing/formatting
+│   │   ├── App.tsx             # Application router (React.lazy code-split), titles & session loader
 │   │   └── main.tsx            # React DOM mounting entry point
+│   ├── tests/                  # Automated frontend unit & integration tests (node --test)
+│   ├── eslint.config.js        # ESLint v10 flat configuration
 │   ├── package.json
 │   ├── tsconfig.json
 │   └── vite.config.ts
@@ -143,27 +143,27 @@ TRS-WEBSITE/
 │   │   ├── config/             # Database connection & GridFS bucket setup
 │   │   ├── constants/          # Official teams & divisions
 │   │   ├── controllers/        # Route controllers handling business logic
-│   │   │   ├── aboutController.ts
 │   │   │   ├── authController.ts
 │   │   │   ├── badgeController.ts
 │   │   │   ├── blogController.ts
 │   │   │   ├── dashboardController.ts
-│   │   │   ├── eventController.ts
 │   │   │   ├── galleryController.ts
 │   │   │   ├── joinController.ts
 │   │   │   ├── memberController.ts
 │   │   │   ├── settingsController.ts
 │   │   │   ├── teamBackgroundController.ts
 │   │   │   └── tickerController.ts
-│   │   ├── middleware/         # requireAuth, rateLimiter, gridfsUpload
+│   │   ├── middleware/         # requireAuth, optionalAuth, rate limiters
 │   │   ├── models/             # Mongoose Schema Definitions
-│   │   │   ├── About.ts, Admin.ts, Badge.ts, Blog.ts, Event.ts
-│   │   │   ├── Gallery.ts, JoinRequest.ts, Member.ts, TeamBackground.ts, Ticker.ts
-│   │   ├── routes/             # Express route declarations
+│   │   │   ├── Admin.ts, Badge.ts, Blog.ts, Event.ts, Gallery.ts
+│   │   │   ├── GalleryImage.ts, JoinRequest.ts, MediaAsset.ts
+│   │   │   ├── Member.ts, SiteData.ts, TeamBackground.ts, TickerItem.ts
+│   │   ├── routes/             # Express route declarations (incl. siteDataRoutes, mediaRoutes, eventsRoutes)
 │   │   ├── scripts/            # Database seed utilities
 │   │   │   └── seedAdmins.ts   # Automated multi-admin provisioning script (reads .env)
-│   │   ├── utils/              # Email formatting & SMTP dispatcher
+│   │   ├── utils/              # cookies, email, envConfig, fileSignatures, requestSanitizer, tokenPayload
 │   │   └── server.ts           # Express server bootstrap entry point
+│   ├── tests/                  # Automated backend security & API integration tests (node --test)
 │   ├── .env                    # Production / staging backend environment variables (git-ignored)
 │   ├── .env.example            # Environment configuration template
 │   ├── package.json
@@ -179,38 +179,39 @@ TRS-WEBSITE/
 ## 3. Database Schema Models (Mongoose)
 
 ### 3.1 `Admin` (`server/src/models/Admin.ts`)
-Stores administrator accounts with HMAC-SHA256 salted password hashing.
+Stores administrator accounts using per-record random salts with `crypto.scryptSync` password hashing (`tokenVersion` invalidates sessions on password change; legacy HMAC hashes remain verifiable on login).
 ```typescript
 export interface IAdmin extends Document {
   name: string;
   email: string;            // Unique, lowercase, indexed
-  passwordHash: string;     // HMAC-SHA256 hash using PASSWORD_SALT
+  passwordHash: string;     // scrypt$salt$hash (legacy HMAC-SHA256 supported for verification)
+  role: 'admin' | 'superadmin';
+  tokenVersion: number;
   isActive: boolean;        // Default: true
   lastLogin?: Date;
   comparePassword(plain: string): boolean;
 }
-
-// Static helper
-Admin.hashPassword(plain: string): string
 ```
 
 ### 3.2 `JoinRequest` (`server/src/models/JoinRequest.ts`)
-Recruitment applications submitted by candidates via the `/join` page with optional LinkedIn, GitHub, and Resume uploads.
+Recruitment applications submitted via `/join` with unique normalized `email` indexing (`ensureJoinRequestIndexes`), optional LinkedIn/GitHub URLs, and private `MediaAsset` resume uploads.
 ```typescript
 export interface IJoinRequest extends Document {
   name: string;
-  email: string;            // Indexed
+  registerNumber?: string;
+  email: string;            // Unique, lowercase
   phone: string;
-  year: string;             // 1st Year, 2nd Year, etc.
-  branch: string;           // AIML, CSE, ECE, Mechanical, etc.
-  team: string;             // Official division applied for
+  year: string;
+  branch: string;
+  team: string;             // Primary selected division
+  teams: string[];          // Multi-team selections
   skills: string;
   interestReason: string;
   reason?: string;
-  linkedinUrl?: string;     // Optional LinkedIn Profile URL
-  githubUrl?: string;       // Optional GitHub Profile URL
-  resumeUrl?: string;       // Cloudinary or storage document URL
-  resumeName?: string;      // Original uploaded filename
+  linkedinUrl?: string;
+  githubUrl?: string;
+  resumeUrl?: string;       // Private /api/media/:id URL or trusted URL
+  resumeName?: string;
   feeAmount: number;        // Default: 650
   createdAt: Date;
 }
@@ -279,23 +280,38 @@ export interface IEvent extends Document {
   regLink: string;          // Registration link
   regClosed: boolean;       // If true, registration is marked closed
   photo: string;
-  coordinators: Array<{ name: string; contact?: string; role?: string }>;
+  coordinators: Array<{
+    memberId?: Schema.Types.ObjectId;
+    name: string;
+    role?: string;
+    phone?: string;
+    email?: string;
+    photo?: string;
+    division?: string;
+    team?: string;
+  }>;
 }
 ```
 
 ### 3.7 `Blog` (`server/src/models/Blog.ts`)
-Technical articles, project breakdowns, and club publications with Cloudinary covers.
+Technical articles, project breakdowns, and club publications with `/api/media/:id` or external image covers and primary/co-author references.
 ```typescript
 export interface IBlog extends Document {
   title: string;
   slug: string;
   excerpt: string;
   content: string;          // Markdown or formatted HTML content
-  author?: string;
-  memberId?: Schema.Types.ObjectId; // Reference to Member
+  authors: Array<{
+    authorType: 'team' | 'manual';
+    memberId?: Schema.Types.ObjectId;
+    authorName?: string;
+    authorRole?: string;
+    authorPhoto?: string;
+    role?: 'primary' | 'co-author';
+  }>;
   tags: string[];
   category: string;
-  photo?: string;
+  featuredImage?: string;
   published: boolean;
 }
 ```
@@ -304,51 +320,43 @@ export interface IBlog extends Document {
 
 ## 4. Complete REST API Reference
 
-All endpoints are prefixed with `/api`. Protected routes require an `Authorization: Bearer <token>` header verified by `requireAuth.ts`.
+All endpoints are prefixed with `/api`. Protected routes authenticate via the `HttpOnly` `trs_session` cookie (or `Authorization: Bearer <token>`), enforce derived `X-CSRF-Token` validation on state-changing cookie requests, and emit `Cache-Control: no-store` on authenticated/private responses.
 
-### 4.1 Authentication & Admin
-- `POST /api/auth/login` — Authenticate admin credentials and receive JWT. (Rate limit: 10 req / 15 min)
-- `GET /api/dashboard/stats` — **[Protected]** Return aggregate counts for Members, Events, Blogs, and Join Requests.
+### 4.1 Authentication, Health & Settings
+- `GET /api/health` — Public API and MongoDB readiness check (`readyState`, `mongo: connected | disconnected`).
+- `POST /api/auth/login` — Authenticate admin credentials and set `HttpOnly` session cookie.
+- `POST /api/auth/logout` — Clear session cookie.
+- `GET /api/auth/me` — **[Protected]** Return authenticated administrator profile.
+- `GET /api/dashboard/stats` — **[Protected]** Return aggregate counts and server-side event status tallies.
 - `PUT /api/settings/profile` — **[Protected]** Update current administrator name & email.
-- `PUT /api/settings/change-password` — **[Protected]** Update admin password hash.
+- `PUT /api/settings/change-password` — **[Protected]** Update password hash and increment `tokenVersion`.
 
 ### 4.2 Recruitment & Join Responses
-- `POST /api/join` — Submit recruitment application. Automatically dispatches SMTP receipt to candidate. (Rate limit: 10 req / 15 min)
-- `GET /api/join/responses` — **[Protected]** Fetch all submitted join applications.
-- `GET /api/join/export` — **[Protected]** Stream formatted CSV export of all candidates.
+- `GET /api/join-requests/status` — Public recruitment open/closed check (fail-closed `503` if DB unavailable).
+- `PUT /api/join-requests/status` — **[Protected]** Toggle global recruitment open/closed status.
+- `POST /api/join-requests` — Submit recruitment application (JSON or multipart with PDF/DOCX resume; deduplicated by email).
+- `GET /api/join-requests` — **[Protected]** Fetch all submitted join applications.
+- `GET /api/join-requests/export` — **[Protected]** Stream formula-safe CSV export of all candidates.
 
-### 4.3 Members & Team
-- `GET /api/members` — Retrieve all active members sorted by division and hierarchy.
-- `GET /api/members/:id` — Retrieve a single member's profile.
-- `GET /api/members/division/:division` — Retrieve members filtered by canonical division.
-- `POST /api/members` — **[Protected]** Create member (supports optional LinkedIn, Instagram, GitHub URLs).
-- `PUT /api/members/:id` — **[Protected]** Update member record.
-- `DELETE /api/members/:id` — **[Protected]** Delete member record.
+### 4.3 Members, Team Hero & Badges
+- `GET /api/members` / `GET /api/members/:id` — Retrieve active members sorted by division and hierarchy.
+- `POST /api/members` / `PUT /api/members/:id` / `DELETE /api/members/:id` — **[Protected]** Member CRUD (`deleteMember` cleans up `Badge.memberId`; `updateMember` syncs `Badge.memberName`).
+- `GET /api/team-background` — Retrieve active team hero settings.
+- `GET /api/team-background/image` — Stream GridFS image or safely redirect to active non-GridFS URL.
+- `PUT /api/team-background` / `POST /api/team-background/upload` / `DELETE /api/team-background` — **[Protected]** Manage team hero banner & GridFS asset lifecycle.
+- `GET /api/badges` — Retrieve assigned achievement badges.
+- `POST /api/badges/assign` / `DELETE /api/badges/:id` — **[Protected]** Assign badge (validates active `Member` reference) or revoke badge.
 
-### 4.4 Team Page Hero & GridFS
-- `GET /api/team-background` — Retrieve active team hero settings (focal coordinates, heights, image URL).
-- `PUT /api/team-background` — **[Protected]** Update hero banner configuration.
-- `POST /api/team-background/upload` — **[Protected]** Upload custom landscape banner into MongoDB GridFS bucket (supports PNG, JPEG, WebP up to 15MB).
-- `GET /api/team-background/image/:id` — Stream raw binary image data from GridFS with HTTP caching headers.
-
-### 4.5 Events
-- `GET /api/events` — Retrieve all events (upcoming and completed).
-- `GET /api/events/:id` — Retrieve single event details.
-- `POST /api/events` — **[Protected]** Create new event.
-- `PUT /api/events/:id` — **[Protected]** Update event details or toggle registration status.
-- `DELETE /api/events/:id` — **[Protected]** Delete event.
-
-### 4.6 Blogs & Technical Articles
-- `GET /api/blogs` — Retrieve published articles.
-- `GET /api/blogs/:id` — Retrieve single blog by ID or slug.
-- `POST /api/blogs` — **[Protected]** Create article (supports author Member link & Cloudinary cover).
-- `PUT /api/blogs/:id` — **[Protected]** Update article.
-- `DELETE /api/blogs/:id` — **[Protected]** Delete article.
-
-### 4.7 Badges & Achievements
-- `GET /api/badges` — Retrieve all assigned achievement badges.
-- `POST /api/badges` — **[Protected]** Assign badge to a team member.
-- `DELETE /api/badges/:id` — **[Protected]** Revoke/delete badge.
+### 4.4 Events, Gallery, Blogs, Media, Tickers & SiteData
+- `GET /api/events` / `GET /api/events/:id` — Retrieve events with coordinator metadata.
+- `POST /api/events` / `PUT /api/events/:id` / `DELETE /api/events/:id` — **[Protected]** Non-destructive event & coordinator CRUD.
+- `GET /api/gallery` / `GET /api/gallery/:eventId` — Retrieve galleries (`404` when missing) & deduplicated `storageUsedMB`.
+- `POST /api/gallery` / `POST /api/gallery/upload` / `PUT /api/gallery/:id` / `PUT /api/gallery/image/:id` / `DELETE /api/gallery/:id` / `DELETE /api/gallery/image/:id` / `POST /api/gallery/bulk-delete` / `POST /api/gallery/bulk-move` — **[Protected]** Atomic batch operations & ref-counted `MediaAsset` cleanup.
+- `GET /api/blogs` / `GET /api/blogs/:id` — Public published blogs; admin view returns drafts (`Cache-Control: no-store`).
+- `POST /api/blogs` / `PUT /api/blogs/:id` / `DELETE /api/blogs/:id` — **[Protected]** Blog CRUD validating `team` author references and preserving primary/co-authors.
+- `POST /api/media/upload` / `GET /api/media/:id` / `DELETE /api/media/:id` — Magic-byte validated `MediaAsset` storage (`isPrivate` enforces admin auth).
+- `GET /api/tickers` / `GET /api/tickers/admin` / `POST /api/tickers` / `PUT /api/tickers/:id` / `PUT /api/tickers/:id/toggle` / `DELETE /api/tickers/:id` — Ticker feed with strict expiry validation (`400` on invalid dates).
+- `GET /api/site-data` / `GET /api/site-data/:key` / `PUT /api/site-data/:key` / `POST /api/site-data/:key/append` / `DELETE /api/site-data/:key` — Allowlisted & schema-validated CMS/config store (private keys hidden from unauthenticated callers).
 
 ---
 
@@ -423,16 +431,19 @@ npm install
 npm run dev            # Starts Vite development server at http://localhost:5173
 ```
 
-### 6.3 Production Compilation Checks
+### 6.3 Build, Lint & Automated Test Commands
 
 ```bash
-# Verify backend TypeScript compilation
+# Verify backend TypeScript compilation and automated security/API test suite
 cd server
 npm run build          # Compiles cleanly via tsc (0 errors)
+npm test               # Rebuilds and runs server/tests/*.test.cjs (isolated from live Atlas DB)
 
-# Verify frontend TypeScript & Vite bundle
+# Verify frontend TypeScript, ESLint, Vite bundle, and client unit/UI test suite
 cd client
-npm run build          # Compiles cleanly via tsc && vite build (0 errors)
+npm run lint           # Runs ESLint flat config across src/**/*.{ts,tsx} (0 errors)
+npm run build          # Compiles cleanly via tsc && vite build with route code-splitting
+npm test               # Runs client/tests/*.test.cjs
 ```
 
 ---

@@ -9,7 +9,7 @@ import Loader from '../../components/Loader';
 import TeamHeroManager from './TeamHeroManager';
 import { IconUsers, IconImage } from '../../components/admin/AdminIcons';
 import { OFFICIAL_TEAMS, normalizeTeam } from '../../constants/teams';
-import { resolveMediaUrl } from '../../services/mediaUrl';
+import { resolveMediaUrl, parsePhotoSrc } from '../../services/mediaUrl';
 
 /* ── Divisions (Official TRS Teams) ── */
 const DIVISIONS = OFFICIAL_TEAMS;
@@ -985,13 +985,4 @@ export default function TeamManagement() {
       </div>
     </>
   );
-}
-
-function parsePhotoSrc(val: string): string {
-  if (!val) return '';
-  try {
-    const p = JSON.parse(val) as { src?: string };
-    if (p?.src) return p.src;
-  } catch { }
-  return val;
 }

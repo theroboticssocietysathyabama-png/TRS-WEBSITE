@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             'three':         ['three'],
+            'three-stdlib':  ['three-stdlib'],
+            'react-three':   ['@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing'],
+            'gsap':          ['gsap'],
             'react-vendor':  ['react', 'react-dom', 'react-router-dom'],
             'markdown':      ['react-markdown'],
           },

@@ -39,6 +39,30 @@ const css = `
   align-items: center;
   gap: 8px;
 }
+.db-live-pill.degraded {
+  color: #ffd200;
+  background: rgba(255, 210, 0, 0.1);
+  border-color: rgba(255, 210, 0, 0.35);
+}
+.db-live-pill.offline {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.1);
+  border-color: rgba(255, 107, 107, 0.35);
+}
+.db-alert-banner {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 107, 107, 0.35);
+  background: rgba(255, 107, 107, 0.08);
+  color: #ff8e8e;
+}
+.db-alert-banner.degraded {
+  border-color: rgba(255, 210, 0, 0.35);
+  background: rgba(255, 210, 0, 0.08);
+  color: #ffd200;
+}
 
 /* Stats grid */
 .db-stats { 
@@ -329,44 +353,131 @@ import Loader from '../../components/Loader';
 import { fetchGalleries } from '../../services/galleryService';
 import { fetchBlogs } from '../../services/blogService';
 import { getBadges } from '../../services/badgeService';
-import { getActiveTickers, createTicker, updateTicker } from '../../services/tickerService';
-import { fetchJoinRequests } from '../../services/website/websiteService';
+import { getAllTickers, getActiveTickers, createTicker, updateTicker } from '../../services/tickerService';
+import { fetchHealth, fetchJoinRequests } from '../../services/website/websiteService';
 import { getEventStatus } from '../../utils/eventUtils';
+import type { TickerItem } from '../../types/ticker';
+
+export interface SystemHealthStatus {
+  overall: 'operational' | 'degraded' | 'offline';
+  pillLabel: string;
+  pillColor: string;
+  apiLabel: string;
+  apiColor: string;
+  dbLabel: string;
+  dbColor: string;
+}
+
+export function interpretHealthStatus(healthPayload: unknown, probeFailed: boolean): SystemHealthStatus {
+  if (
+    probeFailed ||
+    !healthPayload ||
+    typeof healthPayload !== 'object' ||
+    (healthPayload as { status?: unknown }).status !== 'ok'
+  ) {
+    return {
+      overall: 'offline',
+      pillLabel: 'API OFFLINE',
+      pillColor: '#ff6b6b',
+      apiLabel: 'Unreachable',
+      apiColor: '#ff6b6b',
+      dbLabel: 'Unknown',
+      dbColor: '#ff6b6b',
+    };
+  }
+
+  const payload = healthPayload as { mongo?: unknown; mongoReadyState?: unknown };
+  const mongoRaw = typeof payload.mongo === 'string' ? payload.mongo.trim().toLowerCase() : '';
+  const readyState = typeof payload.mongoReadyState === 'number' ? payload.mongoReadyState : -1;
+
+  if (readyState === 1 || mongoRaw === 'connected') {
+    return {
+      overall: 'operational',
+      pillLabel: 'SYSTEM OPERATIONAL',
+      pillColor: '#00ffa0',
+      apiLabel: 'Operational',
+      apiColor: '#00ffa0',
+      dbLabel: 'Connected',
+      dbColor: '#00ffa0',
+    };
+  }
+
+  if (readyState === 2 || mongoRaw === 'connecting') {
+    return {
+      overall: 'degraded',
+      pillLabel: 'DEGRADED (DB CONNECTING)',
+      pillColor: '#ffd200',
+      apiLabel: 'Operational',
+      apiColor: '#00ffa0',
+      dbLabel: 'Connecting',
+      dbColor: '#ffd200',
+    };
+  }
+
+  const formattedMongo = mongoRaw ? mongoRaw.charAt(0).toUpperCase() + mongoRaw.slice(1) : 'Disconnected';
+  return {
+    overall: 'degraded',
+    pillLabel: 'DEGRADED (DB OFFLINE)',
+    pillColor: '#ffd200',
+    apiLabel: 'Operational',
+    apiColor: '#00ffa0',
+    dbLabel: formattedMongo,
+    dbColor: '#ff6b6b',
+  };
+}
+
+function isTickerCurrentlyActive(item: TickerItem): boolean {
+  if (!item.enabled) return false;
+  if (!item.expiry) return true;
+  const expMs = new Date(item.expiry).getTime();
+  return !Number.isNaN(expMs) && expMs > Date.now();
+}
 
 export default function Dashboard() {
   const { admin } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [healthStatus, setHealthStatus] = useState<SystemHealthStatus>(() => interpretHealthStatus(null, true));
   const [galleryCount, setGalleryCount] = useState<number>(0);
   const [galleryStorageMB, setGalleryStorageMB] = useState<string>('0');
   const [blogTotal, setBlogTotal] = useState<number>(0);
   const [blogPublished, setBlogPublished] = useState<number>(0);
   const [badgeTotal, setBadgeTotal] = useState<number>(0);
   const [joinCount, setJoinCount] = useState<number>(0);
+  const [allTickers, setAllTickers] = useState<TickerItem[]>([]);
   const [activeTickerCount, setActiveTickerCount] = useState<number>(0);
-  const [topTickerId, setTopTickerId] = useState<string | null>(null);
-  const [tickerText, setTickerText] = useState<string>('Welcome to The Robotics Society — Sathyabama!');
+  const [tickerText, setTickerText] = useState<string>('No active ticker announcement');
   const [pageLoading, setPageLoading] = useState(true);
 
   // Quick Ticker Modal
   const [showTickerModal, setShowTickerModal] = useState<boolean>(false);
+  const [tickerTargetId, setTickerTargetId] = useState<string>('__new__');
   const [newTickerText, setNewTickerText] = useState<string>('');
   const [tickerError, setTickerError] = useState<string | null>(null);
   const [tickerSaving, setTickerSaving] = useState<boolean>(false);
 
   const firstName = admin?.name?.split(' ')[0] ?? 'Administrator';
 
+  const applyTickersState = (list: TickerItem[]) => {
+    setAllTickers(list);
+    const activeOnes = list.filter(isTickerCurrentlyActive);
+    setActiveTickerCount(activeOnes.length);
+    setTickerText(activeOnes[0]?.title || 'No active ticker announcement');
+  };
+
   const loadAllDashboardData = async () => {
     setPageLoading(true);
     try {
-      const [dashRes, galRes, blogRes, badgeRes, tickRes, joinRes] = await Promise.all([
+      const [healthRes, dashRes, galRes, blogRes, badgeRes, tickRes, joinRes] = await Promise.all([
+        fetchHealth().catch(() => null),
         fetchDashboardStats().catch(() => null),
         fetchGalleries().catch(() => ({ galleries: [], stats: { totalGalleries: 0, totalImages: 0, storageUsedMB: '0' } })),
         fetchBlogs({ admin: true }).catch(() => []),
         getBadges().catch(() => []),
-        getActiveTickers().catch(() => []),
+        getAllTickers().catch(() => getActiveTickers().catch(() => [])),
         fetchJoinRequests().catch(() => []),
       ]);
 
+      setHealthStatus(interpretHealthStatus(healthRes, healthRes === null));
       setStats(dashRes);
       setGalleryCount(galRes.stats?.totalImages || 0);
       setGalleryStorageMB(galRes.stats?.storageUsedMB || '0');
@@ -376,13 +487,7 @@ export default function Dashboard() {
       setJoinCount(Array.isArray(joinRes) ? joinRes.length : 0);
 
       const tickersList = Array.isArray(tickRes) ? tickRes : [];
-      setActiveTickerCount(tickersList.length);
-      if (tickersList.length > 0) {
-        setTopTickerId(tickersList[0]._id);
-        setTickerText(tickersList[0].title);
-      } else {
-        setTopTickerId(null);
-      }
+      applyTickersState(tickersList);
     } finally {
       setPageLoading(false);
     }
@@ -393,28 +498,29 @@ export default function Dashboard() {
   }, []);
 
   const handleUpdateTicker = async () => {
-    if (!newTickerText.trim() || tickerSaving) return;
+    const cleanTitle = newTickerText.trim();
+    if (!cleanTitle || tickerSaving) return;
     setTickerError(null);
     setTickerSaving(true);
     try {
-      if (topTickerId) {
-        await updateTicker(topTickerId, {
-          title: newTickerText.trim(),
+      if (tickerTargetId !== '__new__') {
+        const updated = await updateTicker(tickerTargetId, {
+          title: cleanTitle,
           enabled: true,
         });
+        applyTickersState(allTickers.map(item => (item._id === updated._id ? updated : item)));
       } else {
         const created = await createTicker({
-          title: newTickerText.trim(),
+          title: cleanTitle,
           type: 'announcement',
           priority: 1,
           enabled: true,
         });
-        setTopTickerId(created._id);
-        setActiveTickerCount(c => c + 1);
+        applyTickersState([created, ...allTickers]);
       }
-      setTickerText(newTickerText.trim());
       setShowTickerModal(false);
       setNewTickerText('');
+      setTickerTargetId('__new__');
     } catch (err: unknown) {
       setTickerError(err instanceof Error && err.message ? err.message : 'Failed to broadcast ticker.');
     } finally {
@@ -513,11 +619,19 @@ export default function Dashboard() {
             <div className="db-welcome-title">Welcome back, {firstName}</div>
             <div className="db-welcome-sub">The Robotics Society — Sathyabama Admin Command & Control Panel.</div>
           </div>
-          <div className="db-live-pill">
-            <span className="pulse-dot" style={{ background: '#00ffa0' }} />
-            <span>SYSTEM OPERATIONAL</span>
+          <div className={`db-live-pill ${healthStatus.overall === 'operational' ? '' : healthStatus.overall}`}>
+            <span className="pulse-dot" style={{ background: healthStatus.pillColor }} />
+            <span>{healthStatus.pillLabel}</span>
           </div>
         </div>
+
+        {healthStatus.overall !== 'operational' && (
+          <div className={`db-alert-banner ${healthStatus.overall === 'degraded' ? 'degraded' : ''}`}>
+            {healthStatus.overall === 'offline'
+              ? 'Backend API is currently unreachable. Dashboard metrics and write operations are unavailable until connectivity recovers.'
+              : `API Gateway is online, but database connectivity is ${healthStatus.dbLabel.toLowerCase()}.`}
+          </div>
+        )}
 
         {/* Live Site Ticker Preview & Quick Update Bar */}
         <div>
@@ -536,7 +650,8 @@ export default function Dashboard() {
               style={{ padding: '6px 14px', fontSize: '0.72rem' }}
               onClick={() => {
                 setTickerError(null);
-                setNewTickerText(tickerText);
+                setTickerTargetId('__new__');
+                setNewTickerText('');
                 setShowTickerModal(true);
               }}
             >
@@ -647,11 +762,11 @@ export default function Dashboard() {
 
               <div className="db-health-item">
                 <span className="db-health-key">API Gateway</span>
-                <span className="db-health-val" style={{ color: '#00ffa0' }}>Operational</span>
+                <span className="db-health-val" style={{ color: healthStatus.apiColor }}>{healthStatus.apiLabel}</span>
               </div>
               <div className="db-health-item">
                 <span className="db-health-key">Database</span>
-                <span className="db-health-val" style={{ color: '#00ffa0' }}>Connected</span>
+                <span className="db-health-val" style={{ color: healthStatus.dbColor }}>{healthStatus.dbLabel}</span>
               </div>
               <div className="db-health-item">
                 <span className="db-health-key">Base64 Upload Limit</span>
@@ -659,11 +774,15 @@ export default function Dashboard() {
               </div>
               <div className="db-health-item">
                 <span className="db-health-key">Admin Auth Session</span>
-                <span className="db-health-val">Active</span>
+                <span className="db-health-val" style={{ color: admin ? '#00ffa0' : '#ff6b6b' }}>
+                  {admin ? 'Active' : 'Inactive'}
+                </span>
               </div>
               <div className="db-health-item">
                 <span className="db-health-key">Public Roster</span>
-                <span className="db-health-val">{stats?.teamCount ?? 0} Members</span>
+                <span className="db-health-val">
+                  {healthStatus.overall === 'offline' && !stats ? 'Unavailable' : `${stats?.teamCount ?? 0} Members`}
+                </span>
               </div>
             </div>
           </div>
@@ -674,12 +793,59 @@ export default function Dashboard() {
         {showTickerModal && (
           <div className="db-modal-overlay" onClick={() => { if (!tickerSaving) setShowTickerModal(false); }}>
             <div className="db-modal-box" onClick={e => e.stopPropagation()}>
-              <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '1rem' }}>
-                Update Live Announcement Ticker
+              <h3 style={{ fontFamily: 'var(--font-display)', color: '#fff', marginBottom: '0.75rem' }}>
+                Broadcast Live Announcement Ticker
               </h3>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-dim)', marginBottom: '1rem' }}>
-                This message will immediately broadcast across the public homepage ticker banner.
+                Create a new priority announcement or explicitly pick an existing ticker entry to edit without overwriting unrelated items.
               </p>
+              <label
+                htmlFor="db-ticker-target"
+                style={{
+                  display: 'block',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.7rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  color: 'var(--accent)',
+                  marginBottom: '0.4rem',
+                }}
+              >
+                Target Ticker Entry
+              </label>
+              <select
+                id="db-ticker-target"
+                value={tickerTargetId}
+                onChange={e => {
+                  const chosenId = e.target.value;
+                  setTickerTargetId(chosenId);
+                  if (chosenId === '__new__') {
+                    setNewTickerText('');
+                  } else {
+                    const found = allTickers.find(t => t._id === chosenId);
+                    setNewTickerText(found?.title || '');
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  background: '#020512',
+                  border: '1px solid rgba(0, 212, 255, 0.35)',
+                  color: '#fff',
+                  borderRadius: '8px',
+                  padding: '9px 10px',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.82rem',
+                  outline: 'none',
+                  marginBottom: '0.9rem',
+                }}
+              >
+                <option value="__new__">+ New Top Announcement (Priority 1 — Safe)</option>
+                {allTickers.map(item => (
+                  <option key={item._id} value={item._id}>
+                    Edit [{item.type.toUpperCase()} #{item.priority}] {item.title}{item.enabled ? '' : ' (Disabled)'}
+                  </option>
+                ))}
+              </select>
               <textarea
                 value={newTickerText}
                 onChange={e => setNewTickerText(e.target.value)}

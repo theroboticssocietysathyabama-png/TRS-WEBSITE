@@ -75,11 +75,72 @@ if (typeof window !== 'undefined') {
   purgeLegacyAuthStorage();
 }
 
+export const DEFAULT_REQUEST_TIMEOUT_MS = 45000;
+export const UPLOAD_TIMEOUT_MS = 120000;
+
+export async function extractAxiosErrorMessage(error: {
+  message?: string;
+  code?: string;
+  response?: { status?: number; data?: unknown };
+}): Promise<string> {
+  if (!error?.response) {
+    const isTimeout = error?.code === 'ECONNABORTED' || Boolean(error?.message?.includes('timeout'));
+    return isTimeout
+      ? 'Request timed out. Please check your network connection.'
+      : 'Unable to connect to the server. Please check your internet connection and try again.';
+  }
+
+  let data = error.response.data;
+
+  // Decode Blob / ArrayBuffer / responseType:'blob' API error bodies so JSON server errors are preserved
+  if (
+    data &&
+    typeof data === 'object' &&
+    typeof (data as { text?: unknown }).text === 'function'
+  ) {
+    try {
+      data = (await (data as Blob).text()).trim();
+    } catch {
+      // Ignore unreadable Blob stream and fall back to error.message
+    }
+  } else if (
+    typeof ArrayBuffer !== 'undefined' &&
+    (data instanceof ArrayBuffer || ArrayBuffer.isView(data))
+  ) {
+    try {
+      data = new TextDecoder().decode(data as ArrayBuffer | ArrayBufferView).trim();
+    } catch {
+      // Ignore binary decode error
+    }
+  }
+
+  if (typeof data === 'string') {
+    const trimmed = data.trim();
+    if (trimmed) {
+      try {
+        data = JSON.parse(trimmed);
+      } catch {
+        if (!trimmed.startsWith('<') && trimmed.length <= 300) {
+          return trimmed;
+        }
+      }
+    }
+  }
+
+  if (data && typeof data === 'object') {
+    const obj = data as { message?: unknown; error?: unknown };
+    if (typeof obj.message === 'string' && obj.message.trim()) return obj.message.trim();
+    if (typeof obj.error === 'string' && obj.error.trim()) return obj.error.trim();
+  }
+
+  return error.message || 'Request failed';
+}
+
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
 const axiosInstance = axios.create({
   baseURL: getBaseUrl(),
-  timeout: 15000,
+  timeout: DEFAULT_REQUEST_TIMEOUT_MS,
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -91,18 +152,23 @@ axiosInstance.interceptors.request.use(
     if (inMemoryCsrfToken && MUTATING_METHODS.has(method) && config.headers) {
       config.headers['X-CSRF-Token'] = inMemoryCsrfToken;
     }
-    if (config.data instanceof FormData && config.headers) {
-      delete config.headers['Content-Type'];
+    if (config.data instanceof FormData) {
+      if (config.headers) {
+        delete config.headers['Content-Type'];
+      }
+      if (!config.timeout || config.timeout <= DEFAULT_REQUEST_TIMEOUT_MS) {
+        config.timeout = UPLOAD_TIMEOUT_MS;
+      }
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-/* ── Response interceptor — handle expired/revoked sessions cleanly ── */
+/* ── Response interceptor — handle expired/revoked sessions & Blob errors cleanly ── */
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const reqUrl = String(error.config?.url || '');
     const isSessionProbe = reqUrl.includes('/auth/me') || reqUrl.includes('/auth/login');
 
@@ -117,26 +183,12 @@ axiosInstance.interceptors.response.use(
       }
     }
 
-    if (!error.response) {
-      const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
-      const friendlyMsg = isTimeout
-        ? 'Request timed out. Please check your network connection.'
-        : 'Unable to connect to the server. Please check your internet connection and try again.';
-
-      if (import.meta.env.DEV) {
-        console.warn('[TRS API Warning]', error.message);
-      }
-      return Promise.reject(new Error(friendlyMsg));
+    if (!error.response && import.meta.env.DEV) {
+      console.warn('[TRS API Warning]', error.message);
     }
 
-    return Promise.reject(
-      new Error(
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        error.message ||
-        'Request failed'
-      )
-    );
+    const message = await extractAxiosErrorMessage(error);
+    return Promise.reject(new Error(message));
   }
 );
 

@@ -115,7 +115,14 @@ export const DEFAULT_ABOUT_CONTENT: AboutContent = {
       { value: '2', label: 'Years Active' },
     ],
     media: [
-      { type: 'video', src: '/api/media/6a8db6424fa8ec018f80f2bd', title: 'About TRS Video' },
+      {
+        type: 'image',
+        src: '/assets/backgrounds/sist-dome.jpg',
+        title: 'Sathyabama Institute of Science and Technology',
+        focalX: 50,
+        focalY: 50,
+        zoom: 1,
+      },
     ],
     mediaTransition: 'fade',
   },
@@ -186,14 +193,14 @@ function cleanMedia(value: unknown, fallback: AboutHeroMediaItem[]): AboutHeroMe
       const type = item.type === 'video' ? 'video' : 'image';
       const src = String(item.src ?? '').trim();
       const title = String(item.title ?? '').trim();
-      if (!src) return null;
+      if (!src || /^javascript:/i.test(src) || /^vbscript:/i.test(src)) return null;
       return {
         type,
         src,
         ...(title ? { title } : {}),
-        focalX: typeof item.focalX === 'number' ? item.focalX : 50,
-        focalY: typeof item.focalY === 'number' ? item.focalY : 50,
-        zoom: typeof item.zoom === 'number' ? item.zoom : 1,
+        focalX: typeof item.focalX === 'number' && Number.isFinite(item.focalX) ? item.focalX : 50,
+        focalY: typeof item.focalY === 'number' && Number.isFinite(item.focalY) ? item.focalY : 50,
+        zoom: typeof item.zoom === 'number' && Number.isFinite(item.zoom) ? item.zoom : 1,
       };
     })
     .filter((item): item is AboutHeroMediaItem => Boolean(item));

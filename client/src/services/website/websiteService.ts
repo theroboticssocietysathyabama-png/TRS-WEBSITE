@@ -49,34 +49,14 @@ export const deleteSiteData = (key: string) =>
 
 // ── Join Requests & Recruitment Status ──────────────────
 export const fetchRecruitmentStatus = async (): Promise<{ isOpen: boolean; fee: number }> => {
-  try {
-    const res = await axiosInstance.get('/join-requests/status');
-    if (res.data && typeof res.data.isOpen === 'boolean') {
-      return { isOpen: res.data.isOpen, fee: res.data.fee ?? 650 };
-    }
-  } catch {
-    // try fallback
+  const res = await axiosInstance.get('/join-requests/status');
+  if (res.data && typeof res.data.isOpen === 'boolean') {
+    return {
+      isOpen: res.data.isOpen,
+      fee: typeof res.data.fee === 'number' ? res.data.fee : 650,
+    };
   }
-
-  try {
-    const sDoc = await axiosInstance.get('/site-data/recruitment_status');
-    if (sDoc.data && sDoc.data.value && typeof sDoc.data.value.isOpen === 'boolean') {
-      return { isOpen: sDoc.data.value.isOpen, fee: sDoc.data.value.fee ?? 650 };
-    }
-  } catch {
-    // try legacy key
-  }
-
-  try {
-    const lDoc = await axiosInstance.get('/site-data/recruitment');
-    if (lDoc.data && lDoc.data.value && typeof lDoc.data.value.isOpen === 'boolean') {
-      return { isOpen: lDoc.data.value.isOpen, fee: lDoc.data.value.fee ?? 650 };
-    }
-  } catch {
-    // default
-  }
-
-  return { isOpen: true, fee: 650 };
+  throw new Error('Unable to verify recruitment status from server.');
 };
 
 export const updateRecruitmentStatus = async (
@@ -95,7 +75,10 @@ export const updateRecruitmentStatus = async (
 };
 
 export const submitJoinRequest = (data: FormData | Record<string, unknown> | unknown) => {
-  return axiosInstance.post('/join-requests', data).then(r => r.data);
+  const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
+  return axiosInstance
+    .post('/join-requests', data, isFormData ? { timeout: 120000 } : undefined)
+    .then(r => r.data);
 };
 
 export const fetchJoinRequests = () =>

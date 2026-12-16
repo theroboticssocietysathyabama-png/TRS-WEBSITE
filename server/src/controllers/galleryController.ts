@@ -3,6 +3,12 @@ import mongoose from 'mongoose';
 import Gallery from '../models/Gallery';
 import GalleryImage from '../models/GalleryImage';
 import Event from '../models/Event';
+import MediaAsset from '../models/MediaAsset';
+import Blog from '../models/Blog';
+import Member from '../models/Member';
+import SiteData from '../models/SiteData';
+import TeamBackground from '../models/TeamBackground';
+import JoinRequest from '../models/JoinRequest';
 import { safeDevDetail } from '../utils/envConfig';
 import { isSafeImageOrDataUrl } from '../utils/fileSignatures';
 
@@ -12,6 +18,144 @@ const generateId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().
 const MAX_GALLERY_URL_CHARS = 10 * 1024 * 1024; // Keep safely below MongoDB 16MB BSON document limit
 const MAX_UPLOAD_BATCH_SIZE = 20;
 const ALLOWED_CATEGORIES = new Set(['Photos', 'Posters', 'Certificates', 'Videos']);
+const MEDIA_ASSET_PATH_REGEX = /\/api\/media\/([a-f0-9]{24})(?=[^a-f0-9]|$)/i;
+
+function extractMediaAssetIdsFromValue(value: unknown, out: Set<string>): void {
+  if (typeof value !== 'string' || !value.includes('/api/media/')) return;
+  const regex = new RegExp(MEDIA_ASSET_PATH_REGEX.source, 'gi');
+  for (const match of value.matchAll(regex)) {
+    const id = match[1]?.toLowerCase();
+    if (id && mongoose.Types.ObjectId.isValid(id)) {
+      out.add(id);
+    }
+  }
+}
+
+function extractMediaAssetIds(urls: Array<unknown>): string[] {
+  const ids = new Set<string>();
+  for (const url of urls) {
+    extractMediaAssetIdsFromValue(url, ids);
+  }
+  return Array.from(ids);
+}
+
+function getInlineDataUrlBytes(val?: string | null): number {
+  if (typeof val !== 'string' || !val.startsWith('data:')) return 0;
+  const base64MarkerIndex = val.indexOf('base64,');
+  if (base64MarkerIndex !== -1) {
+    const b64 = val.slice(base64MarkerIndex + 7).replace(/\s+/g, '');
+    if (!b64) return 0;
+    const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
+    return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+  }
+  return Buffer.byteLength(val, 'utf8');
+}
+
+/**
+ * Find which candidate MediaAsset ObjectIds are still referenced anywhere in the database.
+ * Never swallows query failures so a transient read error cannot misclassify a live asset as unreferenced.
+ */
+async function collectReferencedMediaAssetIds(candidateIds: string[]): Promise<Set<string>> {
+  const referenced = new Set<string>();
+  if (candidateIds.length === 0) return referenced;
+
+  const candidateSet = new Set(candidateIds.map((id) => id.toLowerCase()));
+  const escapedIds = candidateIds.map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const refRegex = new RegExp(`/api/media/(?:${escapedIds.join('|')})(?=[^a-f0-9]|$)`, 'i');
+
+  const [galleryImages, galleries, blogs, members, events, backgrounds, joinRequests, siteDataDocs] =
+    await Promise.all([
+      GalleryImage.find({ $or: [{ url: refRegex }, { thumbnail: refRegex }] })
+        .select('url thumbnail')
+        .lean(),
+      Gallery.find({ coverImage: refRegex }).select('coverImage').lean(),
+      Blog.find({
+        $or: [{ featuredImage: refRegex }, { authorPhoto: refRegex }, { 'authors.authorPhoto': refRegex }],
+      })
+        .select('featuredImage authorPhoto authors.authorPhoto')
+        .lean(),
+      Member.find({ photo: refRegex }).select('photo').lean(),
+      Event.find({ 'coordinators.photo': refRegex }).select('coordinators.photo').lean(),
+      TeamBackground.find({ $or: [{ imageUrl: refRegex }, { 'backgroundImage.url': refRegex }] })
+        .select('imageUrl backgroundImage.url')
+        .lean(),
+      JoinRequest.find({ resumeUrl: refRegex }).select('resumeUrl').lean(),
+      SiteData.find().select('value').lean(),
+    ]);
+
+  const found = new Set<string>();
+  for (const img of galleryImages || []) {
+    extractMediaAssetIdsFromValue(img?.url, found);
+    extractMediaAssetIdsFromValue(img?.thumbnail, found);
+  }
+  for (const gal of galleries || []) {
+    extractMediaAssetIdsFromValue(gal?.coverImage, found);
+  }
+  for (const blog of blogs || []) {
+    extractMediaAssetIdsFromValue(blog?.featuredImage, found);
+    extractMediaAssetIdsFromValue(blog?.authorPhoto, found);
+    if (Array.isArray(blog?.authors)) {
+      for (const author of blog.authors) {
+        extractMediaAssetIdsFromValue(author?.authorPhoto, found);
+      }
+    }
+  }
+  for (const member of members || []) {
+    extractMediaAssetIdsFromValue(member?.photo, found);
+  }
+  for (const ev of events || []) {
+    if (Array.isArray(ev?.coordinators)) {
+      for (const coord of ev.coordinators) {
+        extractMediaAssetIdsFromValue(coord?.photo, found);
+      }
+    }
+  }
+  for (const bg of backgrounds || []) {
+    extractMediaAssetIdsFromValue(bg?.imageUrl, found);
+    extractMediaAssetIdsFromValue(bg?.backgroundImage?.url, found);
+  }
+  for (const reqDoc of joinRequests || []) {
+    extractMediaAssetIdsFromValue(reqDoc?.resumeUrl, found);
+  }
+  for (const siteDoc of siteDataDocs || []) {
+    if (siteDoc?.value !== undefined) {
+      extractMediaAssetIdsFromValue(
+        typeof siteDoc.value === 'string' ? siteDoc.value : JSON.stringify(siteDoc.value),
+        found
+      );
+    }
+  }
+
+  for (const id of found) {
+    if (candidateSet.has(id)) {
+      referenced.add(id);
+    }
+  }
+  return referenced;
+}
+
+/**
+ * Delete MediaAsset documents referenced by the provided URLs only when zero remaining DB documents point to them.
+ */
+async function deleteUnreferencedMediaAssets(urls: Array<unknown>): Promise<string[]> {
+  const candidateIds = extractMediaAssetIds(urls);
+  if (candidateIds.length === 0) return [];
+
+  try {
+    const referencedIds = await collectReferencedMediaAssetIds(candidateIds);
+    const unreferencedIds = candidateIds.filter((id) => !referencedIds.has(id));
+    if (unreferencedIds.length === 0) return [];
+
+    await MediaAsset.deleteMany({
+      _id: { $in: unreferencedIds.map((id) => new mongoose.Types.ObjectId(id)) },
+      isPrivate: { $ne: true },
+    });
+    return unreferencedIds;
+  } catch (err) {
+    console.error('[Gallery] Preserved candidate MediaAssets because reference verification failed:', err);
+    return [];
+  }
+}
 
 function isSafeGalleryMediaUrl(val: unknown): val is string {
   if (typeof val !== 'string') return false;
@@ -28,7 +172,7 @@ export const getGalleries = async (req: Request, res: Response): Promise<void> =
     const { month, year } = req.query;
     const [galleries, allImages, allEvents] = await Promise.all([
       Gallery.find().sort({ createdAt: -1 }).lean(),
-      GalleryImage.find().select('galleryId url uploadedAt displayOrder').sort({ displayOrder: 1, uploadedAt: -1 }).lean(),
+      GalleryImage.find().select('galleryId url thumbnail uploadedAt displayOrder').sort({ displayOrder: 1, uploadedAt: -1 }).lean(),
       Event.find().select('_id date').lean(),
     ]);
 
@@ -79,7 +223,48 @@ export const getGalleries = async (req: Request, res: Response): Promise<void> =
       });
     }
 
-    const totalStorageBytes = allImages.reduce((acc, img) => acc + (img.url ? img.url.length * 0.75 : 0), 0);
+    const inlineImgUrlSet = new Set<string>();
+    let inlineMediaBytes = 0;
+    for (const img of allImages) {
+      const urlBytes = getInlineDataUrlBytes(img.url);
+      inlineMediaBytes += urlBytes;
+      if (typeof img.url === 'string' && urlBytes > 0) {
+        inlineImgUrlSet.add(img.url);
+      }
+      if (typeof img.thumbnail === 'string' && img.thumbnail !== img.url) {
+        const thumbBytes = getInlineDataUrlBytes(img.thumbnail);
+        inlineMediaBytes += thumbBytes;
+        if (thumbBytes > 0) {
+          inlineImgUrlSet.add(img.thumbnail);
+        }
+      }
+    }
+    for (const g of galleries) {
+      if (typeof g.coverImage === 'string' && !inlineImgUrlSet.has(g.coverImage)) {
+        const coverBytes = getInlineDataUrlBytes(g.coverImage);
+        if (coverBytes > 0) {
+          inlineMediaBytes += coverBytes;
+          inlineImgUrlSet.add(g.coverImage);
+        }
+      }
+    }
+    const referencedMediaIds = extractMediaAssetIds([
+      ...allImages.flatMap((img) => [img.url, img.thumbnail]),
+      ...galleries.map((g) => g.coverImage),
+    ]);
+    let storedAssetBytes = 0;
+    if (referencedMediaIds.length > 0) {
+      const assets = await MediaAsset.find({
+        _id: { $in: referencedMediaIds.map((id) => new mongoose.Types.ObjectId(id)) },
+      })
+        .select('size')
+        .lean();
+      storedAssetBytes = (assets || []).reduce(
+        (acc, asset) => acc + (typeof asset?.size === 'number' && asset.size > 0 ? asset.size : 0),
+        0
+      );
+    }
+    const totalStorageBytes = inlineMediaBytes + storedAssetBytes;
 
     res.json({
       galleries: galleryData,
@@ -98,34 +283,51 @@ export const getGalleries = async (req: Request, res: Response): Promise<void> =
   }
 };
 
-// GET /api/gallery/:eventId - Fetch gallery and images for a specific event
+// GET /api/gallery/:eventId - Fetch gallery and images for a specific event or galleryId
 export const getGalleryByEvent = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { eventId } = req.params;
-    let gallery = await Gallery.findOne({ eventId: eventId as string }).lean();
+    const rawId = typeof req.params.eventId === 'string' ? req.params.eventId.trim() : '';
+    if (!rawId) {
+      res.status(400).json({ error: 'Gallery or event identifier is required' });
+      return;
+    }
+
+    let gallery = await Gallery.findOne({ eventId: rawId }).lean();
 
     if (!gallery) {
-      // Try searching gallery by galleryId or ID
-      gallery = await Gallery.findOne({ galleryId: eventId as string }).lean();
+      gallery = await Gallery.findOne({ galleryId: rawId }).lean();
+    }
+
+    if (!gallery && mongoose.Types.ObjectId.isValid(rawId)) {
+      gallery = await Gallery.findOne({ _id: rawId }).lean();
+    }
+
+    const imageFilter = gallery
+      ? { $or: [{ eventId: rawId }, { galleryId: gallery.galleryId }] }
+      : { $or: [{ eventId: rawId }, { galleryId: rawId }] };
+
+    const images = await GalleryImage.find(imageFilter)
+      .sort({ displayOrder: 1, uploadedAt: -1 })
+      .lean();
+
+    if (!gallery && images.length === 0) {
+      res.status(404).json({ error: 'Gallery not found', galleryId: rawId });
+      return;
     }
 
     let resolvedEventDate = gallery?.eventDate || '';
-    if (!resolvedEventDate && gallery?.eventId) {
+    if (!resolvedEventDate && gallery?.eventId && mongoose.Types.ObjectId.isValid(gallery.eventId)) {
       const linkedEvent = await Event.findById(gallery.eventId).select('date').lean().catch(() => null);
       if (linkedEvent?.date) resolvedEventDate = linkedEvent.date;
     }
-
-    const images = await GalleryImage.find({
-      $or: [{ eventId: eventId as string }, { galleryId: gallery?.galleryId || eventId as string }],
-    }).sort({ displayOrder: 1, uploadedAt: -1 }).lean();
 
     res.json({
       gallery: gallery ? {
         ...gallery,
         eventDate: resolvedEventDate || new Date(gallery.createdAt).toISOString().slice(0, 10),
       } : {
-        galleryId: eventId,
-        eventId,
+        galleryId: rawId,
+        eventId: rawId,
         title: 'Event Gallery',
         eventDate: new Date().toISOString().slice(0, 10),
         createdAt: new Date(),
@@ -198,6 +400,12 @@ export const updateGallery = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
+    const existingGallery = await Gallery.findOne({ galleryId: galleryId as string }).select('coverImage').lean();
+    if (!existingGallery) {
+      res.status(404).json({ error: 'Gallery not found' });
+      return;
+    }
+
     const gallery = await Gallery.findOneAndUpdate(
       { galleryId: galleryId as string },
       {
@@ -215,6 +423,10 @@ export const updateGallery = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
+    if (typeof coverImage === 'string' && existingGallery.coverImage && coverImage.trim() !== existingGallery.coverImage) {
+      await deleteUnreferencedMediaAssets([existingGallery.coverImage]);
+    }
+
     res.json(gallery);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update gallery', details: safeDevDetail(error) });
@@ -226,16 +438,28 @@ export const deleteGallery = async (req: Request, res: Response): Promise<void> 
   try {
     const { galleryId } = req.params;
 
+    const galleryImages = await GalleryImage.find({ galleryId: galleryId as string })
+      .select('url thumbnail')
+      .lean();
+
     const gallery = await Gallery.findOneAndDelete({ galleryId: galleryId as string });
     if (!gallery) {
       res.status(404).json({ error: 'Gallery not found' });
       return;
     }
 
-    // Delete associated images
-    await GalleryImage.deleteMany({ galleryId: galleryId as string });
+    // Delete associated images before checking remaining references to MediaAssets
+    const imgDelResult = await GalleryImage.deleteMany({ galleryId: galleryId as string });
+    const deletedImagesCount =
+      typeof imgDelResult?.deletedCount === 'number' ? imgDelResult.deletedCount : galleryImages.length;
 
-    res.json({ message: 'Gallery and images deleted successfully', galleryId });
+    const candidateUrls = [
+      gallery.coverImage,
+      ...galleryImages.flatMap((img) => [img.url, img.thumbnail]),
+    ];
+    await deleteUnreferencedMediaAssets(candidateUrls);
+
+    res.json({ message: 'Gallery and images deleted successfully', galleryId, deletedImagesCount });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete gallery', details: safeDevDetail(error) });
   }
@@ -296,6 +520,10 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
 
     // Ensure target gallery exists (even when galleryId was auto-generated)
     let gallery = await Gallery.findOne({ galleryId: targetGalleryId });
+    let createdNewGallery = false;
+    const attemptedImageIds: string[] = [];
+    const createdImages = [];
+
     if (!gallery) {
       let resolvedDate = typeof eventDate === 'string' ? eventDate.trim() : '';
       if (!resolvedDate && safeEventId && mongoose.Types.ObjectId.isValid(safeEventId)) {
@@ -310,46 +538,73 @@ export const uploadImages = async (req: Request, res: Response): Promise<void> =
         eventDate: resolvedDate || new Date().toISOString().slice(0, 10),
         createdAt: new Date(),
       });
+      createdNewGallery = true;
     }
 
-    const createdImages = [];
+    const previousCoverImage = gallery.coverImage || '';
+    let coverUpdated = false;
 
-    for (let i = 0; i < images.length; i++) {
-      const item = images[i];
-      const imageId = generateId('img');
-      const itemUrl = (item.url || item.src).trim();
-      const itemThumb = typeof item.thumbnail === 'string' ? item.thumbnail.trim() : '';
-      const parsedTags = Array.isArray(item.tags)
-        ? item.tags.filter((t: unknown) => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean)
-        : typeof item.tags === 'string'
-        ? item.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
-        : [];
-      const itemEventId = typeof item.eventId === 'string' && item.eventId.trim()
-        ? item.eventId.trim()
-        : gallery.eventId || safeEventId;
+    try {
+      for (let i = 0; i < images.length; i++) {
+        const item = images[i];
+        const imageId = generateId('img');
+        attemptedImageIds.push(imageId);
 
-      const newImg = await GalleryImage.create({
-        imageId,
-        galleryId: targetGalleryId,
-        eventId: itemEventId,
-        title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : `Image ${Date.now()}_${i + 1}`,
-        caption: typeof item.caption === 'string' ? item.caption : '',
-        url: itemUrl,
-        thumbnail: itemThumb,
-        category: typeof item.category === 'string' && ALLOWED_CATEGORIES.has(item.category) ? item.category : 'Photos',
-        tags: parsedTags,
-        uploadedBy: uploader,
-        uploadedAt: new Date(),
-        displayOrder: typeof item.displayOrder === 'number' && Number.isFinite(item.displayOrder) ? item.displayOrder : i,
-      });
+        const itemUrl = (item.url || item.src).trim();
+        const itemThumb = typeof item.thumbnail === 'string' ? item.thumbnail.trim() : '';
+        const parsedTags = Array.isArray(item.tags)
+          ? item.tags.filter((t: unknown) => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean)
+          : typeof item.tags === 'string'
+          ? item.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
+          : [];
+        const itemEventId = typeof item.eventId === 'string' && item.eventId.trim()
+          ? item.eventId.trim()
+          : gallery.eventId || safeEventId;
 
-      createdImages.push(newImg);
-    }
+        const newImg = await GalleryImage.create({
+          imageId,
+          galleryId: targetGalleryId,
+          eventId: itemEventId,
+          title: typeof item.title === 'string' && item.title.trim() ? item.title.trim() : `Image ${Date.now()}_${i + 1}`,
+          caption: typeof item.caption === 'string' ? item.caption : '',
+          url: itemUrl,
+          thumbnail: itemThumb,
+          category: typeof item.category === 'string' && ALLOWED_CATEGORIES.has(item.category) ? item.category : 'Photos',
+          tags: parsedTags,
+          uploadedBy: uploader,
+          uploadedAt: new Date(),
+          displayOrder: typeof item.displayOrder === 'number' && Number.isFinite(item.displayOrder) ? item.displayOrder : i,
+        });
 
-    // Update gallery cover image if empty
-    if (gallery && !gallery.coverImage && createdImages[0]) {
-      gallery.coverImage = createdImages[0].url;
-      await gallery.save();
+        createdImages.push(newImg);
+      }
+
+      // Update gallery cover image if empty
+      if (gallery && !gallery.coverImage && createdImages[0]) {
+        gallery.coverImage = createdImages[0].url;
+        coverUpdated = true;
+        await gallery.save();
+      }
+    } catch (batchError) {
+      // Roll back partial batch writes so failed uploads leave zero orphan records
+      if (attemptedImageIds.length > 0) {
+        await GalleryImage.deleteMany({ imageId: { $in: attemptedImageIds } }).catch((rollbackErr) =>
+          console.error('[Gallery] Upload rollback failed for GalleryImage:', rollbackErr)
+        );
+      }
+      if (createdNewGallery) {
+        await Gallery.deleteOne({ galleryId: targetGalleryId }).catch((rollbackErr) =>
+          console.error('[Gallery] Upload rollback failed for Gallery:', rollbackErr)
+        );
+      } else if (coverUpdated) {
+        await Gallery.updateOne(
+          { galleryId: targetGalleryId },
+          { $set: { coverImage: previousCoverImage } }
+        ).catch((rollbackErr) =>
+          console.error('[Gallery] Upload rollback failed restoring coverImage:', rollbackErr)
+        );
+      }
+      throw batchError;
     }
 
     res.status(201).json({
@@ -377,11 +632,30 @@ export const updateImage = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    if (galleryId !== undefined && (typeof galleryId !== 'string' || !galleryId.trim())) {
+      res.status(400).json({ error: 'galleryId must be a non-empty string' });
+      return;
+    }
+
     const parsedUpdateTags = Array.isArray(tags)
       ? tags.filter((t: unknown) => typeof t === 'string').map((t: string) => t.trim()).filter(Boolean)
       : typeof tags === 'string'
       ? tags.split(',').map((t: string) => t.trim()).filter(Boolean)
       : undefined;
+
+    const existingImage = await GalleryImage.findOne({ imageId: id as string }).lean();
+    if (!existingImage) {
+      res.status(404).json({ error: 'Image not found' });
+      return;
+    }
+
+    if (typeof galleryId === 'string' && galleryId.trim() && galleryId.trim() !== existingImage.galleryId) {
+      const targetGal = await Gallery.findOne({ galleryId: galleryId.trim() }).select('galleryId').lean();
+      if (!targetGal) {
+        res.status(404).json({ error: 'Target gallery not found' });
+        return;
+      }
+    }
 
     const image = await GalleryImage.findOneAndUpdate(
       { imageId: id as string },
@@ -391,7 +665,7 @@ export const updateImage = async (req: Request, res: Response): Promise<void> =>
         ...(typeof category === 'string' && category && { category }),
         ...(parsedUpdateTags !== undefined && { tags: parsedUpdateTags }),
         ...(typeof eventId === 'string' && { eventId }),
-        ...(typeof galleryId === 'string' && { galleryId }),
+        ...(typeof galleryId === 'string' && galleryId.trim() && { galleryId: galleryId.trim() }),
         ...(typeof displayOrder === 'number' && Number.isFinite(displayOrder) && { displayOrder }),
         ...(typeof url === 'string' && url.trim() && { url: url.trim() }),
       },
@@ -401,6 +675,17 @@ export const updateImage = async (req: Request, res: Response): Promise<void> =>
     if (!image) {
       res.status(404).json({ error: 'Image not found' });
       return;
+    }
+
+    if (typeof url === 'string' && url.trim() && existingImage.url && url.trim() !== existingImage.url) {
+      if (image.galleryId) {
+        const gallery = await Gallery.findOne({ galleryId: image.galleryId });
+        if (gallery && gallery.coverImage === existingImage.url) {
+          gallery.coverImage = image.url;
+          await gallery.save();
+        }
+      }
+      await deleteUnreferencedMediaAssets([existingImage.url]);
     }
 
     res.json(image);
@@ -429,6 +714,8 @@ export const deleteImage = async (req: Request, res: Response): Promise<void> =>
       }
     }
 
+    await deleteUnreferencedMediaAssets([image.url, image.thumbnail]);
+
     res.json({ message: 'Image deleted successfully', imageId: id });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete image', details: safeDevDetail(error) });
@@ -444,21 +731,69 @@ export const bulkDeleteImages = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    const imagesToDelete = await GalleryImage.find({ imageId: { $in: imageIds } }).lean();
-    await GalleryImage.deleteMany({ imageId: { $in: imageIds } });
-
-    const affectedGalleryIds = Array.from(new Set(imagesToDelete.map(img => img.galleryId).filter(Boolean)));
-    const deletedUrls = new Set(imagesToDelete.map(img => img.url));
-    for (const galId of affectedGalleryIds) {
-      const gallery = await Gallery.findOne({ galleryId: galId });
-      if (gallery && gallery.coverImage && deletedUrls.has(gallery.coverImage)) {
-        const nextImg = await GalleryImage.findOne({ galleryId: galId }).sort({ displayOrder: 1, uploadedAt: -1 });
-        gallery.coverImage = nextImg ? nextImg.url : '';
-        await gallery.save();
-      }
+    const uniqueImageIds = Array.from(new Set(imageIds.map((id: string) => id.trim())));
+    const imagesToDelete = await GalleryImage.find({ imageId: { $in: uniqueImageIds } }).lean();
+    if (imagesToDelete.length === 0) {
+      res.status(404).json({ error: 'No matching images found' });
+      return;
     }
 
-    res.json({ message: `${imageIds.length} images deleted successfully`, imageIds });
+    const foundIds = imagesToDelete.map((img) => img.imageId);
+    const foundIdSet = new Set(foundIds);
+    const missingImageIds = uniqueImageIds.filter((id) => !foundIdSet.has(id));
+    const affectedGalleryIds = Array.from(new Set(imagesToDelete.map(img => img.galleryId).filter(Boolean)));
+    const deletedUrls = new Set(imagesToDelete.map(img => img.url));
+    const affectedGalleries = affectedGalleryIds.length > 0
+      ? await Gallery.find({ galleryId: { $in: affectedGalleryIds } })
+      : [];
+    const originalCoverMap = new Map<string, string>(
+      affectedGalleries.map((gal) => [gal.galleryId, gal.coverImage || ''])
+    );
+
+    let deletedFromCollection = false;
+    let actualDeletedCount = foundIds.length;
+    try {
+      const delResult = await GalleryImage.deleteMany({ imageId: { $in: foundIds } });
+      if (typeof delResult?.deletedCount === 'number') {
+        actualDeletedCount = delResult.deletedCount;
+      }
+      if (actualDeletedCount === 0) {
+        res.status(404).json({ error: 'No matching images found' });
+        return;
+      }
+      deletedFromCollection = true;
+
+      for (const gallery of affectedGalleries) {
+        if (gallery.coverImage && deletedUrls.has(gallery.coverImage)) {
+          const nextImg = await GalleryImage.findOne({ galleryId: gallery.galleryId }).sort({ displayOrder: 1, uploadedAt: -1 });
+          gallery.coverImage = nextImg ? nextImg.url : '';
+          await gallery.save();
+        }
+      }
+    } catch (bulkErr) {
+      if (deletedFromCollection && imagesToDelete.length > 0) {
+        await GalleryImage.insertMany(imagesToDelete).catch((rollbackErr) =>
+          console.error('[Gallery] Bulk delete rollback failed restoring GalleryImage:', rollbackErr)
+        );
+      }
+      for (const [galId, prevCover] of originalCoverMap.entries()) {
+        await Gallery.updateOne({ galleryId: galId }, { $set: { coverImage: prevCover } }).catch((rollbackErr) =>
+          console.error('[Gallery] Bulk delete rollback failed restoring coverImage:', rollbackErr)
+        );
+      }
+      throw bulkErr;
+    }
+
+    await deleteUnreferencedMediaAssets(
+      imagesToDelete.flatMap((img) => [img.url, img.thumbnail])
+    );
+
+    res.json({
+      message: `${actualDeletedCount} images deleted successfully`,
+      deletedCount: actualDeletedCount,
+      imageIds: foundIds,
+      ...(missingImageIds.length > 0 ? { missingImageIds } : {}),
+    });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete selected images', details: safeDevDetail(error) });
   }
@@ -479,39 +814,98 @@ export const bulkMoveImages = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const targetGallery = await Gallery.findOne({ galleryId: targetGalleryId });
+    const trimmedTargetId = targetGalleryId.trim();
+    const targetGallery = await Gallery.findOne({ galleryId: trimmedTargetId });
     if (!targetGallery) {
       res.status(404).json({ error: 'Target gallery not found' });
       return;
     }
 
-    const movedImages = await GalleryImage.find({ imageId: { $in: imageIds } }).lean();
-    await GalleryImage.updateMany(
-      { imageId: { $in: imageIds } },
-      { $set: { galleryId: targetGalleryId, eventId: targetGallery.eventId || '' } },
-      { runValidators: true }
-    );
+    const uniqueImageIds = Array.from(new Set(imageIds.map((id: string) => id.trim())));
+    const movedImages = await GalleryImage.find({ imageId: { $in: uniqueImageIds } }).lean();
+    if (movedImages.length === 0) {
+      res.status(404).json({ error: 'No matching images found' });
+      return;
+    }
+    if (movedImages.length < uniqueImageIds.length) {
+      const foundSet = new Set(movedImages.map((img) => img.imageId));
+      const missingImageIds = uniqueImageIds.filter((id) => !foundSet.has(id));
+      res.status(404).json({ error: 'One or more images were not found', missingImageIds });
+      return;
+    }
 
-    // Refresh coverImage on affected source galleries if their cover was moved out
     const sourceGalleryIds = Array.from(
-      new Set(movedImages.map(img => img.galleryId).filter(id => id && id !== targetGalleryId))
+      new Set(movedImages.map(img => img.galleryId).filter(id => id && id !== trimmedTargetId))
     );
-    const movedUrls = new Set(movedImages.map(img => img.url));
-    for (const srcGalId of sourceGalleryIds) {
-      const srcGal = await Gallery.findOne({ galleryId: srcGalId });
-      if (srcGal && srcGal.coverImage && movedUrls.has(srcGal.coverImage)) {
-        const nextImg = await GalleryImage.findOne({ galleryId: srcGalId }).sort({ displayOrder: 1, uploadedAt: -1 });
-        srcGal.coverImage = nextImg ? nextImg.url : '';
-        await srcGal.save();
+    const sourceGalleries = sourceGalleryIds.length > 0
+      ? await Gallery.find({ galleryId: { $in: sourceGalleryIds } })
+      : [];
+    const originalCoverMap = new Map<string, string>([
+      [targetGallery.galleryId, targetGallery.coverImage || ''],
+      ...sourceGalleries.map((gal): [string, string] => [gal.galleryId, gal.coverImage || '']),
+    ]);
+
+    let updatedImages = false;
+    try {
+      await GalleryImage.updateMany(
+        { imageId: { $in: uniqueImageIds } },
+        { $set: { galleryId: trimmedTargetId, eventId: targetGallery.eventId || '' } },
+        { runValidators: true }
+      );
+      updatedImages = true;
+
+      // Refresh coverImage on affected source galleries if their cover was moved out
+      const movedUrls = new Set(movedImages.map(img => img.url));
+      for (const srcGal of sourceGalleries) {
+        if (srcGal.coverImage && movedUrls.has(srcGal.coverImage)) {
+          const nextImg = await GalleryImage.findOne({ galleryId: srcGal.galleryId }).sort({ displayOrder: 1, uploadedAt: -1 });
+          srcGal.coverImage = nextImg ? nextImg.url : '';
+          await srcGal.save();
+        }
       }
+
+      if (!targetGallery.coverImage && movedImages[0]) {
+        targetGallery.coverImage = movedImages[0].url;
+        await targetGallery.save();
+      }
+    } catch (moveErr) {
+      if (updatedImages) {
+        const groupedByOrigin = new Map<string, { galleryId: string; eventId: string; imageIds: string[] }>();
+        for (const orig of movedImages) {
+          const key = `${orig.galleryId}\0${orig.eventId || ''}`;
+          const existingGroup = groupedByOrigin.get(key);
+          if (existingGroup) {
+            existingGroup.imageIds.push(orig.imageId);
+          } else {
+            groupedByOrigin.set(key, {
+              galleryId: orig.galleryId,
+              eventId: orig.eventId || '',
+              imageIds: [orig.imageId],
+            });
+          }
+        }
+        for (const group of groupedByOrigin.values()) {
+          await GalleryImage.updateMany(
+            { imageId: { $in: group.imageIds } },
+            { $set: { galleryId: group.galleryId, eventId: group.eventId } }
+          ).catch((rollbackErr) =>
+            console.error('[Gallery] Bulk move rollback failed restoring GalleryImage:', rollbackErr)
+          );
+        }
+      }
+      for (const [galId, prevCover] of originalCoverMap.entries()) {
+        await Gallery.updateOne({ galleryId: galId }, { $set: { coverImage: prevCover } }).catch((rollbackErr) =>
+          console.error('[Gallery] Bulk move rollback failed restoring coverImage:', rollbackErr)
+        );
+      }
+      throw moveErr;
     }
 
-    if (!targetGallery.coverImage && movedImages[0]) {
-      targetGallery.coverImage = movedImages[0].url;
-      await targetGallery.save();
-    }
-
-    res.json({ message: `${imageIds.length} images moved to gallery ${targetGalleryId}`, imageIds, targetGalleryId });
+    res.json({
+      message: `${uniqueImageIds.length} images moved to gallery ${trimmedTargetId}`,
+      imageIds: uniqueImageIds,
+      targetGalleryId: trimmedTargetId,
+    });
   } catch (error) {
     res.status(500).json({ error: 'Failed to move images', details: safeDevDetail(error) });
   }

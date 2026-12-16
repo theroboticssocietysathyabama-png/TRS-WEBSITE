@@ -45,15 +45,35 @@ export const assignBadge = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    const hasMemberId = memberId !== undefined && memberId !== null && memberId !== '';
+    let validMemberId: string | undefined;
+
+    if (hasMemberId) {
+      if (typeof memberId !== 'string' || !mongoose.Types.ObjectId.isValid(memberId.trim())) {
+        res.status(400).json({ message: 'Invalid member ID format.' });
+        return;
+      }
+      validMemberId = memberId.trim();
+    }
+
+    if (memberName !== undefined && memberName !== null && typeof memberName !== 'string') {
+      res.status(400).json({ message: 'Invalid member name.' });
+      return;
+    }
+
     let resolvedName = typeof memberName === 'string' ? memberName.trim() : '';
-    const validMemberId =
-      typeof memberId === 'string' && mongoose.Types.ObjectId.isValid(memberId) ? memberId : undefined;
 
     if (validMemberId) {
-      const member = await Member.findById(validMemberId).select('name').lean();
-      if (member) {
-        resolvedName = member.name;
+      const member = await Member.findById(validMemberId).select('name isActive').lean();
+      if (!member) {
+        res.status(404).json({ message: 'Referenced member does not exist.' });
+        return;
       }
+      if (member.isActive === false) {
+        res.status(400).json({ message: 'Cannot assign badge to an inactive member.' });
+        return;
+      }
+      resolvedName = member.name;
     }
 
     if (!resolvedName) {
@@ -73,7 +93,11 @@ export const assignBadge = async (req: Request, res: Response): Promise<void> =>
     res.status(201).json(badge);
   } catch (error) {
     console.error('assignBadge error:', error);
-    res.status(500).json({ message: 'Failed to assign badge', error: safeDevDetail(error) });
+    const dbDown = mongoose.connection.readyState !== 1;
+    res.status(dbDown ? 503 : 500).json({
+      message: dbDown ? 'Database unavailable while verifying member reference.' : 'Failed to assign badge',
+      error: safeDevDetail(error),
+    });
   }
 };
 

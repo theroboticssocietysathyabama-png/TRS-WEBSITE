@@ -8,6 +8,17 @@ function getApiOrigin(): string {
 
 const apiOrigin = getApiOrigin();
 
+export function parsePhotoSrc(val?: string): string {
+  if (!val) return '';
+  try {
+    const parsed = JSON.parse(val) as { src?: unknown };
+    if (parsed && typeof parsed.src === 'string') return parsed.src;
+  } catch {
+    // Plain URL, relative path, or data URL
+  }
+  return val;
+}
+
 export function resolveMediaUrl(src: string): string {
   if (!src) return '';
   if (/^(https?:|data:|blob:)/i.test(src)) return src;

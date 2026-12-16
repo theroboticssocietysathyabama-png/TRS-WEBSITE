@@ -1,33 +1,32 @@
-import { Suspense, useState, useCallback, useLayoutEffect, useEffect } from 'react';
+import { Suspense, lazy, useState, useCallback, useLayoutEffect, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
-import SplashLoader from './components/SplashLoader';
 import { ScrollTrigger } from './lib/gsapSetup';
 
-// Website pages
+// Website pages (Home kept eager for immediate initial render; secondary routes code-split)
 import Home from './pages/website/Home';
-import About from './pages/website/About';
-import Team from './pages/website/Team';
-import Events from './pages/website/Events';
-import Gallery from './pages/website/Gallery';
-import Blog from './pages/website/Blog';
-import BlogPost from './pages/website/BlogPost';
-import Join from './pages/website/Join';
-import Login from './pages/website/Login';
+const SplashLoader = lazy(() => import('./components/SplashLoader'));
+const About = lazy(() => import('./pages/website/About'));
+const Team = lazy(() => import('./pages/website/Team'));
+const Events = lazy(() => import('./pages/website/Events'));
+const Gallery = lazy(() => import('./pages/website/Gallery'));
+const Blog = lazy(() => import('./pages/website/Blog'));
+const BlogPost = lazy(() => import('./pages/website/BlogPost'));
+const Join = lazy(() => import('./pages/website/Join'));
+const Login = lazy(() => import('./pages/website/Login'));
 
-// Admin pages
-import AdminLayout from './pages/admin/AdminLayout';
-import Dashboard from './pages/admin/Dashboard';
-import TeamManagement from './pages/admin/TeamManagement';
-import EventsManagement from './pages/admin/EventsManagement';
-import Settings from './pages/admin/Settings';
-import NewJoiners from './pages/admin/NewJoiners';
-import AboutContentManagement from './pages/admin/AboutContentManagement';
-import BadgesManagement from './pages/admin/BadgesManagement';
-
-import GalleryManagement from './pages/admin/GalleryManagement';
-import BlogManagement from './pages/admin/BlogManagement';
+// Admin pages (code-split separately so public visitors never download admin bundles)
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const TeamManagement = lazy(() => import('./pages/admin/TeamManagement'));
+const EventsManagement = lazy(() => import('./pages/admin/EventsManagement'));
+const Settings = lazy(() => import('./pages/admin/Settings'));
+const NewJoiners = lazy(() => import('./pages/admin/NewJoiners'));
+const AboutContentManagement = lazy(() => import('./pages/admin/AboutContentManagement'));
+const BadgesManagement = lazy(() => import('./pages/admin/BadgesManagement'));
+const GalleryManagement = lazy(() => import('./pages/admin/GalleryManagement'));
+const BlogManagement = lazy(() => import('./pages/admin/BlogManagement'));
 
 function AppInner({ splashDone }: { splashDone: boolean }) {
   const { pathname } = useLocation();
@@ -205,7 +204,11 @@ export default function App() {
 
   return (
     <AuthProvider>
-      {!splashDone && <SplashLoader onDone={handleSplashDone} />}
+      {!splashDone && (
+        <Suspense fallback={null}>
+          <SplashLoader onDone={handleSplashDone} />
+        </Suspense>
+      )}
       <AppInner splashDone={splashDone} />
     </AuthProvider>
   );
